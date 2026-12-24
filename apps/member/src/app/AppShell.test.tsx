@@ -1,5 +1,9 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import App from '../App';
+import { markSplashShown } from './splash';
+
+// These tests cover the app after the cold-start loading screen (see LoadingScreen.test.tsx).
+beforeEach(() => markSplashShown());
 
 describe('member app shell (task 1.1)', () => {
   it('opens on Today with the five tab navigation', () => {

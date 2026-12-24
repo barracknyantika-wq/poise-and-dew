@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Blush (#FBF1EE): the native splash and window background match the web loading screen,
+         so there is no white flash between the system splash and the app. -->
+    <color name="splash_background">#FBF1EE</color>
+    <color name="colorPrimary">#7C3A4E</color>
+    <color name="colorPrimaryDark">#7C3A4E</color>
+    <color name="colorAccent">#7C3A4E</color>
+</resources>

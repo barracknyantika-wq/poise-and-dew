@@ -22,13 +22,14 @@ Last updated: 24 Dec 2026
   - Smoothness probe (headless Chrome on this laptop): dewdrop fill 59.7 fps with no frame over 20 ms at 1x CPU; 57.8 fps, 11 of 370 frames over 20 ms, worst 50 ms at 4x CPU throttle. Still to confirm on a real mid-range phone.
   - Contrast: all token text pairs pass WCAG AA, including the greeting over the photo veil.
 
+- Task 1.2 loading screen (built from scratch to the brief; no Gemini file was supplied): blush screen, one dewdrop falls and lands, two ripple rings spread, wordmark and "Your beauty, on schedule" fade in, three progress dots. About 2.6 s, transform and opacity only, inline SVG, safe areas, `role="status"` with a label. Reduced motion shows the static frame with a fade. Cold start only (module flag survives app resume). Holds on an idle loop until the app is ready (fonts now; session and data later). Android native splash and window background are #FBF1EE (default white splash images removed). GIF in `docs/design/built/motion/splash.gif`.
+
 ## In progress
 
 - Nothing. Waiting on your review of task 1.1 and the open questions below.
 
 ## Next
 
-- Task 1.2: loading screen from `SplashScreen.tsx` (not in the repo yet).
 - Task 1.3: database schema v1 with RLS and tests.
 
 ## Decisions
@@ -66,4 +67,4 @@ Last updated: 24 Dec 2026
 7. Plans: monthly only, or annual too? What are the Member and Pro limits (Essential is 6 products, 4 visits a month)?
 8. M-Pesa renewal: how many days before expiry is the reminder sent, and how long is the grace period?
 9. Rebooking nudges: will Paula give the interval per service type, or should we propose them?
-10. Assets: `SplashScreen.tsx` is still not in the repo (needed for task 1.2). The icon PNGs are in.
+10. Assets: resolved. The loading screen was built from the brief; the icon PNGs are in.

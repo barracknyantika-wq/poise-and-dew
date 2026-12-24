@@ -31,3 +31,15 @@ export function initialTicks(): number | null {
   const n = Number(raw);
   return Number.isInteger(n) && n >= 0 ? n : null;
 }
+
+/**
+ * Loading screen override: ?splash=1 forces it, ?splash=0 skips it. A capture URL that opens a
+ * specific ?screen= skips it by default. Returns null when nothing overrides (normal behaviour).
+ */
+export function splashParam(): boolean | null {
+  const raw = param('splash');
+  if (raw === '1') return true;
+  if (raw === '0') return false;
+  if (param('screen') !== null) return false;
+  return null;
+}

@@ -39,6 +39,9 @@ const SCREENS = [
 ];
 
 const isWin = process.platform === 'win32';
+const onlyArg = process.argv.find((a) => a.startsWith('--only='));
+const only = onlyArg ? new Set(onlyArg.slice(7).split(',')) : null;
+const want = (section) => !only || only.has(section);
 const run = (cmd, args, opts = {}) => {
   const r = spawnSync(cmd, args, { stdio: 'inherit', shell: isWin, ...opts });
   if (r.status !== 0) throw new Error(`${cmd} ${args.join(' ')} failed`);
@@ -257,88 +260,97 @@ try {
   });
   await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
 
-  // ---- 3. Screens, then side-by-side comparisons ----
-  for (const sub of ['screens', 'screens-reduced', 'compare']) ensure(join(outDir, sub));
-  for (const [num, screen] of SCREENS) {
-    await navigate(`screen=${screen}&now=${NOW}`);
-    await screenshot(join(outDir, 'screens', `${num}_${screen}.png`));
-    console.log(`screen ${num} ${screen}`);
-  }
-  for (const [num, screen, target] of SCREENS) {
-    run(FFMPEG, [
-      '-v',
-      'error',
-      '-y',
-      '-i',
-      join(targetsDir, target),
-      '-i',
-      join(outDir, 'screens', `${num}_${screen}.png`),
-      '-filter_complex',
-      '[0:v]scale=780:1688,pad=820:1688:0:0:color=0xEBD8D6[a];[1:v]scale=780:1688[b];[a][b]hstack=inputs=2',
-      join(outDir, 'compare', `${num}_${screen}_target-vs-built.png`),
-    ]);
-  }
-
-  // ---- 4. Reduced motion pass ----
-  await send('Emulation.setEmulatedMedia', {
-    features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
-  });
-  for (const [num, screen] of SCREENS) {
-    await navigate(`screen=${screen}&now=${NOW}`, 900);
-    await screenshot(join(outDir, 'screens-reduced', `${num}_${screen}.png`));
-  }
-  await send('Emulation.setEmulatedMedia', {
-    features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
-  });
-
-  // ---- 5. Motion: dewdrop fill 0 -> 4 (ripple each tick, shimmer + petals at 100%) ----
-  await navigate(`screen=today&now=${NOW}&ticks=0`, 1800);
-  const card = await rect('[role="progressbar"]');
-  const dropFrames = await screencast(async () => {
-    await sleep(500);
-    for (let i = 0; i < 4; i++) {
-      await evaluate(`document.querySelectorAll('[role="checkbox"]')[${i}].click(), true`);
-      await sleep(i === 3 ? 3200 : 1100);
+  if (want('screens')) {
+    // ---- 3. Screens, then side-by-side comparisons ----
+    for (const sub of ['screens', 'screens-reduced', 'compare']) ensure(join(outDir, sub));
+    for (const [num, screen] of SCREENS) {
+      await navigate(`screen=${screen}&now=${NOW}`);
+      await screenshot(join(outDir, 'screens', `${num}_${screen}.png`));
+      console.log(`screen ${num} ${screen}`);
     }
-  });
-  // Crop around the glow card (screencast frames are in device pixels).
-  const cardRect = await evaluate(
-    `(() => { const r = document.querySelector('[data-capture="glow-card"]').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()`,
-  );
-  const pad = 16;
-  encode(dropFrames, join(outDir, 'motion', 'dewdrop'), 'dewdrop', {
-    x: cardRect.x - pad,
-    y: cardRect.y - pad - 40,
-    w: cardRect.w + pad * 2,
-    h: cardRect.h + pad * 2 + 40,
-  });
-  console.log(
-    `dewdrop: ${dropFrames.length} frames (drop at ${Math.round(card.x)},${Math.round(card.y)})`,
-  );
-
-  // ---- 6. Motion: bottom nav pill glide across all five tabs ----
-  await navigate(`screen=today&now=${NOW}`, 1600);
-  const navFrames = await screencast(async () => {
-    await sleep(400);
-    for (const label of ['Calendar', 'Routines', 'Reminders', 'Me', 'Today']) {
-      await evaluate(
-        `[...document.querySelectorAll('nav[aria-label="Main"] button')].find(b => b.textContent.trim() === ${JSON.stringify(label)}).click(), true`,
-      );
-      await sleep(900);
+    for (const [num, screen, target] of SCREENS) {
+      run(FFMPEG, [
+        '-v',
+        'error',
+        '-y',
+        '-i',
+        join(targetsDir, target),
+        '-i',
+        join(outDir, 'screens', `${num}_${screen}.png`),
+        '-filter_complex',
+        '[0:v]scale=780:1688,pad=820:1688:0:0:color=0xEBD8D6[a];[1:v]scale=780:1688[b];[a][b]hstack=inputs=2',
+        join(outDir, 'compare', `${num}_${screen}_target-vs-built.png`),
+      ]);
     }
-  });
-  const navRect = await rect('nav[aria-label="Main"]');
-  encode(navFrames, join(outDir, 'motion', 'nav'), 'nav', {
-    x: 0,
-    y: navRect.y,
-    w: 390,
-    h: navRect.h,
-  });
-  encode(navFrames, join(outDir, 'motion', 'nav-full'), 'nav-full');
-  console.log(`nav: ${navFrames.length} frames`);
+  }
 
-  // ---- 7. Smoothness probes: rAF frame times (idle baseline vs dewdrop fill, 1x and 4x CPU) ----
-  const probeScript = (clicks) => `new Promise((resolve) => {
+  if (want('reduced')) {
+    // ---- 4. Reduced motion pass ----
+    await send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+    });
+    for (const [num, screen] of SCREENS) {
+      await navigate(`screen=${screen}&now=${NOW}`, 900);
+      await screenshot(join(outDir, 'screens-reduced', `${num}_${screen}.png`));
+    }
+    await send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
+    });
+  }
+
+  if (want('dewdrop')) {
+    // ---- 5. Motion: dewdrop fill 0 -> 4 (ripple each tick, shimmer + petals at 100%) ----
+    await navigate(`screen=today&now=${NOW}&ticks=0`, 1800);
+    const card = await rect('[role="progressbar"]');
+    const dropFrames = await screencast(async () => {
+      await sleep(500);
+      for (let i = 0; i < 4; i++) {
+        await evaluate(`document.querySelectorAll('[role="checkbox"]')[${i}].click(), true`);
+        await sleep(i === 3 ? 3200 : 1100);
+      }
+    });
+    // Crop around the glow card (screencast frames are in device pixels).
+    const cardRect = await evaluate(
+      `(() => { const r = document.querySelector('[data-capture="glow-card"]').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()`,
+    );
+    const pad = 16;
+    encode(dropFrames, join(outDir, 'motion', 'dewdrop'), 'dewdrop', {
+      x: cardRect.x - pad,
+      y: cardRect.y - pad - 40,
+      w: cardRect.w + pad * 2,
+      h: cardRect.h + pad * 2 + 40,
+    });
+    console.log(
+      `dewdrop: ${dropFrames.length} frames (drop at ${Math.round(card.x)},${Math.round(card.y)})`,
+    );
+  }
+
+  if (want('nav')) {
+    // ---- 6. Motion: bottom nav pill glide across all five tabs ----
+    await navigate(`screen=today&now=${NOW}`, 1600);
+    const navFrames = await screencast(async () => {
+      await sleep(400);
+      for (const label of ['Calendar', 'Routines', 'Reminders', 'Me', 'Today']) {
+        await evaluate(
+          `[...document.querySelectorAll('nav[aria-label="Main"] button')].find(b => b.textContent.trim() === ${JSON.stringify(label)}).click(), true`,
+        );
+        await sleep(900);
+      }
+    });
+    const navRect = await rect('nav[aria-label="Main"]');
+    encode(navFrames, join(outDir, 'motion', 'nav'), 'nav', {
+      x: 0,
+      y: navRect.y,
+      w: 390,
+      h: navRect.h,
+    });
+    encode(navFrames, join(outDir, 'motion', 'nav-full'), 'nav-full');
+    console.log(`nav: ${navFrames.length} frames`);
+  }
+
+  if (want('smoothness')) {
+    // ---- 7. Smoothness probes: rAF frame times (idle baseline vs dewdrop fill, 1x and 4x CPU) ----
+    const probeScript = (clicks) => `new Promise((resolve) => {
     const deltas = []; let last = performance.now(); let running = true;
     const loop = (t) => { deltas.push(t - last); last = t; if (running) requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
@@ -351,35 +363,57 @@ try {
       resolve({ frames: d.length, fps: Math.round((d.length / 6.4) * 10) / 10, median: pct(0.5), p95: pct(0.95), worst: Math.round(d[d.length - 1]), over20ms: d.filter((x) => x > 20).length });
     }, 6400);
   })`;
-  const probes = {};
-  for (const [name, rate, clicks] of [
-    ['idle_1x', 1, false],
-    ['fill_1x', 1, true],
-    ['idle_4x', 4, false],
-    ['fill_4x', 4, true],
-  ]) {
-    await send('Emulation.setCPUThrottlingRate', { rate });
-    await navigate(`screen=today&now=${NOW}&ticks=0`, 2500);
-    probes[name] = await evaluate(probeScript(clicks));
+    const probes = {};
+    for (const [name, rate, clicks] of [
+      ['idle_1x', 1, false],
+      ['fill_1x', 1, true],
+      ['idle_4x', 4, false],
+      ['fill_4x', 4, true],
+    ]) {
+      await send('Emulation.setCPUThrottlingRate', { rate });
+      await navigate(`screen=today&now=${NOW}&ticks=0`, 2500);
+      probes[name] = await evaluate(probeScript(clicks));
+    }
+    await send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    writeFileSync(
+      join(outDir, 'smoothness.json'),
+      JSON.stringify(
+        {
+          note: 'Headless desktop Chrome (this laptop), requestAnimationFrame deltas in ms over 6.4 s. fill = dewdrop 0->4 with ripple, wave, shimmer and petals. 4x = CPU throttled. Indicative only; confirm on a real mid-range phone.',
+          ...probes,
+        },
+        null,
+        2,
+      ),
+    );
+    console.log('smoothness', JSON.stringify(probes));
   }
-  await send('Emulation.setCPUThrottlingRate', { rate: 1 });
-  writeFileSync(
-    join(outDir, 'smoothness.json'),
-    JSON.stringify(
-      {
-        note: 'Headless desktop Chrome (this laptop), requestAnimationFrame deltas in ms over 6.4 s. fill = dewdrop 0->4 with ripple, wave, shimmer and petals. 4x = CPU throttled. Indicative only; confirm on a real mid-range phone.',
-        ...probes,
-      },
-      null,
-      2,
-    ),
-  );
-  console.log('smoothness', JSON.stringify(probes));
+
+  // ---- 8. Motion: cold-start loading screen (record from before the page loads) ----
+  if (want('splash')) {
+    await navigate('screen=today&splash=0', 300); // warm the cache so fonts and assets are ready
+    let navAt = 0;
+    const recorded = await screencast(async () => {
+      await sleep(150);
+      navAt = Date.now() / 1000;
+      await send('Page.navigate', { url: `${BASE}?splash=1&now=${NOW}` });
+      await sleep(3600);
+    });
+    // Drop frames of the previous page painted before the navigation started.
+    const splashFrames = recorded.filter((f) => f.t >= navAt + 0.1);
+    encode(splashFrames, join(outDir, 'motion', 'splash'), 'splash');
+    console.log(`splash: ${splashFrames.length} frames`);
+  }
 } finally {
   ws?.close();
   chrome.kill();
   if (isWin && server.pid)
     spawnSync('taskkill', ['/pid', String(server.pid), '/T', '/F'], { stdio: 'ignore' });
   else server.kill();
-  rmSync(profile, { recursive: true, force: true });
+  // Chrome can hold its profile for a moment after exiting; retry, then leave it to the OS.
+  try {
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+  } catch {
+    console.warn(`Could not remove temp profile ${profile}`);
+  }
 }
