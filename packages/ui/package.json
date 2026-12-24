@@ -4,10 +4,19 @@
   "private": true,
   "type": "module",
   "exports": {
+    ".": "./src/index.ts",
     "./tokens.css": "./src/tokens.css"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "5.3.1",
-    "@fontsource/inter": "5.3.2"
+    "@fontsource/inter": "5.3.2",
+    "motion": "12.43.0"
+  },
+  "peerDependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   }
 }

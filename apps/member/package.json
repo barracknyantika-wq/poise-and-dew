@@ -17,6 +17,7 @@
     "@poise/shared": "*",
     "@poise/ui": "*",
     "lucide-react": "0.546.0",
+    "motion": "12.43.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

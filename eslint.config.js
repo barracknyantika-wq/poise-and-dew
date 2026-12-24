@@ -43,6 +43,11 @@ export default tseslint.config(
     },
   },
   {
+    // A library exports constants beside components on purpose; Fast Refresh hints are for app files.
+    files: ['packages/ui/**/*.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
+  {
     // Components ported as-is from the prototype in Phase 0. They are rewritten against the
     // design in tasks 1.1 and 3.3 to 3.6; until then this React Compiler advisory stays visible
     // as a warning instead of failing the build. New code gets the full rule.
