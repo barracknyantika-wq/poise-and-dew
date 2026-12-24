@@ -1,0 +1,16 @@
+# Supabase CLI config for local development and CI (`supabase start`, `supabase test db`).
+# The hosted project (Pro, Cape Town) is configured in the Supabase dashboard.
+project_id = "poise-and-dew"
+
+[db]
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[auth]
+site_url = "http://localhost:5173"
+
+[auth.email]
+enable_signup = true

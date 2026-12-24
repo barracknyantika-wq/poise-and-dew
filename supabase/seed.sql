@@ -1,0 +1,1 @@
+-- Seed data for local development. Plans and a demo member arrive with schema v1 (task 1.3).
