@@ -18,6 +18,8 @@ export default defineConfig({
           environment: 'node',
           include: ['**/*.test.ts'],
           testTimeout: 60_000,
+          // Booting PGlite and applying migrations can exceed the 10 s default under parallel load.
+          hookTimeout: 60_000,
         },
       },
       'packages/ui',

@@ -404,6 +404,68 @@ try {
     encode(splashFrames, join(outDir, 'motion', 'splash'), 'splash');
     console.log(`splash: ${splashFrames.length} frames`);
   }
+  // ---- 9. Font pairings (task 1.1b, dev-only ?font=): Today, Calendar, Me in each option ----
+  if (want('fonts')) {
+    const fontsDir = join(outDir, 'fonts');
+    ensure(fontsDir);
+    const FONTS = [
+      ['current', 'Current  -  Cormorant Garamond + Inter'],
+      ['a', 'Option a  -  Fraunces + DM Sans'],
+      ['b', 'Option b  -  Playfair Display + Plus Jakarta Sans'],
+      ['c', 'Option c  -  Instrument Serif + Figtree'],
+    ];
+    const FONT_SCREENS = ['today', 'calendar', 'me'];
+    for (const [font] of FONTS) {
+      for (const screen of FONT_SCREENS) {
+        await navigate(`screen=${screen}&now=${NOW}&font=${font}`, 2200);
+        await screenshot(join(fontsDir, `${screen}-${font}.png`));
+        if (screen !== 'today') {
+          // Full length for review: grow the viewport to the page height, capture, restore.
+          const height = await evaluate('document.documentElement.scrollHeight');
+          await send('Emulation.setDeviceMetricsOverride', {
+            width: 390,
+            height,
+            deviceScaleFactor: 2,
+            mobile: true,
+          });
+          await sleep(400);
+          await screenshot(join(fontsDir, `${screen}-${font}-full.png`));
+          await send('Emulation.setDeviceMetricsOverride', {
+            width: 390,
+            height: 844,
+            deviceScaleFactor: 2,
+            mobile: true,
+          });
+        }
+      }
+      console.log(`fonts ${font}`);
+    }
+    // One labelled, side-by-side sheet per screen (no shell: keeps the filter quoting intact).
+    const labelFont = isWin
+      ? 'C\\:/Windows/Fonts/segoeui.ttf'
+      : '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf';
+    for (const screen of FONT_SCREENS) {
+      const inputs = FONTS.flatMap(([font]) => ['-i', join(fontsDir, `${screen}-${font}.png`)]);
+      const cols = FONTS.map(
+        ([, label], i) =>
+          `[${i}:v]pad=800:1776:10:88:color=0xEBD8D6,drawtext=fontfile='${labelFont}':text='${label}':fontcolor=0x3B2230:fontsize=30:x=24:y=30[c${i}]`,
+      ).join(';');
+      const r = spawnSync(
+        FFMPEG,
+        [
+          '-v',
+          'error',
+          '-y',
+          ...inputs,
+          '-filter_complex',
+          `${cols};[c0][c1][c2][c3]hstack=inputs=4`,
+          join(fontsDir, `${screen}_current-a-b-c.png`),
+        ],
+        { stdio: 'inherit' },
+      );
+      if (r.status !== 0) throw new Error(`font sheet for ${screen} failed`);
+    }
+  }
 } finally {
   ws?.close();
   chrome.kill();

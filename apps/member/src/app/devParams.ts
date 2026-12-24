@@ -43,3 +43,11 @@ export function splashParam(): boolean | null {
   if (param('screen') !== null) return false;
   return null;
 }
+
+export type FontOption = 'current' | 'a' | 'b' | 'c';
+
+/** Dev-only font pairing switcher: ?font=a | b | c | current. Temporary until a pairing is chosen. */
+export function fontParam(): FontOption {
+  const raw = param('font');
+  return raw === 'a' || raw === 'b' || raw === 'c' ? raw : 'current';
+}

@@ -16,3 +16,6 @@ export { DewdropWeek, type DewdropWeekDay } from './DewdropWeek';
 export { BottomNav, type BottomNavItem, type BottomNavProps } from './BottomNav';
 export { NavIcon, TodayIcon, MeIcon, CLIENT_ICONS, type NavIconProps } from './NavIcon';
 export { DROP_PATH, DROP_VIEWBOX, dropMaskStyle, clampFill } from './drop-shape';
+export { CountUp, type CountUpProps } from './CountUp';
+export { ListGroup, ListRow, type ListRowProps } from './ListGroup';
+export { IconBadge, StatusChip, EventMark, AvatarRing, type Tone, type EventKind } from './Badges';

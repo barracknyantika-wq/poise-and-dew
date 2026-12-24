@@ -1,22 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { dayProgress, greeting, longDate, partOfDay, timeUntil } from './day';
+import {
+  dayProgress,
+  firstName,
+  greeting,
+  greetingParts,
+  longDate,
+  partOfDay,
+  timeUntil,
+} from './day';
 
 // Nairobi is UTC+3 all year.
 const nairobi = (hhmm: string) => new Date(`2026-12-22T${hhmm}:00+03:00`);
 
-describe('partOfDay and greeting (Africa/Nairobi)', () => {
+describe('partOfDay (Africa/Nairobi)', () => {
   it.each([
-    ['05:00', 'morning', 'Good morning'],
-    ['11:59', 'morning', 'Good morning'],
-    ['12:00', 'afternoon', 'Good afternoon'],
-    ['16:59', 'afternoon', 'Good afternoon'],
-    ['17:00', 'evening', 'Good evening'],
-    ['20:59', 'evening', 'Good evening'],
-    ['21:00', 'night', 'Rest well'],
-    ['04:59', 'night', 'Rest well'],
-  ])('%s is %s', (time, part, text) => {
+    ['05:00', 'morning'],
+    ['11:59', 'morning'],
+    ['12:00', 'afternoon'],
+    ['16:59', 'afternoon'],
+    ['17:00', 'evening'],
+    ['20:59', 'evening'],
+    ['21:00', 'night'],
+    ['04:59', 'night'],
+  ])('%s is %s', (time, part) => {
     expect(partOfDay(nairobi(time))).toBe(part);
-    expect(greeting(nairobi(time))).toBe(text);
   });
 
   it('uses the member time zone, not the device clock', () => {
@@ -24,6 +31,38 @@ describe('partOfDay and greeting (Africa/Nairobi)', () => {
     const instant = new Date('2026-12-22T06:00:00Z');
     expect(partOfDay(instant)).toBe('morning');
     expect(partOfDay(instant, 'America/New_York')).toBe('night');
+  });
+});
+
+describe('greeting', () => {
+  it.each([
+    ['05:00', 'Good morning, Amara'],
+    ['11:59', 'Good morning, Amara'],
+    ['12:00', 'Good afternoon, Amara'],
+    ['16:59', 'Good afternoon, Amara'],
+    ['17:00', 'Good evening, Amara'],
+    ['23:30', 'Good evening, Amara'],
+    ['04:59', 'Good evening, Amara'],
+  ])('%s says "%s"', (time, text) => {
+    expect(greeting(nairobi(time), 'Amara')).toBe(text);
+  });
+
+  it('uses only the first name', () => {
+    expect(greeting(nairobi('09:00'), '  Amara Wanjiru ')).toBe('Good morning, Amara');
+  });
+
+  it('drops the comma when there is no name', () => {
+    expect(greeting(nairobi('09:00'))).toBe('Good morning');
+    expect(greeting(nairobi('09:00'), '   ')).toBe('Good morning');
+    expect(greetingParts(nairobi('13:00'), null)).toEqual({
+      salutation: 'Good afternoon',
+      name: null,
+    });
+  });
+
+  it('firstName handles blanks', () => {
+    expect(firstName(undefined)).toBeNull();
+    expect(firstName('Amara')).toBe('Amara');
   });
 });
 

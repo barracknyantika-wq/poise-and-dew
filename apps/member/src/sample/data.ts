@@ -191,3 +191,95 @@ export const SKIN_OPTIONS = [
   { value: 'oily', label: 'Oily', detail: 'Shiny within a few hours' },
   { value: 'sensitive', label: 'Sensitive', detail: 'Reacts easily to products' },
 ] as const;
+
+// ---- Calendar redesign (task 1.1b) -------------------------------------------------------------
+
+export interface AgendaItem {
+  kind: CalendarKind;
+  /** Minutes after local midnight, for ordering and Upcoming/Done. */
+  minutes: number;
+  title: string;
+  detail: string;
+  place?: string;
+  price?: string;
+}
+
+/** Every mark a day carries: visits and me time sit beside the daily routine. */
+export function sampleKindsForDay(year: number, month: number, day: number): CalendarKind[] {
+  const main = sampleKindForDay(year, month, day);
+  return main === 'routine' ? ['routine'] : [main, 'routine'];
+}
+
+const EVENING: AgendaItem = {
+  kind: 'routine',
+  minutes: 21 * 60,
+  title: 'Evening routine',
+  detail: 'Cleansing balm, night serum, moisturiser',
+};
+const MORNING: AgendaItem = {
+  kind: 'routine',
+  minutes: 7 * 60,
+  title: 'Morning routine',
+  detail: 'Cleanser, serum, moisturiser, SPF 30+',
+};
+
+export function sampleAgendaForDay(year: number, month: number, day: number): AgendaItem[] {
+  const kind = sampleKindForDay(year, month, day);
+  const items: AgendaItem[] = [MORNING];
+  if (kind === 'visit' && day === 22) {
+    items.push({
+      kind: 'visit',
+      minutes: 14 * 60 + 30,
+      title: SAMPLE_NEXT_VISIT.service,
+      detail: 'Deep cleanse, hydration and LED',
+      place: SAMPLE_NEXT_VISIT.place,
+      price: SAMPLE_NEXT_VISIT.price,
+    });
+  } else if (kind === 'visit') {
+    items.push({
+      kind: 'visit',
+      minutes: 10 * 60,
+      title: 'Silk press and trim',
+      detail: 'Wash, deep condition, silk press',
+      place: 'Maison Texture Atelier',
+      price: 'KSh [PRICE]',
+    });
+  } else if (kind === 'me') {
+    items.push({
+      kind: 'me',
+      minutes: 16 * 60,
+      title: 'Me time',
+      detail: 'A long bath, a face mask and a slow tea',
+    });
+  }
+  items.push(EVENING);
+  return items.sort((a, b) => a.minutes - b.minutes);
+}
+
+export const SAMPLE_REBOOK = {
+  service: 'Brow shaping',
+  place: 'Serein Skin Studio',
+  note: 'Last visit 24 November. You usually go every 4 weeks.',
+  due: 'Due in 3 days',
+} as const;
+
+export function formatMinutes(minutes: number): { time: string; meridiem: 'AM' | 'PM' } {
+  const h24 = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return { time: `${h12}:${String(m).padStart(2, '0')}`, meridiem: h24 < 12 ? 'AM' : 'PM' };
+}
+
+// ---- Me redesign (task 1.1b) ---------------------------------------------------------------------
+
+export const SAMPLE_ME = {
+  memberSince: 'December 2026',
+  stats: { streak: 12, routinesThisMonth: 48, visitsThisMonth: 3 },
+  profile: [
+    { group: 'skin', label: 'Skin', chips: ['Combination', 'Dehydrated'] },
+    { group: 'hair', label: 'Hair', chips: ['Type 4C', 'High porosity'] },
+    { group: 'nails', label: 'Nails', chips: ['Gel nails'] },
+    { group: 'goals', label: 'Goals', chips: ['Glow', 'Even tone'] },
+  ],
+  quietHours: '10 PM to 7 AM',
+} as const;

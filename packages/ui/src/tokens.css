@@ -5,8 +5,11 @@
  * Every colour below is a CLAUDE.md token or a transparent mix of one.
  */
 @import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
 @import '@fontsource/inter/latin-600.css';
+@import '@fontsource/cormorant-garamond/latin-500.css';
 @import '@fontsource/cormorant-garamond/latin-600.css';
+@import '@fontsource/cormorant-garamond/latin-600-italic.css';
 
 @theme {
   --color-blush: #fbf1ee; /* app background */
@@ -73,6 +76,17 @@
 }
 
 :root {
+  /*
+   * Type settings per font pairing. The default is the current pairing (Cormorant Garamond +
+   * Inter); the dev-only ?font= switcher overrides these on :root[data-font] (see fonts/*.css).
+   * --heading-scale compensates for each serif's x-height so sizes feel equal across pairings.
+   */
+  --heading-weight: 600;
+  --heading-italic-weight: 600;
+  --heading-tracking: -0.005em;
+  --heading-scale: 1.06;
+  --body-tracking: -0.006em;
+
   /* Card surface: a faint top light so cards read as soft objects, not flat boxes */
   --gradient-card: linear-gradient(
     180deg,
@@ -153,4 +167,76 @@
     outline: 2px solid var(--color-burgundy);
     outline-offset: 2px;
   }
+}
+
+/*
+ * Type scale. Screens use these instead of one-off sizes so a font change stays balanced.
+ * Display and titles: serif, tight tracking. Eyebrows: small caps-style labels with air.
+ */
+@utility type-display {
+  font-family: var(--font-serif);
+  font-weight: var(--heading-weight);
+  font-size: calc(2.625rem * var(--heading-scale));
+  line-height: 1.02;
+  letter-spacing: var(--heading-tracking);
+}
+@utility type-title {
+  font-family: var(--font-serif);
+  font-weight: var(--heading-weight);
+  font-size: calc(2.25rem * var(--heading-scale));
+  line-height: 1.05;
+  letter-spacing: var(--heading-tracking);
+}
+@utility type-headline {
+  font-family: var(--font-serif);
+  font-weight: var(--heading-weight);
+  font-size: calc(1.625rem * var(--heading-scale));
+  line-height: 1.1;
+  letter-spacing: var(--heading-tracking);
+}
+@utility type-subhead {
+  font-family: var(--font-serif);
+  font-weight: var(--heading-weight);
+  font-size: calc(1.25rem * var(--heading-scale));
+  line-height: 1.2;
+  letter-spacing: var(--heading-tracking);
+}
+@utility type-numeral {
+  font-family: var(--font-serif);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
+  font-variant-numeric: lining-nums proportional-nums;
+  line-height: 1;
+}
+@utility type-accent {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: var(--heading-italic-weight);
+}
+@utility type-eyebrow {
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+@utility type-body {
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  letter-spacing: var(--body-tracking);
+}
+@utility type-label {
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: var(--body-tracking);
+}
+@utility type-meta {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  letter-spacing: var(--body-tracking);
 }

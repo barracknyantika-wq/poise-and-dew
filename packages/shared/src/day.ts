@@ -11,15 +11,44 @@ export function partOfDay(instant: Date, timeZone: string = DEFAULT_TIME_ZONE): 
   return 'night';
 }
 
-const GREETINGS: Record<PartOfDay, string> = {
-  morning: 'Good morning',
-  afternoon: 'Good afternoon',
-  evening: 'Good evening',
-  night: 'Rest well',
-};
+export type Salutation = 'Good morning' | 'Good afternoon' | 'Good evening';
 
-export function greeting(instant: Date, timeZone: string = DEFAULT_TIME_ZONE): string {
-  return GREETINGS[partOfDay(instant, timeZone)];
+/** Morning from 05:00, afternoon from 12:00, evening from 17:00 (through the night). */
+export function salutation(instant: Date, timeZone: string = DEFAULT_TIME_ZONE): Salutation {
+  const part = partOfDay(instant, timeZone);
+  if (part === 'morning') return 'Good morning';
+  if (part === 'afternoon') return 'Good afternoon';
+  return 'Good evening';
+}
+
+export interface GreetingParts {
+  salutation: Salutation;
+  /** First name, or null when the profile has none (then no comma is shown). */
+  name: string | null;
+}
+
+/** First name from a display name ("Amara Wanjiru" -> "Amara"); null for blank input. */
+export function firstName(displayName: string | null | undefined): string | null {
+  const first = (displayName ?? '').trim().split(/\s+/)[0] ?? '';
+  return first.length > 0 ? first : null;
+}
+
+export function greetingParts(
+  instant: Date,
+  displayName?: string | null,
+  timeZone: string = DEFAULT_TIME_ZONE,
+): GreetingParts {
+  return { salutation: salutation(instant, timeZone), name: firstName(displayName) };
+}
+
+/** Plain text: "Good morning, Amara" or "Good morning". */
+export function greeting(
+  instant: Date,
+  displayName?: string | null,
+  timeZone: string = DEFAULT_TIME_ZONE,
+): string {
+  const parts = greetingParts(instant, displayName, timeZone);
+  return parts.name ? `${parts.salutation}, ${parts.name}` : parts.salutation;
 }
 
 /** "TUESDAY, 22 DECEMBER" style eyebrow (caller applies the uppercase styling). */

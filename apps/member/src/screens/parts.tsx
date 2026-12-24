@@ -4,17 +4,11 @@ import type { CalendarKind } from '../sample/data';
 
 /** Small uppercase label above titles ("NEXT VISIT", "COMING UP"). */
 export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <p
-      className={cn('text-[12px] font-semibold uppercase tracking-[0.16em] text-muted', className)}
-    >
-      {children}
-    </p>
-  );
+  return <p className={cn('type-eyebrow text-muted', className)}>{children}</p>;
 }
 
 export function ScreenTitle({ children, className }: { children: ReactNode; className?: string }) {
-  return <h1 className={cn('text-[38px] leading-[1.05] text-burgundy', className)}>{children}</h1>;
+  return <h1 className={cn('type-title text-burgundy', className)}>{children}</h1>;
 }
 
 /** Page padding that clears the bottom navigation and the safe areas. */

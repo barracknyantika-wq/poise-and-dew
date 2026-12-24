@@ -1,4 +1,4 @@
-import { dayProgress, greeting, longDate, timeUntil, toDateKeyInZone } from '@poise/shared';
+import { dayProgress, greetingParts, longDate, timeUntil, toDateKeyInZone } from '@poise/shared';
 import {
   Card,
   DewdropProgress,
@@ -11,7 +11,7 @@ import {
 import { AnimatePresence, m } from 'motion/react';
 import { useState } from 'react';
 import nailStudio from '../assets/photos/nail-studio.webp';
-import { SAMPLE_NEXT_VISIT, SAMPLE_STEPS, SAMPLE_SUGGESTION } from '../sample/data';
+import { SAMPLE_MEMBER, SAMPLE_NEXT_VISIT, SAMPLE_STEPS, SAMPLE_SUGGESTION } from '../sample/data';
 import { Chevron, Eyebrow } from './parts';
 
 export interface TodayProps {
@@ -56,8 +56,7 @@ export function Today({ now, done, onToggle, onOpenCalendar, onOpenEvening }: To
           paddingBottom: 'calc(env(safe-area-inset-bottom) + 7.5rem)',
         }}
       >
-        <Eyebrow className="text-plum/80">{longDate(now)}</Eyebrow>
-        <h1 className="mt-1 text-[40px] leading-[1.05] text-burgundy">{greeting(now)}</h1>
+        <Greeting now={now} name={SAMPLE_MEMBER.name} />
 
         <Stagger className="mt-6 space-y-4">
           <StaggerItem>
@@ -70,7 +69,7 @@ export function Today({ now, done, onToggle, onOpenCalendar, onOpenEvening }: To
               <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-surface/85">
                 Next visit
               </p>
-              <p className="mt-0.5 font-serif text-[30px] leading-tight">
+              <p className="type-headline mt-0.5 text-[calc(1.875rem*var(--heading-scale))]">
                 {SAMPLE_NEXT_VISIT.service}
               </p>
               <p className="mt-1 text-[14px] text-surface/90">
@@ -93,7 +92,7 @@ export function Today({ now, done, onToggle, onOpenCalendar, onOpenEvening }: To
               <div className="min-w-0">
                 <Eyebrow>Your glow today</Eyebrow>
                 <p
-                  className="mt-0.5 font-serif text-[38px] leading-none text-burgundy"
+                  className="type-numeral mt-0.5 text-[calc(2.375rem*var(--heading-scale))] text-burgundy"
                   aria-hidden="true"
                 >
                   <AnimatePresence mode="wait" initial={false}>
@@ -166,7 +165,7 @@ export function Today({ now, done, onToggle, onOpenCalendar, onOpenEvening }: To
           <StaggerItem>
             <Card tone="rose" className="px-[18px] py-4">
               <Eyebrow>For you</Eyebrow>
-              <p className="mt-0.5 font-serif text-[24px] leading-tight text-burgundy">
+              <p className="type-headline mt-0.5 text-[calc(1.5rem*var(--heading-scale))] text-burgundy">
                 {SAMPLE_SUGGESTION.title}
               </p>
               <p className="mt-1 text-[13.5px] text-muted">{SAMPLE_SUGGESTION.body}</p>
@@ -175,5 +174,26 @@ export function Today({ now, done, onToggle, onOpenCalendar, onOpenEvening }: To
         </Stagger>
       </div>
     </div>
+  );
+}
+
+/** Date eyebrow, then the salutation with the first name set apart in italic burgundy. */
+function Greeting({ now, name }: { now: Date; name: string | null }) {
+  const parts = greetingParts(now, name);
+  return (
+    <header>
+      <p className="type-eyebrow flex items-center gap-2 text-plum/75">
+        <span aria-hidden="true" className="h-px w-6 bg-gold/70" />
+        {longDate(now)}
+      </p>
+      <h1 className="type-display mt-2 text-plum">
+        {parts.salutation}
+        {parts.name && (
+          <>
+            ,<span className="type-accent block text-burgundy">{parts.name}</span>
+          </>
+        )}
+      </h1>
+    </header>
   );
 }

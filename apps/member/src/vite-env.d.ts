@@ -8,3 +8,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** apps/member/package.json version, injected at build time (shown in the Me footer). */
+declare const __APP_VERSION__: string;

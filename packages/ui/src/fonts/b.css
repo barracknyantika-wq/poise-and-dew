@@ -1,0 +1,17 @@
+/* Font option b (dev-only switcher): Playfair Display headings, Plus Jakarta Sans body. */
+@import '@fontsource/playfair-display/latin-400.css';
+@import '@fontsource/playfair-display/latin-500.css';
+@import '@fontsource/playfair-display/latin-500-italic.css';
+@import '@fontsource/plus-jakarta-sans/latin-400.css';
+@import '@fontsource/plus-jakarta-sans/latin-500.css';
+@import '@fontsource/plus-jakarta-sans/latin-600.css';
+
+:root[data-font='b'] {
+  --font-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --heading-weight: 500;
+  --heading-italic-weight: 500;
+  --heading-tracking: -0.02em;
+  --heading-scale: 0.86;
+  --body-tracking: -0.01em;
+}

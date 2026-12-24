@@ -1,0 +1,16 @@
+/* Font option c (dev-only switcher): Instrument Serif headings, Figtree body. */
+@import '@fontsource/instrument-serif/latin-400.css';
+@import '@fontsource/instrument-serif/latin-400-italic.css';
+@import '@fontsource/figtree/latin-400.css';
+@import '@fontsource/figtree/latin-500.css';
+@import '@fontsource/figtree/latin-600.css';
+
+:root[data-font='c'] {
+  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --heading-weight: 400;
+  --heading-italic-weight: 400;
+  --heading-tracking: -0.01em;
+  --heading-scale: 1.04;
+  --body-tracking: -0.002em;
+}

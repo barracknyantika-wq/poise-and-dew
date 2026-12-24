@@ -24,9 +24,17 @@ Last updated: 24 Dec 2026
 
 - Task 1.2 loading screen (built from scratch to the brief; no Gemini file was supplied): blush screen, one dewdrop falls and lands, two ripple rings spread, wordmark and "Your beauty, on schedule" fade in, three progress dots. About 2.6 s, transform and opacity only, inline SVG, safe areas, `role="status"` with a label. Reduced motion shows the static frame with a fade. Cold start only (module flag survives app resume). Holds on an idle loop until the app is ready (fonts now; session and data later). Android native splash and window background are #FBF1EE (default white splash images removed). GIF in `docs/design/built/motion/splash.gif`.
 
+- Task 1.1b redesign pass, awaiting your font choice:
+  - Dev-only font switcher `?font=current|a|b|c` (a Fraunces + DM Sans, b Playfair Display + Plus Jakarta Sans, c Instrument Serif + Figtree). Type tokens per pairing (weight, tracking, size scale) and a type scale (`type-display`, `type-title`, `type-headline`, `type-subhead`, `type-eyebrow`, `type-body`, `type-label`, `type-meta`, `type-numeral`, `type-accent`). Release builds contain neither the switcher nor the candidate fonts.
+  - Greeting: "Good morning/afternoon/evening, Amara" (05:00 / 12:00 / 17:00), first name in italic burgundy on its own line; no comma without a name.
+  - Calendar: bordered month grid (tinted weekday row, hairline cells, distinct marks per type, today with a folded corner, selected day with a lifted burgundy ring, swipe for months) and a timeline agenda (tinted cards by type, status chips, visit card with place and Directions / Reschedule), plus a Rebook soon card.
+  - Me: gradient hero with ringed avatar, membership card, three stat tiles with counters, grouped beauty profile, grouped settings with icons and an inline Notifications switch, version footer.
+  - Kit additions in packages/ui: CountUp, ListGroup/ListRow, IconBadge, StatusChip, EventMark, AvatarRing.
+  - Captures in `docs/design/built/fonts/` (390x844 per screen and font, side-by-side sheets, full-length Calendar and Me).
+
 ## In progress
 
-- Nothing. Waiting on your review of task 1.1 and the open questions below.
+- Waiting on your font choice; then remove the switcher (`apps/member/src/app/fontSwitcher.ts`, `fontParam`, `packages/ui/src/fonts/`) and the unused @fontsource packages.
 
 ## Next
 

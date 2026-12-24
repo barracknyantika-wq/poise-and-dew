@@ -1,0 +1,17 @@
+/* Font option a (dev-only switcher): Fraunces headings, DM Sans body. */
+@import '@fontsource/fraunces/latin-400.css';
+@import '@fontsource/fraunces/latin-500.css';
+@import '@fontsource/fraunces/latin-500-italic.css';
+@import '@fontsource/dm-sans/latin-400.css';
+@import '@fontsource/dm-sans/latin-500.css';
+@import '@fontsource/dm-sans/latin-600.css';
+
+:root[data-font='a'] {
+  --font-serif: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --heading-weight: 400;
+  --heading-italic-weight: 500;
+  --heading-tracking: -0.025em;
+  --heading-scale: 0.9;
+  --body-tracking: -0.004em;
+}

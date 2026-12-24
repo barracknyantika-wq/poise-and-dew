@@ -1,15 +1,42 @@
-import { Card, Chip, PressableCard, Stagger, StaggerItem } from '@poise/ui';
+import {
+  AvatarRing,
+  CamelliaMark,
+  Card,
+  Chip,
+  CountUp,
+  DROP_PATH,
+  IconBadge,
+  ListGroup,
+  ListRow,
+  Stagger,
+  StaggerItem,
+  Switch,
+  useReducedMotionSafe,
+} from '@poise/ui';
+import {
+  Bell,
+  CreditCard,
+  Droplets,
+  Gem,
+  LifeBuoy,
+  LogOut,
+  Moon,
+  ShieldCheck,
+  Sparkles,
+  Leaf,
+  Waves,
+  CalendarHeart,
+} from 'lucide-react';
 import { m } from 'motion/react';
-import { SAMPLE_MEMBER } from '../sample/data';
-import { Chevron, Eyebrow, Screen } from './parts';
+import { useState, type ReactNode } from 'react';
+import { SAMPLE_ME, SAMPLE_MEMBER } from '../sample/data';
 
-const SETTINGS = [
-  { label: 'Payment history' },
-  { label: 'Notifications' },
-  { label: 'Language', value: 'English' },
-  { label: 'Privacy and consent' },
-  { label: 'Help and support' },
-] as const;
+const PROFILE_ICONS: Record<string, ReactNode> = {
+  skin: <Droplets className="h-[17px] w-[17px]" strokeWidth={1.8} />,
+  hair: <Waves className="h-[17px] w-[17px]" strokeWidth={1.8} />,
+  nails: <Gem className="h-[17px] w-[17px]" strokeWidth={1.8} />,
+  goals: <Sparkles className="h-[17px] w-[17px]" strokeWidth={1.8} />,
+};
 
 export function Me({
   onOpenMembership,
@@ -18,89 +45,225 @@ export function Me({
   onOpenMembership: () => void;
   onEditAnswers: () => void;
 }) {
+  const [notifications, setNotifications] = useState(true);
+  const [first, ...rest] = SAMPLE_MEMBER.name.split(' ');
+
   return (
-    <Screen>
-      <div className="flex items-center gap-4">
-        <span
-          aria-hidden="true"
-          className="flex h-16 w-16 items-center justify-center rounded-full bg-burgundy/15 font-serif text-[30px] text-burgundy"
+    <div
+      className="mx-auto w-full max-w-md"
+      style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 7.5rem)' }}
+    >
+      {/* Hero */}
+      <header
+        className="relative overflow-hidden rounded-b-[40px] bg-[radial-gradient(120%_70%_at_85%_0%,color-mix(in_srgb,var(--color-gold)_22%,transparent),transparent_60%),linear-gradient(180deg,var(--color-rose)_0%,var(--color-blush)_100%)] px-6 pb-16 text-center"
+        style={{ paddingTop: 'calc(env(safe-area-inset-top) + 2.75rem)' }}
+      >
+        <CamelliaMark
+          className="pointer-events-none absolute -top-10 -left-14 h-56 w-56 text-burgundy/[0.06]"
+          strokeWidth={1.1}
+        />
+        <CamelliaMark
+          className="pointer-events-none absolute top-24 -right-10 h-36 w-36 text-gold/15"
+          strokeWidth={1.2}
+        />
+        <m.div
+          className="relative mx-auto w-fit"
+          initial={{ opacity: 0, scale: 0.92 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         >
-          {SAMPLE_MEMBER.name.charAt(0)}
-        </span>
-        <div>
-          <h1 className="font-sans text-[21px] font-semibold text-plum">{SAMPLE_MEMBER.name}</h1>
-          <p className="text-[14px] text-muted">{SAMPLE_MEMBER.email}</p>
-        </div>
-      </div>
+          <AvatarRing name={SAMPLE_MEMBER.name} size={104} />
+        </m.div>
+        <h1 className="type-title relative mt-4 text-plum">
+          <span className="type-accent text-burgundy">{first}</span>
+          {rest.length > 0 && ` ${rest.join(' ')}`}
+        </h1>
+        <p className="type-meta relative mt-1 text-muted">{SAMPLE_MEMBER.email}</p>
+        <p className="type-eyebrow relative mt-3 inline-flex items-center gap-2 text-plum/70">
+          <span aria-hidden="true" className="h-px w-4 bg-gold" />
+          Member since {SAMPLE_ME.memberSince}
+          <span aria-hidden="true" className="h-px w-4 bg-gold" />
+        </p>
+      </header>
 
-      <Stagger className="mt-6 space-y-4">
-        <StaggerItem>
-          <PressableCard
-            tone="burgundy"
-            onPress={onOpenMembership}
-            className="flex items-center justify-between gap-3 px-5 py-4"
-            aria-label={`${SAMPLE_MEMBER.plan} plan, renews on ${SAMPLE_MEMBER.renews}. Manage`}
-          >
-            <span>
-              <span className="block text-[12px] font-semibold uppercase tracking-[0.16em] text-surface/85">
-                Member plan
-              </span>
-              <span className="mt-0.5 block text-[17px] font-semibold">
-                Renews on {SAMPLE_MEMBER.renews}
-              </span>
-            </span>
-            <span className="inline-flex min-h-10 items-center rounded-full bg-surface px-4 text-[14px] font-semibold text-burgundy">
-              Manage
-            </span>
-          </PressableCard>
-        </StaggerItem>
+      <div className="relative -mt-10 px-6">
+        <MembershipCard onManage={onOpenMembership} />
 
-        <StaggerItem>
-          <Card className="px-[18px] py-4">
-            <Eyebrow>Your beauty profile</Eyebrow>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {SAMPLE_MEMBER.beautyProfile.map((c) => (
-                <Chip key={c}>{c}</Chip>
-              ))}
-            </div>
+        <Stagger className="mt-5 grid grid-cols-3 gap-3">
+          <StatTile icon={<DropGlyph />} value={SAMPLE_ME.stats.streak} label="day streak" />
+          <StatTile
+            icon={<Leaf className="h-4 w-4" strokeWidth={1.8} />}
+            value={SAMPLE_ME.stats.routinesThisMonth}
+            label="routines this month"
+          />
+          <StatTile
+            icon={<CalendarHeart className="h-4 w-4" strokeWidth={1.8} />}
+            value={SAMPLE_ME.stats.visitsThisMonth}
+            label="visits this month"
+          />
+        </Stagger>
+
+        {/* Beauty profile */}
+        <section className="mt-8" aria-labelledby="beauty-profile">
+          <div className="mb-2 flex items-end justify-between ps-1">
+            <h2 id="beauty-profile" className="type-subhead text-plum">
+              Your beauty profile
+            </h2>
             <button
               type="button"
               onClick={onEditAnswers}
-              className="mt-1 min-h-11 cursor-pointer text-[15px] font-semibold text-burgundy"
+              className="type-label min-h-11 cursor-pointer px-1 text-burgundy underline decoration-gold/60 underline-offset-4"
             >
-              Edit my answers
+              Edit
             </button>
-          </Card>
-        </StaggerItem>
-
-        <StaggerItem>
-          <ul className="divide-y divide-line border-y border-line">
-            {SETTINGS.map((s) => (
-              <li key={s.label}>
-                <m.button
-                  type="button"
-                  whileTap={{ scale: 0.985 }}
-                  className="flex min-h-12 w-full cursor-pointer items-center justify-between text-start text-[15.5px] text-plum"
-                >
-                  <span>{s.label}</span>
-                  <span className="flex items-center gap-1 text-[14px] text-muted">
-                    {'value' in s && s.value}
-                    <Chevron className="h-4 w-4 text-muted/70" />
-                  </span>
-                </m.button>
-              </li>
+          </div>
+          <Card className="divide-y divide-line/70 px-4 py-1">
+            {SAMPLE_ME.profile.map((group) => (
+              <div key={group.group} className="flex items-start gap-3 py-3">
+                <IconBadge tone="rose" size={34}>
+                  {PROFILE_ICONS[group.group]}
+                </IconBadge>
+                <div className="min-w-0 flex-1">
+                  <p className="type-eyebrow text-muted">{group.label}</p>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {group.chips.map((c) => (
+                      <Chip key={c}>{c}</Chip>
+                    ))}
+                  </div>
+                </div>
+              </div>
             ))}
-            <li>
-              <button
-                type="button"
-                className="flex min-h-12 w-full cursor-pointer items-center text-start text-[15.5px] text-plum"
-              >
-                Log out
-              </button>
-            </li>
-          </ul>
-        </StaggerItem>
-      </Stagger>
-    </Screen>
+          </Card>
+        </section>
+
+        {/* Settings */}
+        <div className="mt-8 space-y-6">
+          <ListGroup title="Account">
+            <ListRow
+              icon={<CreditCard className="h-[17px] w-[17px]" strokeWidth={1.8} />}
+              label="Payment history"
+              onPress={() => undefined}
+            />
+          </ListGroup>
+          <ListGroup title="Reminders">
+            <ListRow
+              icon={<Bell className="h-[17px] w-[17px]" strokeWidth={1.8} />}
+              label="Notifications"
+              detail={notifications ? 'On, even when the app is closed' : 'Off'}
+              trailing={
+                <Switch checked={notifications} onChange={setNotifications} label="Notifications" />
+              }
+            />
+            <ListRow
+              icon={<Moon className="h-[17px] w-[17px]" strokeWidth={1.8} />}
+              label="Quiet hours"
+              value={SAMPLE_ME.quietHours}
+              onPress={() => undefined}
+            />
+          </ListGroup>
+          <ListGroup title="Care">
+            <ListRow
+              icon={<ShieldCheck className="h-[17px] w-[17px]" strokeWidth={1.8} />}
+              label="Privacy and consent"
+              onPress={() => undefined}
+            />
+            <ListRow
+              icon={<LifeBuoy className="h-[17px] w-[17px]" strokeWidth={1.8} />}
+              label="Help and support"
+              onPress={() => undefined}
+            />
+          </ListGroup>
+          <ListGroup>
+            <ListRow
+              icon={<LogOut className="h-[17px] w-[17px]" strokeWidth={1.8} />}
+              label="Log out"
+              tone="accent"
+              onPress={() => undefined}
+            />
+          </ListGroup>
+        </div>
+
+        <footer className="mt-10 flex flex-col items-center gap-2 text-center">
+          <CamelliaMark className="h-8 w-8 text-burgundy/40" strokeWidth={1.6} />
+          <p className="type-meta text-muted">Poise and Dew · Version {__APP_VERSION__}</p>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+function DropGlyph() {
+  return (
+    <svg viewBox="0 0 88 112" aria-hidden="true" className="h-4 w-3.5">
+      <path d={DROP_PATH} fill="currentColor" />
+    </svg>
+  );
+}
+
+function StatTile({ icon, value, label }: { icon: ReactNode; value: number; label: string }) {
+  return (
+    <StaggerItem>
+      <Card className="flex h-full flex-col px-3 pt-3 pb-3.5">
+        <span aria-hidden="true" className="text-burgundy/80">
+          {icon}
+        </span>
+        <CountUp value={value} className="type-numeral mt-2 text-[32px] text-burgundy" />
+        <span className="type-meta mt-1 text-[12px] leading-tight text-muted">{label}</span>
+      </Card>
+    </StaggerItem>
+  );
+}
+
+/** The membership as a real card: gradient, gold sheen, dewdrop watermark, one light sweep. */
+function MembershipCard({ onManage }: { onManage: () => void }) {
+  const reduced = useReducedMotionSafe();
+  return (
+    <m.div
+      whileTap={{ scale: 0.985 }}
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+      className="relative aspect-[1.62] overflow-hidden rounded-[24px] bg-[radial-gradient(90%_70%_at_100%_0%,color-mix(in_srgb,var(--color-gold)_45%,transparent),transparent_55%),linear-gradient(145deg,var(--color-burgundy)_0%,color-mix(in_srgb,var(--color-burgundy)_65%,var(--color-plum))_100%)] p-5 text-surface shadow-lift"
+    >
+      <svg
+        viewBox="0 0 88 112"
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-8 -bottom-12 h-52 w-44 text-surface/[0.08]"
+      >
+        <path d={DROP_PATH} fill="currentColor" />
+      </svg>
+      {!reduced && (
+        <m.span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 bg-[linear-gradient(90deg,transparent,color-mix(in_srgb,var(--color-surface)_28%,transparent),transparent)]"
+          initial={{ x: '-150%' }}
+          animate={{ x: '420%' }}
+          transition={{ duration: 1.4, delay: 0.7, ease: [0.4, 0, 0.2, 1] }}
+        />
+      )}
+      <div className="relative flex h-full flex-col">
+        <div className="flex items-center justify-between">
+          <span className="type-eyebrow text-surface/80">Poise and Dew</span>
+          <span className="type-eyebrow rounded-full border border-surface/30 px-2.5 py-1 text-[10px] text-surface">
+            Member plan
+          </span>
+        </div>
+        <p className="type-display mt-auto text-surface">{SAMPLE_MEMBER.plan}</p>
+        <div className="mt-3 flex items-end justify-between">
+          <div>
+            <p className="type-eyebrow text-[10px] text-surface/70">Renews on</p>
+            <p className="type-label mt-0.5 text-surface">{SAMPLE_MEMBER.renews}</p>
+          </div>
+          <m.button
+            type="button"
+            onClick={onManage}
+            whileTap={{ scale: 0.95 }}
+            className="type-label inline-flex min-h-11 cursor-pointer items-center rounded-full bg-surface px-5 text-[14px] text-burgundy shadow-card"
+          >
+            Manage
+          </m.button>
+        </div>
+      </div>
+    </m.div>
   );
 }
