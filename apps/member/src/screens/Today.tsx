@@ -1,0 +1,179 @@
+import { dayProgress, greeting, longDate, timeUntil, toDateKeyInZone } from '@poise/shared';
+import {
+  Card,
+  DewdropProgress,
+  PressableCard,
+  Stagger,
+  StaggerItem,
+  TickCircle,
+  cn,
+} from '@poise/ui';
+import { AnimatePresence, m } from 'motion/react';
+import { useState } from 'react';
+import nailStudio from '../assets/photos/nail-studio.webp';
+import { SAMPLE_NEXT_VISIT, SAMPLE_STEPS, SAMPLE_SUGGESTION } from '../sample/data';
+import { Chevron, Eyebrow } from './parts';
+
+export interface TodayProps {
+  now: Date;
+  done: Record<string, boolean>;
+  onToggle: (id: string, next: boolean) => void;
+  onOpenCalendar: () => void;
+  onOpenEvening: () => void;
+}
+
+const MORNING = SAMPLE_STEPS.filter((s) => s.part === 'morning');
+
+export function Today({ now, done, onToggle, onOpenCalendar, onOpenEvening }: TodayProps) {
+  const doneCount = MORNING.filter((s) => done[s.id]).length;
+  const progress = dayProgress(doneCount, MORNING.length);
+  // "What is left": the steps still open when the screen opened. Ticked ones stay, softly dimmed.
+  const [leftIds] = useState(() => MORNING.filter((s) => !done[s.id]).map((s) => s.id));
+  const left = MORNING.filter((s) => leftIds.includes(s.id));
+
+  const visitAt = new Date(`${toDateKeyInZone(now)}T${SAMPLE_NEXT_VISIT.time}:00+03:00`);
+
+  return (
+    <div className="relative">
+      {/* Photo header: warmth behind the greeting, fading into the page under a rose veil */}
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[260px] overflow-hidden">
+        <img
+          src={nailStudio}
+          alt=""
+          className="h-full w-full object-cover object-[50%_30%]"
+          style={{
+            maskImage: 'linear-gradient(180deg, black 0%, black 35%, transparent 100%)',
+            WebkitMaskImage: 'linear-gradient(180deg, black 0%, black 35%, transparent 100%)',
+          }}
+        />
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-blush)_82%,transparent)_0%,color-mix(in_srgb,var(--color-rose)_88%,transparent)_45%,var(--color-blush)_100%)]" />
+      </div>
+
+      <div
+        className="relative mx-auto w-full max-w-md px-6"
+        style={{
+          paddingTop: 'calc(env(safe-area-inset-top) + 3.25rem)',
+          paddingBottom: 'calc(env(safe-area-inset-bottom) + 7.5rem)',
+        }}
+      >
+        <Eyebrow className="text-plum/80">{longDate(now)}</Eyebrow>
+        <h1 className="mt-1 text-[40px] leading-[1.05] text-burgundy">{greeting(now)}</h1>
+
+        <Stagger className="mt-6 space-y-4">
+          <StaggerItem>
+            <PressableCard
+              tone="burgundy"
+              onPress={onOpenCalendar}
+              className="px-[18px] pt-5 pb-4"
+              aria-label={`Next visit: ${SAMPLE_NEXT_VISIT.service}, ${SAMPLE_NEXT_VISIT.place}, today at ${SAMPLE_NEXT_VISIT.timeLabel}`}
+            >
+              <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-surface/85">
+                Next visit
+              </p>
+              <p className="mt-0.5 font-serif text-[30px] leading-tight">
+                {SAMPLE_NEXT_VISIT.service}
+              </p>
+              <p className="mt-1 text-[14px] text-surface/90">
+                {SAMPLE_NEXT_VISIT.place}, today at {SAMPLE_NEXT_VISIT.timeLabel}
+              </p>
+              <span className="mt-3 inline-flex min-h-8 items-center rounded-full bg-surface px-3.5 text-[13px] font-semibold text-burgundy">
+                {timeUntil(visitAt, now)}
+              </span>
+            </PressableCard>
+          </StaggerItem>
+
+          <StaggerItem>
+            <Card data-capture="glow-card" className="flex items-center gap-4 px-5 py-4">
+              <DewdropProgress
+                fill={progress.fraction}
+                size={72}
+                label={`${progress.done} of ${progress.total} steps done`}
+                className="mx-2"
+              />
+              <div className="min-w-0">
+                <Eyebrow>Your glow today</Eyebrow>
+                <p
+                  className="mt-0.5 font-serif text-[38px] leading-none text-burgundy"
+                  aria-hidden="true"
+                >
+                  <AnimatePresence mode="wait" initial={false}>
+                    <m.span
+                      key={progress.done}
+                      className="inline-block"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0, transition: { duration: 0.2 } }}
+                      exit={{ opacity: 0, y: -8, transition: { duration: 0.1 } }}
+                    >
+                      {progress.done}
+                    </m.span>
+                  </AnimatePresence>{' '}
+                  of {progress.total}
+                </p>
+                <p className="mt-1.5 text-[13.5px] leading-snug text-muted" aria-live="polite">
+                  steps done. {progress.message}
+                </p>
+              </div>
+            </Card>
+          </StaggerItem>
+
+          <StaggerItem>
+            <Card className="px-3 py-1">
+              <ul className="divide-y divide-line">
+                {left.map((step) => {
+                  const isDone = Boolean(done[step.id]);
+                  return (
+                    <li key={step.id} className="flex items-center gap-1 py-1">
+                      <TickCircle
+                        checked={isDone}
+                        onChange={(next) => onToggle(step.id, next)}
+                        label={step.name}
+                      />
+                      <m.span
+                        className={cn(
+                          'flex-1 text-[15.5px]',
+                          isDone && 'line-through decoration-muted/40',
+                        )}
+                        animate={{ opacity: isDone ? 0.5 : 1 }}
+                        transition={{ duration: 0.3 }}
+                      >
+                        {step.name}
+                      </m.span>
+                      <span className="pe-3 text-[14px] text-muted">Morning</span>
+                    </li>
+                  );
+                })}
+                <li>
+                  <button
+                    type="button"
+                    onClick={onOpenEvening}
+                    className="flex min-h-14 w-full cursor-pointer items-center gap-1 text-start"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="inline-flex h-11 w-11 items-center justify-center"
+                    >
+                      <span className="block h-7 w-7 rounded-full border-[1.5px] border-muted/50" />
+                    </span>
+                    <span className="flex-1 text-[15.5px]">Evening routine</span>
+                    <span className="text-[14px] text-muted">9:00 PM</span>
+                    <Chevron className="me-1 text-muted/70" />
+                  </button>
+                </li>
+              </ul>
+            </Card>
+          </StaggerItem>
+
+          <StaggerItem>
+            <Card tone="rose" className="px-[18px] py-4">
+              <Eyebrow>For you</Eyebrow>
+              <p className="mt-0.5 font-serif text-[24px] leading-tight text-burgundy">
+                {SAMPLE_SUGGESTION.title}
+              </p>
+              <p className="mt-1 text-[13.5px] text-muted">{SAMPLE_SUGGESTION.body}</p>
+            </Card>
+          </StaggerItem>
+        </Stagger>
+      </div>
+    </div>
+  );
+}
