@@ -1,0 +1,69 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import App from '../App';
+
+describe('member app shell (task 1.1)', () => {
+  it('opens on Today with the five tab navigation', () => {
+    render(<App />);
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    for (const label of ['Today', 'Calendar', 'Routines', 'Reminders', 'Me']) {
+      expect(within(nav).getByRole('button', { name: label })).toBeInTheDocument();
+    }
+    expect(within(nav).getByRole('button', { name: 'Today' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+
+  it('ticking the last step fills the drop and updates the count', async () => {
+    render(<App />);
+    const drop = screen.getByRole('progressbar', { name: '3 of 4 steps done' });
+    expect(drop).toHaveAttribute('aria-valuenow', '75');
+    expect(screen.getByText(/One more fills your drop/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'SPF 30+' }));
+
+    expect(screen.getByRole('progressbar', { name: '4 of 4 steps done' })).toHaveAttribute(
+      'aria-valuenow',
+      '100',
+    );
+    expect(screen.getByText(/Your drop is full/)).toBeInTheDocument();
+    // The ticked row stays in the list, marked done.
+    expect(screen.getByRole('checkbox', { name: 'SPF 30+' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+  });
+
+  it('moves between tabs and keeps ticks shared with Routines', async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'SPF 30+' }));
+
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    fireEvent.click(within(nav).getByRole('button', { name: 'Routines' }));
+
+    expect(await screen.findByRole('heading', { name: 'Routines' })).toBeInTheDocument();
+    expect(within(nav).getByRole('button', { name: 'Routines' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(screen.getByText('4 of 4 done')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'SPF 30+' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+  });
+
+  it('opens Membership from Me with no payment fields', async () => {
+    render(<App />);
+    fireEvent.click(
+      within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name: 'Me' }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /Manage/ }));
+
+    expect(await screen.findByRole('heading', { name: 'Membership' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Member/ })).toHaveAttribute('aria-checked', 'true');
+    // Payment happens through Paystack, never in this screen.
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByLabelText(/card number|cvc|expiry/i)).toBeNull();
+  });
+});

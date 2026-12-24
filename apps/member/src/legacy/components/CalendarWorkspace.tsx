@@ -17,7 +17,7 @@ import {
   getEffectiveTimeOfDay,
   getHairTypeLabel,
   isProductScheduledOnDate,
-} from '../data/careCatalog';
+} from '../../data/careCatalog';
 import {
   BLUEPRINT_LIMITS,
   type BeautyAppointment,
@@ -27,10 +27,10 @@ import {
   type ScalpFeeling,
   type SkinFeeling,
   type UserProfile,
-} from '../types/beauty';
-import type { ActiveReminderItem } from '../utils/reminders';
-import { useLanguage } from '../i18n/LanguageContext';
-import type { TranslationKey } from '../i18n/en';
+} from '../../types/beauty';
+import type { ActiveReminderItem } from '../../utils/reminders';
+import { useLanguage } from '../../i18n/LanguageContext';
+import type { TranslationKey } from '../../i18n/en';
 
 interface CalendarWorkspaceProps {
   profile: UserProfile;

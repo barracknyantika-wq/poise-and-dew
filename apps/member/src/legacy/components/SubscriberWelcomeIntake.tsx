@@ -13,10 +13,10 @@ import {
   Sparkles,
   User,
 } from 'lucide-react';
-import { HAIR_PATTERN_OPTIONS } from '../data/careCatalog';
-import { useLanguage } from '../i18n/LanguageContext';
-import type { TranslationKey } from '../i18n/en';
-import type { HairPorosity, HairType, ScalpType, SkinType } from '../types/beauty';
+import { HAIR_PATTERN_OPTIONS } from '../../data/careCatalog';
+import { useLanguage } from '../../i18n/LanguageContext';
+import type { TranslationKey } from '../../i18n/en';
+import type { HairPorosity, HairType, ScalpType, SkinType } from '../../types/beauty';
 
 export type NailType = 'strong' | 'soft' | 'brittle' | 'ridged' | 'enhanced';
 

@@ -9,6 +9,7 @@ export default tseslint.config(
     ignores: [
       'prototype/**',
       '**/dist/**',
+      '**/dist-capture/**',
       '**/coverage/**',
       'apps/member/android/**',
       'supabase/functions/**',
@@ -52,10 +53,10 @@ export default tseslint.config(
     // design in tasks 1.1 and 3.3 to 3.6; until then this React Compiler advisory stays visible
     // as a warning instead of failing the build. New code gets the full rule.
     files: [
-      'apps/member/src/components/CalendarWorkspace.tsx',
-      'apps/member/src/components/RemindersView.tsx',
-      'apps/member/src/components/RoutinesVanityView.tsx',
-      'apps/member/src/components/SubscriberWelcomeIntake.tsx',
+      'apps/member/src/legacy/components/CalendarWorkspace.tsx',
+      'apps/member/src/legacy/components/RemindersView.tsx',
+      'apps/member/src/legacy/components/RoutinesVanityView.tsx',
+      'apps/member/src/legacy/components/SubscriberWelcomeIntake.tsx',
     ],
     rules: {
       'react-hooks/set-state-in-effect': 'warn',

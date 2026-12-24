@@ -28,7 +28,7 @@ export function Switch({ checked, onChange, label, className }: SwitchProps) {
         className,
       )}
     >
-      <span className="relative block h-8 w-[52px] overflow-hidden rounded-full bg-line">
+      <span className="relative block h-7 w-[46px] overflow-hidden rounded-full bg-line">
         <m.span
           aria-hidden="true"
           className="absolute inset-0 rounded-full bg-burgundy"
@@ -38,9 +38,9 @@ export function Switch({ checked, onChange, label, className }: SwitchProps) {
         />
         <m.span
           aria-hidden="true"
-          className="absolute top-1 left-1 block h-6 w-6 rounded-full bg-surface shadow-card"
+          className="absolute top-[3px] left-[3px] block h-[22px] w-[22px] rounded-full bg-surface shadow-card"
           initial={false}
-          animate={{ x: checked ? 20 : 0 }}
+          animate={{ x: checked ? 18 : 0 }}
           transition={spring}
         />
       </span>

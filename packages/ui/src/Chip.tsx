@@ -15,7 +15,7 @@ export function Chip({ children, selected = false, onToggle, className }: ChipPr
   const base = 'inline-flex items-center rounded-full px-3.5 text-[13px] font-semibold';
   if (!onToggle) {
     return (
-      <span className={cn(base, 'min-h-8 bg-pale-rose text-burgundy', className)}>{children}</span>
+      <span className={cn(base, 'min-h-7 bg-pale-rose text-burgundy', className)}>{children}</span>
     );
   }
   return (

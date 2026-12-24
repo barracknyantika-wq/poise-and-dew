@@ -1,0 +1,33 @@
+import { isScreenId, type ScreenId } from './navigation';
+
+/**
+ * URL overrides used by the dev server and the screenshot build only, so captures are
+ * deterministic (fixed screen, clock and ticks). Ignored in release builds.
+ */
+const enabled = import.meta.env.DEV || import.meta.env.VITE_CAPTURE === 'true';
+
+function param(name: string): string | null {
+  if (!enabled || typeof window === 'undefined') return null;
+  return new URLSearchParams(window.location.search).get(name);
+}
+
+export function initialScreen(): ScreenId {
+  const s = param('screen');
+  return isScreenId(s) ? s : 'today';
+}
+
+/** Fixed "now" for captures, e.g. ?now=2026-12-22T08:30:00%2B03:00 */
+export function fixedNow(): Date | null {
+  const raw = param('now');
+  if (!raw) return null;
+  const d = new Date(raw);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/** Start with this many morning steps done, e.g. ?ticks=0 for the dewdrop capture. */
+export function initialTicks(): number | null {
+  const raw = param('ticks');
+  if (raw === null) return null;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 0 ? n : null;
+}

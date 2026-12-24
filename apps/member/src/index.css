@@ -1,7 +1,5 @@
 @import 'tailwindcss';
 @import '@poise/ui/tokens.css';
 
-/* Prototype colours are still inline in the ported components; task 1.1 moves them to tokens. */
-html {
-  scroll-behavior: smooth;
-}
+/* Tailwind only scans this app by default; include the shared UI kit's classes too. */
+@source '../../../packages/ui/src';

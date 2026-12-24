@@ -55,7 +55,7 @@ export function BottomNav<T extends string>({ items, active, onSelect }: BottomN
                 </span>
                 <span
                   className={cn(
-                    'text-[12px] leading-none transition-colors duration-200',
+                    'text-[11.5px] leading-none transition-colors duration-200',
                     isActive ? 'font-semibold text-burgundy' : 'text-muted',
                   )}
                 >

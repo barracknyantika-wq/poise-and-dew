@@ -6,7 +6,7 @@ import {
   getDefaultReminderTimeForProduct,
   getEffectiveTimeOfDay,
   getHairTypeLabel,
-} from '../data/careCatalog';
+} from '../../data/careCatalog';
 import {
   BLUEPRINT_LIMITS,
   type CadenceType,
@@ -14,9 +14,9 @@ import {
   type RoutineProduct,
   type RoutineTimeOfDay,
   type UserProfile,
-} from '../types/beauty';
-import { useLanguage } from '../i18n/LanguageContext';
-import type { TranslationKey } from '../i18n/en';
+} from '../../types/beauty';
+import { useLanguage } from '../../i18n/LanguageContext';
+import type { TranslationKey } from '../../i18n/en';
 
 interface RoutinesVanityViewProps {
   profile: UserProfile;

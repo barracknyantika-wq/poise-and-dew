@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Plus, Users } from 'lucide-react';
-import { useLanguage } from '../i18n/LanguageContext';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 // Phase 0 port: membership (prototype's simulated card checkout) and owner revenue tabs removed;
 // language picker, PWA install and Google sign-in removed. Task 1.1 replaces this with the

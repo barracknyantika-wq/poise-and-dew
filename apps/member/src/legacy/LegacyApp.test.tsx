@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import App from './App';
+import App from './LegacyApp';
 
-describe('member app (Phase 0 port)', () => {
+describe('legacy Phase 0 port (unrouted)', () => {
   it('renders the welcome intake with the brand name', () => {
     render(<App />);
     expect(screen.getAllByText('Poise and Dew').length).toBeGreaterThan(0);

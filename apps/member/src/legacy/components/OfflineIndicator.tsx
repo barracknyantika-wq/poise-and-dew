@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { WifiOff } from 'lucide-react';
-import { useLanguage } from '../i18n/LanguageContext';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 // Ported from the prototype's PWAInstallButton.tsx (the install prompt itself is dropped:
 // this ships as a native Android app).

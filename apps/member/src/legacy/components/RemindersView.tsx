@@ -18,7 +18,7 @@ import {
   getDefaultReminderTimeForProduct,
   getEffectiveTimeOfDay,
   type ReminderCareGroup,
-} from '../data/careCatalog';
+} from '../../data/careCatalog';
 import {
   BLUEPRINT_LIMITS,
   DEFAULT_REMINDER_PREFERENCES,
@@ -30,10 +30,10 @@ import {
   type ReminderPreferences,
   type RoutineProduct,
   type UserProfile,
-} from '../types/beauty';
-import { computeActiveReminders, filterCustomReminderProducts } from '../utils/reminders';
-import { useLanguage } from '../i18n/LanguageContext';
-import type { TranslationKey } from '../i18n/en';
+} from '../../types/beauty';
+import { computeActiveReminders, filterCustomReminderProducts } from '../../utils/reminders';
+import { useLanguage } from '../../i18n/LanguageContext';
+import type { TranslationKey } from '../../i18n/en';
 
 interface RemindersViewProps {
   profile: UserProfile;

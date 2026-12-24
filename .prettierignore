@@ -7,3 +7,5 @@ apps/member/android/
 package-lock.json
 packages/shared/src/db.types.ts
 *.sql
+**/dist-capture/
+docs/design/built/

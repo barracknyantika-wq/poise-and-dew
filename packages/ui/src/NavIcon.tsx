@@ -23,7 +23,7 @@ export interface NavIconProps {
 }
 
 /** Mask wrapper: idle = muted plum, active = white inside the burgundy pill (via currentColor). */
-export function NavIcon({ src, active = false, size = 26, className }: NavIconProps) {
+export function NavIcon({ src, active = false, size = 24, className }: NavIconProps) {
   const mask = `url("${src}")`;
   return (
     <m.span
@@ -90,7 +90,7 @@ function OutlineToFilled({
 }
 
 /** Today: a dewdrop. */
-export function TodayIcon({ active = false, size = 26 }: { active?: boolean; size?: number }) {
+export function TodayIcon({ active = false, size = 24 }: { active?: boolean; size?: number }) {
   const svg = (fill: boolean) => (
     <svg viewBox="-6 -2 100 116" className="h-full w-full">
       <path
@@ -113,7 +113,7 @@ export function TodayIcon({ active = false, size = 26 }: { active?: boolean; siz
 }
 
 /** Me: a simple bust. */
-export function MeIcon({ active = false, size = 26 }: { active?: boolean; size?: number }) {
+export function MeIcon({ active = false, size = 24 }: { active?: boolean; size?: number }) {
   const svg = (fill: boolean) => (
     <svg viewBox="0 0 24 24" className="h-full w-full">
       <circle

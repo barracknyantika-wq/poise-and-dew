@@ -17,3 +17,8 @@ if (typeof window !== 'undefined' && !window.matchMedia) {
     }),
   });
 }
+
+// jsdom does not implement scrolling; the app resets scroll on screen change.
+if (typeof window !== 'undefined') {
+  window.scrollTo = () => {};
+}

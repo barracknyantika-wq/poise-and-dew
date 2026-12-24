@@ -1,14 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
-import { APPOINTMENT_CATEGORY_LABELS, APPOINTMENT_LEAD_OPTIONS } from '../data/careCatalog';
+import { APPOINTMENT_CATEGORY_LABELS, APPOINTMENT_LEAD_OPTIONS } from '../../data/careCatalog';
 import {
   BLUEPRINT_LIMITS,
   type AppointmentCategory,
   type AppointmentReminderLead,
   type BeautyAppointment,
-} from '../types/beauty';
-import { useLanguage } from '../i18n/LanguageContext';
-import type { TranslationKey } from '../i18n/en';
+} from '../../types/beauty';
+import { useLanguage } from '../../i18n/LanguageContext';
+import type { TranslationKey } from '../../i18n/en';
 
 interface AppointmentModalProps {
   initialDateKey: string;
