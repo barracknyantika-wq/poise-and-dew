@@ -42,6 +42,9 @@ Last updated: 24 Dec 2026
 
 ## Decisions
 
+- 24 Dec 2026, client scope change: Circles and Beauty Trivia are back in scope (tasks 4.6 and 4.7, tables with task 1.3). Locked rules in docs/DECISIONS.md, tables and RLS in docs/DATA_MODEL.md, Play UGC checklist in docs/COMPLIANCE.md. The plan's internal slack is gone; proposed fallback is server-side switches for both (decide by Fri 15 Jan).
+- The welcome survey's questions, order and copy are locked client content; only the step counter is fixed. Task 3.1 uses the prototype's wording verbatim (the task 1.1 shell's PDF copy is replaced).
+
 - Stack: Capacitor Android + Supabase (Cape Town). Admin is a separate app in apps/admin.
 - npm workspaces. No global installs (managed laptop, no admin rights).
 - `prototype/` is git-ignored and read only on disk: it holds the Firebase config and the owner's email. Never copy either into new code.
@@ -65,6 +68,9 @@ Last updated: 24 Dec 2026
 - The intake still says "Question {step} of 6". Fixed with the survey in task 3.1.
 
 ## Open questions (before Phase 1)
+
+Circles and Trivia questions are listed in docs/DECISIONS.md.
+
 
 1. Survey numbering: "Step n of 7" counting Welcome, with the Ready screen unnumbered, as in the PDF?
 2. Quiet hours: is a 1 hour visit reminder that falls in quiet hours sent anyway, or held until they end?

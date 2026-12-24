@@ -1,0 +1,27 @@
+# Compliance
+
+Store and legal requirements the build must meet. Tick items only when they are built, tested on a phone and reachable in the release build.
+
+## Google Play: user generated content (Circles)
+
+Circles lets members publish text that other members see, so the app falls under Google Play's User Generated Content policy. Check the current policy text before submission (Play Console Help, "User Generated Content"), since Google updates it.
+
+### Required before Circles is switched on in a release
+- [ ] **In-app reporting.** Any post, comment or member can be reported from where it appears, in two taps, with a reason. The reporter sees a confirmation, and the content hides for her at once. (reports table, task 4.6)
+- [ ] **Blocking.** A member can block another member from a post, comment or profile. Blocked members' content disappears for the blocker, and the blocked member cannot see the block. Blocks can be undone in settings. (blocks table, task 4.6)
+- [ ] **Moderation queue.** Admins see open reports in the admin dashboard, can hide or remove content, warn or suspend a member, and every action is logged with who and when. Agree a response time with Paula. (task 4.4b)
+- [ ] **Community rules acceptance.** Before her first post a member reads and accepts the community rules. The accepted version and time are stored. A new rules version asks again. (circle_members.rules_accepted_version)
+- [ ] **Takedown contact.** A contact for takedown requests and urgent safety reports is published on the support page and in the app (Help and support), and someone monitors it. Contact address to confirm with Paula.
+- [ ] **Terms of use** that prohibit objectionable content (harassment, hate, sexual content, health misinformation, spam) and state that content can be removed and accounts suspended. Linked from the rules screen and the support page.
+- [ ] **Removal works end to end.** A moderator's removal hides the content for every member, verified by an RLS test and on a phone.
+
+### Store listing and forms
+- [ ] Play Data Safety form declares user generated content (posts, comments) and how it is stored and deleted.
+- [ ] Content rating questionnaire answered with "users can interact / share content".
+- [ ] If Circles ships switched off at launch, the listing and forms still declare it before it is switched on.
+
+## Privacy (Kenya Data Protection Act)
+- [ ] Health answers optional, behind explicit consent, never shown in Circles or sent to third parties (docs/DECISIONS.md).
+- [ ] Circles show nicknames only; no name, email or photo.
+- [ ] Account deletion removes the member's posts, comments, reactions, reports she filed and blocks she made, or anonymises them where removal would break other members' threads (decide with Paula and the privacy policy).
+- [ ] Privacy policy names Supabase, Firebase (push only) and Paystack as processors and describes Circles content (task 5.4).

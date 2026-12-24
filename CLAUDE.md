@@ -1,10 +1,10 @@
 # Poise and Dew
 
 An Android beauty planner app for women (the member app) plus a web dashboard for the owner (the admin app). Client: Paula. Built by Barrack and Edna Wambui.
-Read docs/BUILD_PLAN.md for the schedule and tasks, docs/PROMPTS.md for how each phase is run, docs/PROGRESS.md for the current state, and docs/prototype-analysis/ for what the client's prototype does.
+Read docs/BUILD_PLAN.md for the schedule and tasks, docs/PROMPTS.md for how each phase is run, docs/PROGRESS.md for the current state, docs/DECISIONS.md for locked product decisions, docs/DATA_MODEL.md for the planned tables and their RLS rules, docs/COMPLIANCE.md for store policy requirements, and docs/prototype-analysis/ for what the client's prototype does.
 
 ## What the product is
-A personal beauty planner: a monthly calendar of salon visits and routines, daily checklists, reminders that arrive even when the app is closed, a skin, hair and nails survey that drives personal routine suggestions, and a paid membership (Essential free, Member, Pro) paid by M-Pesa or card through Paystack.
+A personal beauty planner: a monthly calendar of salon visits and routines, daily checklists, reminders that arrive even when the app is closed, a skin, hair and nails survey that drives personal routine suggestions, and a paid membership (Essential free, Member, Pro) paid by M-Pesa or card through Paystack. Paid members also get Circles (a text feed with replies and reactions, posted under a nickname) and Beauty Trivia (part free, part paid).
 
 ## Locked decisions
 - Reuse the prototype's React UI (React 19, TypeScript, Vite, Tailwind 4, motion). The prototype lives in /prototype and is read only.
@@ -15,7 +15,8 @@ A personal beauty planner: a monthly calendar of salon visits and routines, dail
 - The admin dashboard is a separate React app in apps/admin, deployed to Cloudflare Pages.
 - English at launch. Keep the i18n structure so languages can be added later.
 - Web layer updates to testers can go through Capgo OTA, the same setup used in Kengele.
-- Out of scope, do not build: community feed, trivia game, salon booking with time slots, beauty team, share-as-picture, AI Insights, PayPal, iOS, languages other than English.
+- In scope since 24 Dec 2026 (client scope change): Circles (members section: feed, replies, reactions) and Beauty Trivia. See docs/DECISIONS.md for their rules.
+- Out of scope, do not build: salon booking with time slots, beauty team, share-as-picture, AI Insights, PayPal, iOS, languages other than English. Also not in Circles v1: direct messages, images or other media.
 
 ## Repo layout
 apps/member (Capacitor app), apps/admin, packages/shared (types, rules engine, constants), packages/ui, supabase/ (migrations, functions, seed), docs/, prototype/ (read only).
@@ -27,10 +28,12 @@ Source of truth is docs/design (the PDF and the canvas link). Tokens: background
 1. Every table has RLS on. A member can read and write only their own rows. Write RLS tests for every table.
 2. The Supabase service role key and the Paystack secret key never reach a client bundle. They live only in Edge Function secrets.
 3. Payment confirmation happens only in the webhook, after signature verification, and is idempotent by payment reference.
-4. Health answers are optional, need explicit consent, and are never shared or sent to third parties.
+4. Health answers are optional, need explicit consent, and are never shared or sent to third parties. Circles never expose them.
 5. No secrets in git. Use .env.local and keep .env.example current.
 6. Never edit /prototype.
-7. Free plan limits are enforced on the server, not only in the UI.
+7. Free plan limits and paid-only features (Circles, paid Trivia) are enforced on the server, not only in the UI.
+8. The welcome survey's questions, order and copy are the client's content. Never rewrite them; only the step counter is fixed.
+9. User generated content follows docs/COMPLIANCE.md: reporting, blocking, moderation and community rules ship with Circles.
 
 ## Working agreements
 - For any task that touches more than one file, start in plan mode and show the plan first.

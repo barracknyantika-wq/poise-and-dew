@@ -1,6 +1,8 @@
 # Poise and Dew: Build plan
 
 Start: Thu 24 Dec 2026. Launch target: Sat 23 Jan 2027. Buffer: Sat 24 and Sun 25 Jan.
+
+> **Scope change, 24 Dec 2026:** Circles (about 6 days) and Beauty Trivia (about 2 days) are back in scope and added to Phase 4. The launch date stays Sat 23 Jan, so the slack inside the plan is gone; see "Schedule impact" under Phase 4.
 The app may be ready before these dates. Google's steps (the 14 day closed test and the review) set the earliest launch, so pull everything else forward wherever possible. The client facing dates in the work plan PDF stay as they are.
 
 ## Dates at a glance
@@ -11,7 +13,7 @@ The app may be ready before these dates. Google's steps (the 14 day closed test 
 | 1 Foundation and designs | Mon 28 to Thu 31 Dec | App shell with navigation and loading screen, tokens, database with RLS, login | Paula signs off the designs on Thu 31 Dec |
 | 2 Android pipeline | Fri 1 to Sat 2 Jan | Signed build from CI, first test version on Google Play closed testing | 14 day clock starts Sat 2 Jan |
 | 3 Core | Mon 4 to Sun 10 Jan | Survey, calendar, visits, routines, Today, profile | Test build on Paula's phone by Mon 11 Jan |
-| 4 Features | Mon 11 to Sun 17 Jan | Reminders, Paystack membership, admin dashboard | A real reminder and a test payment on a real phone |
+| 4 Features | Mon 11 to Sun 17 Jan | Reminders, Paystack membership, admin dashboard with moderation, Circles, Trivia | A real reminder, a test payment, and a reported post hidden and moderated on a real phone |
 | 5 Test and launch | Mon 18 to Sat 23 Jan | Final build submitted Tue 19 Jan, live on Play | Google approves |
 
 ## How every working session runs
@@ -52,7 +54,7 @@ Claude Code does:
 ## Phase 1: Foundation and designs (Mon 28 to Thu 31 Dec)
 - 1.1 Design tokens, fonts, and the app shell with the five tab bottom navigation. Done when: all eight designed screens exist as static shells that match the design PDF.
 - 1.2 Loading screen from the Gemini component, shown only on a cold start. Done when: it plays once, then hands over to the app, and respects reduced motion.
-- 1.3 Database schema version 1 with RLS and tests. Tables: profiles, survey_answers, consents, visits, routines, routine_steps, routine_logs, reminders, devices, notification_prefs, plans, subscriptions, payments, admin_users. Done when: every table has RLS and a passing test proving one member cannot read or write another member's rows.
+- 1.3 Database schema version 1 with RLS and tests. Tables: profiles, survey_answers, consents, visits, routines, routine_steps, routine_logs, reminders, devices, notification_prefs, plans, subscriptions, payments, admin_users. Also, pulled forward for the scope change: circles, circle_members, posts, comments, reactions, reports, blocks, trivia_questions, trivia_unlocks (rules in docs/DATA_MODEL.md). Done when: every table has RLS and a passing test proving one member cannot read or write another member's rows, and that blocked and reported content is hidden.
 - 1.4 Auth with Google and email, profile created on first sign in, session kept on the device, log out and delete account. Done when: sign up, log in, log out and account deletion all work on a phone.
 - 1.5 Designs for the screens still to be done: sign up and log in, intro slides, add a visit and visit details, routine editor, payment and receipt, notifications list, edit profile and survey answers, empty and error states, admin dashboard. You design these on the canvas and send them to Paula.
 - Gate, Thu 31 Dec: Paula signs off the designs. Later changes use the two included rounds.
@@ -79,7 +81,16 @@ Risk: if Paula's Play account is not verified by Fri 1 Jan, this slips day for d
 - 4.2 Android notification permission asked at a good moment, not at first launch, with a clear explanation. Notification channels for visits and routines.
 - 4.3 Membership and Paystack. Edge functions: paystack-init (M-Pesa and card, KES) and paystack-webhook (verify the signature, idempotent by reference, activate or extend the subscription). Cards renew automatically through Paystack subscriptions. M-Pesa cannot be charged automatically, so members get a renewal notification before expiry. Free plan limits enforced in the database. Done when: a test M-Pesa and a test card payment each activate a plan once, and a replayed webhook changes nothing.
 - 4.4 Admin dashboard: sign in for admins only, member list, plans, payments, revenue by period. Done when: an admin sees a test payment and a member cannot open the dashboard.
+- 4.4b Moderation queue in the admin dashboard: reported posts and comments, hide or remove, warn or suspend a member, every action logged. Required for Play (docs/COMPLIANCE.md).
 - 4.5 Changes round 1 from Paula's feedback on the Phase 3 build.
+- 4.6 Circles (about 6 days). Circle list and a feed per circle; text posts, replies and reactions; posting under a nickname; community rules accepted before the first post; report and block from any post, comment or member; blocked and reported content hidden by RLS; paid plan required, checked on the server. No direct messages, no images in v1. Health answers are never shown. Done when: on a real phone a paid member posts, replies and reacts; a free member cannot post or read; a reported post disappears for the reporter at once and reaches the moderation queue; a blocked member's posts disappear for the blocker.
+- 4.7 Beauty Trivia (about 2 days). Questions from the prototype's content loaded as trivia_questions; free questions for everyone, the rest for paid plans, checked on the server; progress saved in trivia_unlocks. Tokens are simplified to plan-based access (to confirm with Paula). Done when: a free member sees only free questions, a paid member sees all, and progress survives a reinstall.
+
+**Schedule impact (Phase 4).** Work in Phase 4 grows from about 7 to about 15 days inside the same 7 calendar days, with the submission still on Tue 19 Jan. It only fits if:
+- the Circles and Trivia tables and RLS land with task 1.3 (28 to 31 Dec), not in Phase 4;
+- Circles is built alongside 4.1 to 4.4 rather than after them, and Trivia content is prepared during Phase 3;
+- Phase 5 keeps only the essential testing before Tue 19 Jan.
+There is no slack left before submission; the Sat 24 and Sun 25 Jan buffer is the only cushion, and it falls after the launch target. Proposed fallback (to agree): Circles and Trivia each sit behind a server-side switch, so the release can go out on time with either switched off and be turned on after launch without a new build. Decide by Fri 15 Jan.
 
 ## Phase 5: Test and launch (Mon 18 to Sat 23 Jan)
 - 5.1 Test on at least four Android phones and versions, including a low end one and a small screen. Fix layout, performance and permission problems.
@@ -97,6 +108,8 @@ Risk: if Paula's Play account is not verified by Fri 1 Jan, this slips day for d
 - Paula's feedback speed. The plan assumes one day.
 - The prototype's checkout asks for card details inside the page. Never reuse it. Cards go through Paystack's hosted form.
 - Scope creep. Anything outside CLAUDE.md scope is written down and agreed before it is built.
+- Circles and Trivia (added 24 Dec) remove the plan's internal slack. Mitigation: schema in 1.3, parallel work in Phase 4, server-side switches so either can be off at launch.
+- User generated content brings Play policy duties (reporting, blocking, moderation, rules, takedown contact). If Circles is not ready to meet docs/COMPLIANCE.md by submission, it ships switched off.
 
 ## What we need from Paula
 Logo and brand files, final app name, plan names and KES prices, free plan limits, the Play account and Paystack account, testers' emails (12 or more), and feedback within one day.
