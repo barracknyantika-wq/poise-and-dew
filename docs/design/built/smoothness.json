@@ -1,0 +1,35 @@
+{
+  "note": "Headless desktop Chrome (this laptop), requestAnimationFrame deltas in ms over 6.4 s. fill = dewdrop 0->4 with ripple, wave, shimmer and petals. 4x = CPU throttled. Indicative only; confirm on a real mid-range phone.",
+  "idle_1x": {
+    "frames": 383,
+    "fps": 59.8,
+    "median": 16.7,
+    "p95": 17,
+    "worst": 18,
+    "over20ms": 0
+  },
+  "fill_1x": {
+    "frames": 382,
+    "fps": 59.7,
+    "median": 16.7,
+    "p95": 17,
+    "worst": 18,
+    "over20ms": 0
+  },
+  "idle_4x": {
+    "frames": 383,
+    "fps": 59.8,
+    "median": 16.7,
+    "p95": 16.9,
+    "worst": 18,
+    "over20ms": 0
+  },
+  "fill_4x": {
+    "frames": 370,
+    "fps": 57.8,
+    "median": 16.7,
+    "p95": 17.1,
+    "worst": 50,
+    "over20ms": 11
+  }
+}

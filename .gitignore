@@ -4,6 +4,7 @@
 # Dependencies and build output
 node_modules/
 dist/
+dist-capture/
 build/
 coverage/
 *.tsbuildinfo
@@ -37,3 +38,6 @@ Thumbs.db
 *.log
 .vscode/*
 !.vscode/extensions.json
+
+# Raw screencast frames (regenerate with npm run capture); GIF/MP4 and screenshots are committed
+docs/design/built/motion/*/

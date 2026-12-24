@@ -29,7 +29,8 @@
     "db:test:local": "vitest run --project db",
     "db:types": "npx -y supabase@3.8.0 gen types typescript --local > packages/shared/src/db.types.ts",
     "android:sync": "npm run build -w @poise/member && npm run cap:sync -w @poise/member",
-    "android:build": "npm run android:build -w @poise/member"
+    "android:build": "npm run android:build -w @poise/member",
+    "capture": "node scripts/capture.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.4",
