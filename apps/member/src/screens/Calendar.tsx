@@ -95,7 +95,7 @@ export function Calendar({ now }: { now: Date }) {
       <div className="mt-1 flex items-end justify-between gap-3">
         <h1 className="type-title text-burgundy" aria-live="polite">
           {MONTHS[view.month]}{' '}
-          <span className="type-accent text-[0.62em] text-gold">{view.year}</span>
+          <span className="type-accent text-[0.62em] text-gold-ink">{view.year}</span>
         </h1>
         <div className="flex gap-2 pb-1">
           <MonthArrow label="Previous month" dir={-1} onPress={() => shiftMonth(-1)} />
@@ -232,7 +232,7 @@ export function Calendar({ now }: { now: Date }) {
           </p>
           <p className="type-subhead text-plum">
             {MONTHS[selected.month]}
-            {same(selected, today) && <span className="type-accent text-gold"> · today</span>}
+            {same(selected, today) && <span className="type-accent text-gold-ink"> · today</span>}
           </p>
         </div>
         <span className="type-meta ms-auto pb-2 text-muted">{agenda.length} planned</span>

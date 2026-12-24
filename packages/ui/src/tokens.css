@@ -22,6 +22,8 @@
   --color-muted: #6e5560; /* secondary text */
   --color-line: #ebd8d6; /* borders */
   --color-surface: #ffffff; /* card surface, as in the design PDF */
+  /* Gold for text: gold deepened with plum so small and large text pass WCAG AA (pure gold is for lines and icons) */
+  --color-gold-ink: color-mix(in srgb, var(--color-gold) 60%, var(--color-plum));
 
   --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
