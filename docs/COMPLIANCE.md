@@ -9,16 +9,17 @@ Circles lets members publish text that other members see, so the app falls under
 ### Required before Circles is switched on in a release
 - [ ] **In-app reporting.** Any post, comment or member can be reported from where it appears, in two taps, with a reason. The reporter sees a confirmation, and the content hides for her at once. (reports table, task 4.6)
 - [ ] **Blocking.** A member can block another member from a post, comment or profile. Blocked members' content disappears for the blocker, and the blocked member cannot see the block. Blocks can be undone in settings. (blocks table, task 4.6)
-- [ ] **Moderation queue.** Admins see open reports in the admin dashboard, can hide or remove content, warn or suspend a member, and every action is logged with who and when. Agree a response time with Paula. (task 4.4b)
+- [ ] **Moderation queue.** Admins see open reports in the admin dashboard, can hide or remove content, warn or suspend a member, and every action is logged with who and when (moderation_actions). Moderated by Paula or her appointee; target review within 24 hours. A post hides for everyone after 3 reports from different members and waits for review. (task 4.4b)
 - [ ] **Community rules acceptance.** Before her first post a member reads and accepts the community rules. The accepted version and time are stored. A new rules version asks again. (circle_members.rules_accepted_version)
-- [ ] **Takedown contact.** A contact for takedown requests and urgent safety reports is published on the support page and in the app (Help and support), and someone monitors it. Contact address to confirm with Paula.
+- [ ] **Takedown contact.** A contact email for takedown requests and reports is published on the support page and in the app (Help and support), and someone monitors it. **Pending: email address from Paula.** Circles cannot be switched on without it.
+- [ ] **Word filter.** Posts, comments and nicknames are checked on the server against an admin-managed list before they are saved (moderation_terms).
 - [ ] **Terms of use** that prohibit objectionable content (harassment, hate, sexual content, health misinformation, spam) and state that content can be removed and accounts suspended. Linked from the rules screen and the support page.
 - [ ] **Removal works end to end.** A moderator's removal hides the content for every member, verified by an RLS test and on a phone.
 
 ### Store listing and forms
 - [ ] Play Data Safety form declares user generated content (posts, comments) and how it is stored and deleted.
 - [ ] Content rating questionnaire answered with "users can interact / share content".
-- [ ] If Circles ships switched off at launch, the listing and forms still declare it before it is switched on.
+- [ ] If Circles ships switched off at launch (feature_flags), the listing and forms are updated to declare it before the flag is switched on.
 
 ## Privacy (Kenya Data Protection Act)
 - [ ] Health answers optional, behind explicit consent, never shown in Circles or sent to third parties (docs/DECISIONS.md).

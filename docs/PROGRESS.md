@@ -44,6 +44,8 @@ Last updated: 24 Dec 2026
 
 - 24 Dec 2026, client scope change: Circles and Beauty Trivia are back in scope (tasks 4.6 and 4.7, tables with task 1.3). Locked rules in docs/DECISIONS.md, tables and RLS in docs/DATA_MODEL.md, Play UGC checklist in docs/COMPLIANCE.md. The plan's internal slack is gone; proposed fallback is server-side switches for both (decide by Fri 15 Jan).
 - The welcome survey's questions, order and copy are locked client content; only the step counter is fixed. Task 3.1 uses the prototype's wording verbatim (the task 1.1 shell's PDF copy is replaced).
+- 24 Dec 2026: answers on Circles and Trivia recorded in docs/DECISIONS.md (system circles, nicknames, moderation within 24 hours with a word filter, auto-hide after 3 reports, Trivia tiers 3 / 30 / all, lapsed plans with a 3 day grace). feature_flags (circles, trivia) added to task 1.3. Phase 4 order: reminders, payments, admin first; then Circles; then Trivia; go or no go Fri 15 Jan.
+- Payment grace is 3 days (from the lapsed plan answer). Still open: how many days before expiry the M-Pesa renewal reminder goes out.
 
 - Stack: Capacitor Android + Supabase (Cape Town). Admin is a separate app in apps/admin.
 - npm workspaces. No global installs (managed laptop, no admin rights).
@@ -69,7 +71,7 @@ Last updated: 24 Dec 2026
 
 ## Open questions (before Phase 1)
 
-Circles and Trivia questions are listed in docs/DECISIONS.md.
+Circles and Trivia: answered (docs/DECISIONS.md). Pending from Paula: the takedown and reports email, 48 vs 60 trivia questions, and whether circles are per category with voluntary joining.
 
 
 1. Survey numbering: "Step n of 7" counting Welcome, with the Ready screen unnumbered, as in the PDF?

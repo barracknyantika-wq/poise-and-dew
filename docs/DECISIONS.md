@@ -3,6 +3,52 @@
 Locked product decisions. Newest first. Change one only with the client's agreement, and record the change here.
 Working decisions about tooling and setup live in docs/PROGRESS.md.
 
+## 24 Dec 2026 (later): Answers on Circles and Trivia, feature switches, survey wording
+
+### Circles: which circles exist
+- Circles are created by the system from the survey categories, plus one **Everyone** circle.
+- Admins can add more circles. Members cannot create circles in v1.
+- No circle is invite only; any member with access can join any circle.
+- The **Conditions** step is health information and never becomes a circle (circles never expose health answers).
+- Assumption to confirm with Paula: circles are per category (for example Skin, Hair, Nails, Goals), not per answer value, and joining is the member's choice, so circle membership does not reveal her survey answers.
+
+### Nicknames
+- Chosen when she first joins Circles. The app offers a generated suggestion she can accept or change.
+- Unique (case-insensitive). Real names are not allowed: the nickname is checked against her profile name and the word filter.
+- Changeable once every 30 days.
+
+### Moderation
+- Done by Paula or someone she appoints, in the admin app.
+- Target: every report reviewed within 24 hours.
+- A word filter runs on the server before a post or comment is saved; blocked words stop the post with a calm message. The word list is managed by admins.
+- A post is hidden for everyone automatically once **3 different members** report it, and waits for review.
+- One report does not hide a post for others. It stays hidden for the member who reported it (docs/DATA_MODEL.md, `is_hidden_for_me`).
+- On review an admin can **restore** the post, **remove** it, or **suspend** the member from Circles. Every action is logged.
+
+### Trivia access by plan
+- Essential: 3 questions. Member: 30 questions. Pro: all questions (60 in this decision).
+- Note: the prototype contains **48** trivia questions (12 in each of its four files). Either Paula supplies 12 more to reach 60, or Pro gets all 48 until more are added. To confirm with Paula.
+- This replaces the prototype's tokens with plan-based access.
+
+### When a plan lapses
+- Her posts and comments stay visible to others under her nickname.
+- She loses read and post access to Circles, and access to Trivia beyond the Essential 3.
+- Access returns as soon as she renews.
+- A 3 day grace period applies after expiry, the same grace as for payments.
+
+### Takedown and reports contact
+- A contact email for takedown requests and reports is needed from Paula before Circles can be switched on (docs/COMPLIANCE.md). **Pending.**
+
+### Feature switches
+- A `feature_flags` table (circles, trivia) is added in task 1.3. The app reads it to show or hide the features; the server enforces it (RLS and Edge Functions), so a switched-off feature cannot be used even by a modified app.
+- Either feature can ship switched off and be enabled later without a new build.
+- Go or no go for Circles and Trivia in the release: **Fri 15 Jan**.
+
+### Welcome survey wording
+- Task 3.1 uses the prototype's questions, wording and options word for word.
+- This replaces the design PDF's skin step in the task 1.1 shell (five options, different helper text). The prototype has seven skin options.
+- Only the step counter is fixed.
+
 ## 24 Dec 2026: Scope change, Circles and Beauty Trivia back in scope
 
 Requested by the client (Paula). Planned in docs/BUILD_PLAN.md as tasks 4.6 and 4.7; tables in docs/DATA_MODEL.md; store rules in docs/COMPLIANCE.md.
@@ -11,11 +57,10 @@ Requested by the client (Paula). Planned in docs/BUILD_PLAN.md as tasks 4.6 and 
 - The welcome survey's questions, their order and their copy are the client's content, as in her prototype.
 - They must never be rewritten, reworded, reordered, merged or trimmed.
 - Only the step counter is fixed (the prototype shows "Question x of 6"; it must match the real number of steps).
-- Note for task 3.1: the current static shell (task 1.1) uses the skin step from the design PDF (five options, different helper text). The prototype's intake has seven skin options and its own wording. Under this decision the prototype's text wins; task 3.1 uses it verbatim.
 
 ### Circles (the members section)
 - A feed per circle, with replies and reactions. No direct messages in v1.
-- Text only in v1: no images, video, voice or links previews.
+- Text only in v1: no images, video, voice or link previews.
 - Members post under a nickname. Their name, email and photo are never shown in Circles.
 - Circles never expose health answers or any survey answer.
 - Circles require a paid plan. This is enforced on the server (RLS and Edge Functions), not only in the app.
@@ -23,16 +68,7 @@ Requested by the client (Paula). Planned in docs/BUILD_PLAN.md as tasks 4.6 and 
 
 ### Beauty Trivia
 - Part of Trivia is free; the rest requires a paid plan, enforced on the server.
-- The prototype's trivia tokens (unlocks earned per payment) are simplified to plan-based access: a paid plan opens the paid questions. **To confirm with Paula.**
+- The prototype's trivia tokens are replaced by plan-based access (tiers decided above).
 
 ### Still out of scope
 AI Insights, share as picture, PayPal, iOS, languages other than English, salon booking with time slots, beauty team.
-
-## Open questions from this change
-1. Who creates circles: only admins (fixed topics), or members too?
-2. Can a paid member join any circle, or are some invite only?
-3. Nicknames: chosen freely (with a uniqueness and profanity check), or suggested by the app?
-4. Moderation: who moderates (Paula, staff), and how fast must a report be handled?
-5. Does a post hide for everyone automatically after a number of reports, or only after a moderator decides?
-6. Which trivia questions are free, and how many?
-7. What happens to a member's posts when her plan lapses: kept and read only, or hidden?
