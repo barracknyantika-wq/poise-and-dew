@@ -1,0 +1,39 @@
+# Client reference code: read only, never committed (holds Firebase config and owner details)
+/prototype/
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Env and secrets
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+google-services.json
+service-account*.json
+
+# Supabase local state
+supabase/.branches/
+supabase/.temp/
+
+# Android (Capacitor) build output and local config
+apps/member/android/.gradle/
+apps/member/android/**/build/
+apps/member/android/local.properties
+apps/member/android/.idea/
+apps/member/android/app/src/main/assets/public/
+apps/member/android/app/src/main/assets/capacitor.config.json
+apps/member/android/app/src/main/assets/capacitor.plugins.json
+apps/member/android/capacitor-cordova-android-plugins/
+
+# OS and editor
+.DS_Store
+Thumbs.db
+*.log
+.vscode/*
+!.vscode/extensions.json

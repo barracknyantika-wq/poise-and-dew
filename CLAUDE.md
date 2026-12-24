@@ -1,0 +1,48 @@
+# Poise and Dew
+
+An Android beauty planner app for women (the member app) plus a web dashboard for the owner (the admin app). Client: Paula. Built by Barrack and Edna Wambui.
+Read docs/BUILD_PLAN.md for the schedule and tasks, docs/PROMPTS.md for how each phase is run, docs/PROGRESS.md for the current state, and docs/prototype-analysis/ for what the client's prototype does.
+
+## What the product is
+A personal beauty planner: a monthly calendar of salon visits and routines, daily checklists, reminders that arrive even when the app is closed, a skin, hair and nails survey that drives personal routine suggestions, and a paid membership (Essential free, Member, Pro) paid by M-Pesa or card through Paystack.
+
+## Locked decisions
+- Reuse the prototype's React UI (React 19, TypeScript, Vite, Tailwind 4, motion). The prototype lives in /prototype and is read only.
+- Backend is Supabase Pro in the Cape Town region: Postgres, Auth, Row Level Security, Edge Functions (TypeScript on Deno), pg_cron. Replace Firebase Auth and Firestore. Firebase is used only for FCM push.
+- Android through Capacitor. Android builds run in GitHub Actions. Do not assume Android Studio is installed locally.
+- Package manager is npm with workspaces. The work laptop has no admin rights, so do not rely on global installs.
+- Payments: Paystack only (M-Pesa and cards). Webhooks are signature verified and idempotent.
+- The admin dashboard is a separate React app in apps/admin, deployed to Cloudflare Pages.
+- English at launch. Keep the i18n structure so languages can be added later.
+- Web layer updates to testers can go through Capgo OTA, the same setup used in Kengele.
+- Out of scope, do not build: community feed, trivia game, salon booking with time slots, beauty team, share-as-picture, AI Insights, PayPal, iOS, languages other than English.
+
+## Repo layout
+apps/member (Capacitor app), apps/admin, packages/shared (types, rules engine, constants), packages/ui, supabase/ (migrations, functions, seed), docs/, prototype/ (read only).
+
+## Brand and design
+Source of truth is docs/design (the PDF and the canvas link). Tokens: background #FBF1EE, burgundy #7C3A4E, deep plum text #3B2230, rose #F1DDD9, pale rose #F6E4E6, sage #6F8A66, gold #B98A4E, muted #6E5560, border #EBD8D6. Headings Cormorant Garamond 600, body Inter. Bottom navigation: Today, Calendar, Routines, Reminders, Me, using the client's own icon files for Calendar, Routines and Reminders, a dewdrop for Today and a bust for Me. The dewdrop is the brand motif: daily progress, the week streak and the loading screen.
+
+## Rules that must not be broken
+1. Every table has RLS on. A member can read and write only their own rows. Write RLS tests for every table.
+2. The Supabase service role key and the Paystack secret key never reach a client bundle. They live only in Edge Function secrets.
+3. Payment confirmation happens only in the webhook, after signature verification, and is idempotent by payment reference.
+4. Health answers are optional, need explicit consent, and are never shared or sent to third parties.
+5. No secrets in git. Use .env.local and keep .env.example current.
+6. Never edit /prototype.
+7. Free plan limits are enforced on the server, not only in the UI.
+
+## Working agreements
+- For any task that touches more than one file, start in plan mode and show the plan first.
+- Work in small steps. Commit after each working step with a clear message. Run typecheck, lint and tests before every commit.
+- Ask before adding a dependency, and say why.
+- I use Windows with PowerShell. Give commands one step at a time and tell me what output to paste back.
+- Keep docs/PROGRESS.md current: Done, In progress, Next, Decisions, Open questions.
+- Finish every task with: what changed, how to test it on the phone, and what is next.
+- Keep user text short and warm. No emojis in the UI.
+
+## Git
+Account barracknyantika-wq. Commit email barracknyantika@gmail.com. Branches: main (stable) and feature/name. Merge by pull request when CI is green.
+
+## Commands (fill in after scaffolding)
+install, dev member, dev admin, typecheck, lint, test, db migrate, build debug APK, build release AAB.
