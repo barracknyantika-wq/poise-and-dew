@@ -57,3 +57,4 @@ Run from the repo root in PowerShell. No global installs needed.
 - DB migrate: migrations live in `supabase/migrations`. Pushing them to the hosted project is set up in task 1.3.
 - Build debug APK: `npm run android:sync` then `npm run android:build` (needs JDK 21, so it runs in CI; download the APK from the run's artifacts)
 - Build release AAB: added in task 2.2 (signed build on a version tag in GitHub Actions)
+- Screenshots and motion captures: `npm run capture` (local Chrome + ffmpeg, writes docs/design/built)

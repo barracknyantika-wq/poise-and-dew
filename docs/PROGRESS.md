@@ -14,14 +14,22 @@ Last updated: 24 Dec 2026
   - Capacitor Android project, `ke.co.poiseanddew.app`, splash background `#FBF1EE`. Debug APK build configured for CI.
   - CI workflow written (checks, database, android). First run when the GitHub remote is added in Phase 2.
   - Docs: CLAUDE.md (Commands filled in), BUILD_PLAN, PROMPTS, PROGRESS, design PDF, prototype analysis.
+- Task 1.1 (shell, tokens, navigation, eight screen shells), built to the design addendum. Awaiting your review of the "added beyond the target images" list.
+  - `packages/ui`: Button, Card/PressableCard, Chip, Switch, TickCircle, Segmented, Sheet, Skeleton, EmptyState (camellia), PageTransition/Stagger, DewdropProgress, DewdropWeek, BottomNav, NavIcon. Motion uses transform and opacity only; reduced motion falls back to fades. Adds `motion` 12.43.0.
+  - `apps/member`: Today, Calendar, Routines, Reminders, Me, Membership, Welcome survey (skin step), Splash (static final frame). Sample content in `src/sample/`.
+  - The client's icon PNGs are the nav icons, as CSS masks (`docs/design/icons`, shipped at 144 px).
+  - Screenshots, target comparisons, reduced-motion screens and dewdrop/nav GIF+MP4 in `docs/design/built/` (`npm run capture`).
+  - Smoothness probe (headless Chrome on this laptop): dewdrop fill 59.7 fps with no frame over 20 ms at 1x CPU; 57.8 fps, 11 of 370 frames over 20 ms, worst 50 ms at 4x CPU throttle. Still to confirm on a real mid-range phone.
+  - Contrast: all token text pairs pass WCAG AA, including the greeting over the photo veil.
 
 ## In progress
 
-- Nothing. Waiting on the Phase 1 decisions below.
+- Nothing. Waiting on your review of task 1.1 and the open questions below.
 
 ## Next
 
-- Phase 1.1: tokens applied to the UI, the five tab bottom navigation, static shells for the eight designed screens.
+- Task 1.2: loading screen from `SplashScreen.tsx` (not in the repo yet).
+- Task 1.3: database schema v1 with RLS and tests.
 
 ## Decisions
 
@@ -36,11 +44,14 @@ Last updated: 24 Dec 2026
 - Debug APK: built only in CI (no JDK on this laptop).
 - TypeScript 6.0 (not the prototype's 7): typescript-eslint supports up to 6.0.
 - Node 24 in CI (`.nvmrc`): Capacitor CLI 9 requires it. Local dev, tests and builds also work on Node 22; only `cap` commands need 24.
+- No router dependency yet: a small in-house navigator (tab + pushed screen). Revisit if deep links are needed.
+- `?screen=`, `?now=` and `?ticks=` URL overrides work only in dev and the capture build (`VITE_CAPTURE=true`), never in release.
+- Raw screencast frames are git-ignored (86 MB); GIF/MP4 and screenshots are committed.
 
 ## Known debt
 
-- Ported prototype components still use the prototype's inline colours and top navigation. Task 1.1 replaces them.
-- `react-hooks/set-state-in-effect` is a warning (not an error) in four ported components until they are rewritten in tasks 1.1 and 3.3 to 3.6.
+- `apps/member/src/legacy/`: the Phase 0 prototype port, unrouted since task 1.1. Delete each part when its Phase 3 task lands; the `set-state-in-effect` warning override goes with it.
+- `daily-routine.png` is very detailed at nav size (24 px); judge it on a phone.
 - Reminders, the intake draft and custom tabs still use browser Notification and localStorage, as in the prototype, until tasks 3.x and 4.1.
 - The intake still says "Question {step} of 6". Fixed with the survey in task 3.1.
 
@@ -55,4 +66,4 @@ Last updated: 24 Dec 2026
 7. Plans: monthly only, or annual too? What are the Member and Pro limits (Essential is 6 products, 4 visits a month)?
 8. M-Pesa renewal: how many days before expiry is the reminder sent, and how long is the grace period?
 9. Rebooking nudges: will Paula give the interval per service type, or should we propose them?
-10. Assets: when will the Calendar, Routines and Reminders icon PNGs and `SplashScreen.tsx` arrive in docs/design?
+10. Assets: `SplashScreen.tsx` is still not in the repo (needed for task 1.2). The icon PNGs are in.
