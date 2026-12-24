@@ -44,5 +44,16 @@ Source of truth is docs/design (the PDF and the canvas link). Tokens: background
 ## Git
 Account barracknyantika-wq. Commit email barracknyantika@gmail.com. Branches: main (stable) and feature/name. Merge by pull request when CI is green.
 
-## Commands (fill in after scaffolding)
-install, dev member, dev admin, typecheck, lint, test, db migrate, build debug APK, build release AAB.
+## Commands
+Run from the repo root in PowerShell. No global installs needed.
+- Install: `npm install`
+- Dev member app: `npm run dev:member` (http://localhost:5173)
+- Dev admin app: `npm run dev:admin` (http://localhost:5174)
+- Typecheck: `npm run typecheck`
+- Lint: `npm run lint` (format: `npm run format`, check only: `npm run format:check`)
+- Test: `npm test` (all projects). Local RLS check only: `npm run db:test:local` (PGlite, no Docker)
+- Everything CI runs in the checks job: `npm run check`
+- RLS tests on real Supabase (source of truth): `npm run db:test`, runs in the CI database job (needs Docker, so not on this laptop)
+- DB migrate: migrations live in `supabase/migrations`. Pushing them to the hosted project is set up in task 1.3.
+- Build debug APK: `npm run android:sync` then `npm run android:build` (needs JDK 21, so it runs in CI; download the APK from the run's artifacts)
+- Build release AAB: added in task 2.2 (signed build on a version tag in GitHub Actions)
