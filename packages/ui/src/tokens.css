@@ -1,0 +1,39 @@
+/*
+ * Poise and Dew design tokens (source: CLAUDE.md and docs/design).
+ * Import after `@import "tailwindcss";` so these become Tailwind theme values,
+ * e.g. bg-blush, text-plum, border-line, font-serif.
+ */
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/cormorant-garamond/latin-600.css';
+
+@theme {
+  --color-blush: #fbf1ee; /* app background */
+  --color-burgundy: #7c3a4e; /* primary, buttons, active states */
+  --color-plum: #3b2230; /* text */
+  --color-rose: #f1ddd9; /* soft cards and highlights */
+  --color-pale-rose: #f6e4e6; /* chips and selected options */
+  --color-sage: #6f8a66; /* routines */
+  --color-gold: #b98a4e; /* me time and accents */
+  --color-muted: #6e5560; /* secondary text */
+  --color-line: #ebd8d6; /* borders */
+
+  --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-blush);
+    color: var(--color-plum);
+  }
+
+  h1,
+  h2,
+  .font-display {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    text-wrap: balance;
+  }
+}

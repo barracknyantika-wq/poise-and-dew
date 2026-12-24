@@ -1,0 +1,9 @@
+prototype/
+docs/
+CLAUDE.md
+**/dist/
+**/coverage/
+apps/member/android/
+package-lock.json
+packages/shared/src/db.types.ts
+*.sql
