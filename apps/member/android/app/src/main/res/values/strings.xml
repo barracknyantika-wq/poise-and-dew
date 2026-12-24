@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Poise and Dew</string>
+    <string name="title_activity_main">Poise and Dew</string>
+    <string name="package_name">ke.co.poiseanddew.app</string>
+    <string name="custom_url_scheme">ke.co.poiseanddew.app</string>
+</resources>
