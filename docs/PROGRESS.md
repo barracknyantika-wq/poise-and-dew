@@ -32,13 +32,18 @@ Last updated: 24 Dec 2026
   - Kit additions in packages/ui: CountUp, ListGroup/ListRow, IconBadge, StatusChip, EventMark, AvatarRing.
   - Captures in `docs/design/built/fonts/` (390x844 per screen and font, side-by-side sheets, full-length Calendar and Me).
 
+- Task 1.3 database schema v1 (local; not yet pushed to Supabase, that is task 1.4):
+  - 29 tables over 13 migrations: core (profiles by trigger, survey and health answers, consents, devices, prefs, feature flags), money (plans, subscriptions, payments), planner (visits, routines, steps, logs, reminders, rebooking intervals), Circles (circles, nicknames, memberships, posts, comments, reactions, reports, blocks, moderation terms and log), Trivia (questions with the prototype's 48 check-ins, progress). Details in docs/DATA_MODEL.md.
+  - RLS on every table with trimmed grants; free plan limits, the 3 report rule, nickname rules, the word filter and no-move rules enforced in the database.
+  - pgTAP suites written once: CI runs them on Supabase, `npm run check` runs them on PGlite through a pgTAP shim. Plus a seed for development and generated types in packages/shared.
+
 ## In progress
 
 - Waiting on your font choice; then remove the switcher (`apps/member/src/app/fontSwitcher.ts`, `fontParam`, `packages/ui/src/fonts/`) and the unused @fontsource packages.
 
 ## Next
 
-- Task 1.3: database schema v1 with RLS and tests.
+- Task 1.4: connect to Supabase (push the migrations), sign in, route guard.
 
 ## Decisions
 
