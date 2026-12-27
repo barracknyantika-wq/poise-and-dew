@@ -16,7 +16,7 @@ export default defineConfig({
           name: 'db',
           root: 'supabase/pglite',
           environment: 'node',
-          include: ['**/*.test.ts'],
+          include: ['**/*.test.{ts,mjs}'],
           testTimeout: 60_000,
           // Booting PGlite and applying migrations can exceed the 10 s default under parallel load.
           hookTimeout: 60_000,
