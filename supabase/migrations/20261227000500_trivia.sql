@@ -1,26 +1,32 @@
--- Beauty Trivia: questions by tier (free / member / pro) and each member's progress.
--- Essential sees the free questions, Member adds the member questions, Pro sees all.
--- Answers are never selectable; members answer through answer_trivia().
+-- Beauty Trivia: the prototype's reflective check-ins (no right or wrong answer). Each question
+-- has three or so options, a feedback line per option and an insight ("nudge"); some link to an
+-- action in the app. Questions carry a tier (free / member / pro): Essential sees the free
+-- questions, Member adds the member questions, Pro sees all.
+-- Feedback and nudges are revealed only through answer_trivia(), after she answers.
 
 create table public.trivia_questions (
   id uuid primary key default gen_random_uuid(),
+  -- The prototype's stable id, e.g. 'toothbrush'.
+  slug text not null unique check (slug ~ '^[a-z0-9-]{2,60}$'),
   sort_order integer not null unique,
-  category text check (char_length(category) <= 60),
+  category text check (char_length(category) <= 120),
   prompt text not null check (char_length(prompt) between 1 and 500),
   options jsonb not null check (jsonb_typeof(options) = 'array' and jsonb_array_length(options) between 2 and 6),
-  answer_index smallint not null check (answer_index >= 0),
-  explanation text check (char_length(explanation) <= 1500),
+  -- One feedback line per option, same order as options.
+  feedback jsonb not null check (jsonb_typeof(feedback) = 'array'),
+  nudge text check (char_length(nudge) <= 1500),
+  action_kind text not null default 'none' check (action_kind in ('none', 'book-dermatology', 'book-spa', 'open-routines')),
+  preset_visit_title text check (char_length(preset_visit_title) <= 120),
   tier text not null check (tier in ('free', 'member', 'pro')),
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
-  check (answer_index < jsonb_array_length(options))
+  check (jsonb_array_length(feedback) = jsonb_array_length(options))
 );
 
 create table public.trivia_unlocks (
   member_id uuid not null references public.profiles (id) on delete cascade,
   question_id uuid not null references public.trivia_questions (id) on delete cascade,
   answered_index smallint not null,
-  correct boolean not null,
   answered_at timestamptz not null default now(),
   primary key (member_id, question_id)
 );
@@ -51,8 +57,9 @@ alter table public.trivia_questions enable row level security;
 alter table public.trivia_unlocks enable row level security;
 
 revoke all on table public.trivia_questions, public.trivia_unlocks from anon, authenticated;
--- No answer_index or explanation for members, even for questions they can see.
-grant select (id, sort_order, category, prompt, options, tier, is_active) on table public.trivia_questions to authenticated;
+-- Feedback and nudge are not selectable; they come back from answer_trivia().
+grant select (id, slug, sort_order, category, prompt, options, action_kind, preset_visit_title, tier, is_active)
+  on table public.trivia_questions to authenticated;
 grant select on table public.trivia_unlocks to authenticated;
 
 create policy "trivia_questions: read within my plan"
@@ -66,10 +73,10 @@ create policy "trivia_unlocks: read own"
   on public.trivia_unlocks for select to authenticated
   using (member_id = (select auth.uid()));
 
--- Answer a question: records her choice once (the first answer counts) and returns whether it
--- was right, the right option and the explanation.
+-- Answer a question: records her choice (the first answer is kept) and returns the feedback
+-- for her option and the insight.
 create or replace function public.answer_trivia(question uuid, choice integer)
-returns table (correct boolean, answer_index smallint, explanation text)
+returns table (feedback text, nudge text)
 language plpgsql
 security definer
 set search_path = ''
@@ -88,10 +95,10 @@ begin
   if choice < 0 or choice >= jsonb_array_length(q.options) then
     raise exception 'Choose one of the options.' using errcode = '22023';
   end if;
-  insert into public.trivia_unlocks (member_id, question_id, answered_index, correct)
-  values (me, question, choice, choice = q.answer_index)
+  insert into public.trivia_unlocks (member_id, question_id, answered_index)
+  values (me, question, choice)
   on conflict (member_id, question_id) do nothing;
-  return query select choice = q.answer_index, q.answer_index, q.explanation;
+  return query select q.feedback ->> choice, q.nudge;
 end;
 $$;
 
