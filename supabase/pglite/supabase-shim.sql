@@ -11,9 +11,12 @@ create schema auth;
 grant usage on schema auth to anon, authenticated, service_role;
 grant usage on schema public to anon, authenticated, service_role;
 
+-- The columns of auth.users our migrations and tests touch.
 create table auth.users (
   id uuid primary key,
-  email text
+  email text,
+  raw_user_meta_data jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
 );
 
 -- Same contract as Supabase's auth.uid(): the "sub" claim of the request JWT.
@@ -27,5 +30,6 @@ as $$
 $$;
 grant execute on function auth.uid() to anon, authenticated, service_role;
 
--- Supabase grants table privileges to these roles by default; migrations then narrow them.
+-- Supabase grants table and function privileges to these roles by default; migrations narrow them.
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
