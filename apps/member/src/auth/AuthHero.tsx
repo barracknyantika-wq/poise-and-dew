@@ -6,11 +6,11 @@ import { HERO_HEIGHT, HERO_TRANSITION } from './scene';
 
 /** Dew sparkles over the petals: position in % of the hero, size in px, twinkle delay in s. */
 const SPARKLES = [
-  { x: 36, y: 44, size: 9, delay: 0 },
-  { x: 63, y: 39, size: 7, delay: 1.3 },
-  { x: 50, y: 60, size: 10, delay: 2.4 },
-  { x: 71, y: 57, size: 6, delay: 0.7 },
-  { x: 41, y: 71, size: 8, delay: 3.1 },
+  { x: 36, y: 46, size: 11, delay: 0 },
+  { x: 63, y: 40, size: 9, delay: 1.3 },
+  { x: 50, y: 61, size: 12, delay: 2.4 },
+  { x: 72, y: 58, size: 8, delay: 0.7 },
+  { x: 41, y: 72, size: 10, delay: 3.1 },
 ] as const;
 
 const sparkleStyle = (size: number) => ({
@@ -43,9 +43,9 @@ export function AuthHero({ headline, compact = false, video }: AuthHeroProps) {
     <div
       data-testid="auth-hero"
       data-compact={compact || undefined}
-      className={`fixed inset-x-0 top-0 z-0 overflow-hidden bg-plum ${HERO_TRANSITION} ${
-        compact ? HERO_HEIGHT.compact : HERO_HEIGHT.open
-      }`}
+      className={`fixed inset-x-0 top-0 overflow-hidden bg-plum ${HERO_TRANSITION} ${
+        compact ? 'z-20' : 'z-0'
+      } ${compact ? HERO_HEIGHT.compact : HERO_HEIGHT.open}`}
     >
       <m.div
         aria-hidden="true"
@@ -103,10 +103,10 @@ export function AuthHero({ headline, compact = false, video }: AuthHeroProps) {
       {/* Soft dark scrim only where the words sit, then the fade into blush. */}
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-[70%]"
+        className="absolute inset-x-0 top-0 h-[78%]"
         style={{
           background:
-            'radial-gradient(130% 85% at 15% 0%, rgba(59,34,48,0.72) 0%, rgba(59,34,48,0.42) 45%, rgba(59,34,48,0) 78%)',
+            'radial-gradient(140% 80% at 15% 0%, rgba(59,34,48,0.74) 0%, rgba(59,34,48,0.55) 42%, rgba(59,34,48,0) 80%)',
         }}
       />
       <div
@@ -125,7 +125,7 @@ export function AuthHero({ headline, compact = false, video }: AuthHeroProps) {
           {!compact && (
             <m.h1
               key={headline}
-              className="type-display mt-3 max-w-[14ch] text-white [text-shadow:0_2px_18px_rgba(59,34,48,0.5)]"
+              className="type-title mt-3 max-w-[18ch] text-white [text-shadow:0_2px_18px_rgba(59,34,48,0.5)]"
               initial={{ opacity: 0, y: reduced ? 0 : 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}

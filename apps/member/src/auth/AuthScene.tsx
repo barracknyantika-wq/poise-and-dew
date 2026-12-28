@@ -6,10 +6,10 @@ import { HERO_TRANSITION } from './scene';
 import { LegalLinks } from './screens/parts';
 import { useKeyboardOpen } from './useKeyboardOpen';
 
-/** Spacer under the fixed hero: the sheet overlaps the photo by 2rem (1.5rem when compact). */
+/** Spacer under the fixed hero: the sheet overlaps the photo by 2rem; the compact strip sits on top as a header. */
 const SPACER = {
   open: 'h-[calc(55dvh-2rem)]',
-  compact: 'h-[calc(env(safe-area-inset-top)+4rem)]',
+  compact: 'h-[calc(env(safe-area-inset-top)+5rem)]',
 } as const;
 
 /**
