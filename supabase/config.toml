@@ -1,5 +1,5 @@
 # Supabase CLI config for local development and CI (`supabase start`, `supabase test db`).
-# The hosted project (Pro, Cape Town) is configured in the Supabase dashboard.
+# The hosted project's Auth settings are set in the dashboard: see docs/SUPABASE_SETUP.md.
 project_id = "poise-and-dew"
 
 [db]
@@ -11,6 +11,11 @@ sql_paths = ["./seed.sql"]
 
 [auth]
 site_url = "http://localhost:5173"
+minimum_password_length = 8
 
 [auth.email]
-enable_signup = true
+enabled = true
+# Members confirm sign up with a 6 digit code from the email (no deep links needed).
+enable_confirmations = true
+otp_length = 6
+otp_expiry = 3600
