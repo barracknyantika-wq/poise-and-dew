@@ -1,0 +1,239 @@
+import { analytics } from '@poise/shared';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { AuthProblem, problem, type AuthApi, type AuthUser, type CodeKind } from './api';
+import type { KeyValueStore } from './storage';
+
+export type AuthStatus = 'loading' | 'signed_out' | 'signed_in';
+
+export interface AuthContextValue {
+  status: AuthStatus;
+  user: AuthUser | null;
+  /** A calm message to show on the sign in screen (for example after a session ends). */
+  notice: string | null;
+  offline: boolean;
+  /** Whether she finished the welcome survey: null while unknown. Offline with nothing cached counts as done. */
+  surveyCompleted: boolean | null;
+  /** Her analytics choice: null = never chose, 'unknown' = could not load (offline). */
+  analyticsChoice: boolean | null | 'unknown';
+  /** True between a recovery code and a new password. */
+  recovering: boolean;
+  /** True once the app knows enough to show the right first screen. */
+  ready: boolean;
+  googleSignIn: 'enabled' | 'pending';
+  signIn(email: string, password: string): Promise<void>;
+  signUp(name: string, email: string, password: string): Promise<{ needsCode: boolean }>;
+  verifyCode(email: string, code: string, kind: CodeKind): Promise<void>;
+  resendCode(email: string, kind: CodeKind): Promise<void>;
+  requestPasswordReset(email: string): Promise<void>;
+  finishPasswordReset(password: string): Promise<void>;
+  signInWithGoogle(): Promise<void>;
+  chooseAnalytics(granted: boolean): Promise<void>;
+  signOut(): Promise<void>;
+  clearNotice(): void;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+const surveyKey = (id: string) => `pnd.survey_completed.${id}`;
+export const SESSION_ENDED_NOTICE = 'For your security, please sign in again.';
+
+function isOnline() {
+  return typeof navigator === 'undefined' ? true : navigator.onLine;
+}
+
+export function AuthProvider({
+  api,
+  store,
+  googleSignIn = 'pending',
+  children,
+}: {
+  api: AuthApi;
+  store: KeyValueStore;
+  googleSignIn?: 'enabled' | 'pending';
+  children: ReactNode;
+}) {
+  const [status, setStatus] = useState<AuthStatus>('loading');
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [offline, setOffline] = useState(() => !isOnline());
+  const [surveyCompleted, setSurveyCompleted] = useState<boolean | null>(null);
+  const [analyticsChoice, setAnalyticsChoice] = useState<boolean | null | 'unknown'>('unknown');
+  const [recovering, setRecovering] = useState(false);
+  const signingOut = useRef(false);
+  const recoveringRef = useRef(false);
+
+  // Load the facts that decide her first screen. Cached so a returning member opens offline.
+  const loadFacts = useCallback(
+    async (signedIn: AuthUser) => {
+      const cached = await store.getItem(surveyKey(signedIn.id));
+      if (cached !== null) setSurveyCompleted(cached === '1');
+      try {
+        const done = await api.loadSurveyCompleted(signedIn.id);
+        setSurveyCompleted(done);
+        await store.setItem(surveyKey(signedIn.id), done ? '1' : '0');
+      } catch {
+        // Offline (or a hiccup): keep the cached answer; with nothing cached, open Today.
+        if (cached === null) setSurveyCompleted(true);
+      }
+      try {
+        const choice = await api.loadAnalyticsConsent();
+        setAnalyticsChoice(choice);
+        analytics.setConsent(choice === true);
+      } catch {
+        setAnalyticsChoice('unknown');
+        analytics.setConsent(false);
+      }
+    },
+    [api, store],
+  );
+
+  const enter = useCallback(
+    (signedIn: AuthUser) => {
+      setUser(signedIn);
+      setStatus('signed_in');
+      setNotice(null);
+      void loadFacts(signedIn);
+    },
+    [loadFacts],
+  );
+
+  const leave = useCallback((message: string | null) => {
+    setUser(null);
+    setStatus('signed_out');
+    setSurveyCompleted(null);
+    setAnalyticsChoice('unknown');
+    setRecovering(false);
+    recoveringRef.current = false;
+    analytics.setConsent(false);
+    setNotice(message);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    // The stored session opens the app without the network.
+    void api.getUser().then((stored) => {
+      if (!active) return;
+      if (stored) enter(stored);
+      else leave(null);
+    });
+    const stop = api.onChange((event, changed) => {
+      if (event === 'password_recovery') {
+        recoveringRef.current = true;
+        setRecovering(true);
+      }
+      if (event === 'signed_in' && changed) enter(changed);
+      if (event === 'signed_out') {
+        // Not started by her: the server ended the session (revoked or expired refresh).
+        leave(signingOut.current ? null : SESSION_ENDED_NOTICE);
+        signingOut.current = false;
+      }
+    });
+    const goOnline = () => setOffline(false);
+    const goOffline = () => setOffline(true);
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    return () => {
+      active = false;
+      stop();
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+    };
+  }, [api, enter, leave]);
+
+  const guard = useCallback(async <T,>(fn: () => Promise<T>): Promise<T> => {
+    try {
+      return await fn();
+    } catch (error) {
+      throw error instanceof AuthProblem ? error : problem('unknown');
+    }
+  }, []);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      status,
+      user,
+      notice,
+      offline,
+      surveyCompleted,
+      analyticsChoice,
+      recovering,
+      ready: status === 'signed_out' || (status === 'signed_in' && surveyCompleted !== null),
+      googleSignIn,
+      signIn: (email, password) => guard(() => api.signIn(email.trim(), password)),
+      signUp: (name, email, password) =>
+        guard(() => api.signUp(name.trim(), email.trim(), password)),
+      verifyCode: (email, code, kind) =>
+        guard(async () => {
+          if (kind === 'recovery') {
+            recoveringRef.current = true;
+            setRecovering(true);
+          }
+          try {
+            await api.verifyCode(email.trim(), code, kind);
+          } catch (error) {
+            if (kind === 'recovery') {
+              recoveringRef.current = false;
+              setRecovering(false);
+            }
+            throw error;
+          }
+        }),
+      resendCode: (email, kind) => guard(() => api.resendCode(email.trim(), kind)),
+      requestPasswordReset: (email) => guard(() => api.requestPasswordReset(email.trim())),
+      finishPasswordReset: (password) =>
+        guard(async () => {
+          await api.setNewPassword(password);
+          recoveringRef.current = false;
+          setRecovering(false);
+        }),
+      signInWithGoogle: () =>
+        guard(async () => {
+          if (googleSignIn !== 'enabled') return;
+          await api.signInWithGoogle();
+        }),
+      chooseAnalytics: (granted) =>
+        guard(async () => {
+          await api.saveAnalyticsConsent(granted);
+          setAnalyticsChoice(granted);
+          analytics.setConsent(granted);
+        }),
+      signOut: async () => {
+        signingOut.current = true;
+        await api.signOut();
+        leave(null);
+      },
+      clearNotice: () => setNotice(null),
+    }),
+    [
+      status,
+      user,
+      notice,
+      offline,
+      surveyCompleted,
+      analyticsChoice,
+      recovering,
+      googleSignIn,
+      api,
+      guard,
+      leave,
+    ],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used within an AuthProvider');
+  return ctx;
+}
