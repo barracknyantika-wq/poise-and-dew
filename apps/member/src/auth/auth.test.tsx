@@ -3,6 +3,7 @@ import App from '../App';
 import { markSplashShown } from '../app/splash';
 import { DEMO_MEMBER } from './fakeApi';
 import { AuthProvider, SESSION_ENDED_NOTICE } from './AuthProvider';
+import { HEADLINES } from './scene';
 import { RESEND_SECONDS, VerifyCode } from './screens/CodeAndPassword';
 import { memoryStore } from './storage';
 import { testServices } from '../test/services';
@@ -20,11 +21,17 @@ const enterCode = (code: string) =>
     clipboardData: { getData: () => code },
   });
 const main = () => screen.findByRole('navigation', { name: 'Main' });
+const welcome = () => screen.findByRole('heading', { name: HEADLINES.welcome });
+/** From Welcome to the Sign in form (waits for the exit animation). */
+const openSignIn = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: 'Sign in' }));
+  return screen.findByRole('heading', { name: 'Sign in' });
+};
 
 describe('route guard', () => {
-  it('shows only sign in without a session', async () => {
+  it('shows only the welcome screen without a session', async () => {
     render(<App services={testServices().services} />);
-    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    expect(await welcome()).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
   });
 
@@ -41,7 +48,7 @@ describe('route guard', () => {
   ])('a dev URL cannot open %s without a session', async (screenId) => {
     window.history.replaceState(null, '', `/?screen=${screenId}`);
     render(<App services={testServices().services} />);
-    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    expect(await welcome()).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
   });
 
@@ -54,7 +61,7 @@ describe('route guard', () => {
 describe('session flow', () => {
   it('a returning member signs in and lands on Today', async () => {
     render(<App services={testServices().services} />);
-    await screen.findByRole('heading', { name: 'Sign in' });
+    await openSignIn();
     type('Email', DEMO_MEMBER.email);
     type('Password', DEMO_MEMBER.password);
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
@@ -67,7 +74,7 @@ describe('session flow', () => {
 
   it('explains a wrong password calmly', async () => {
     render(<App services={testServices().services} />);
-    await screen.findByRole('heading', { name: 'Sign in' });
+    await openSignIn();
     type('Email', DEMO_MEMBER.email);
     type('Password', 'not-the-password');
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
@@ -112,7 +119,7 @@ describe('session flow', () => {
   it('password reset asks for a new password before entering the app', async () => {
     const { services, api } = testServices();
     render(<App services={services} />);
-    await screen.findByRole('heading', { name: 'Sign in' });
+    await openSignIn();
     type('Email', DEMO_MEMBER.email);
     fireEvent.click(screen.getByRole('button', { name: 'Forgot password?' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Send me a code' }));
@@ -158,12 +165,12 @@ describe('session flow', () => {
     expect(screen.getByText(SESSION_ENDED_NOTICE)).toBeInTheDocument();
   });
 
-  it('signing out from Me returns to sign in without a warning', async () => {
+  it('signing out from Me returns to the welcome screen without a warning', async () => {
     const { services, store } = testServices({ signedInAs: DEMO_MEMBER });
     render(<App services={services} />);
     fireEvent.click(within(await main()).getByRole('button', { name: 'Me' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Log out' }));
-    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    expect(await welcome()).toBeInTheDocument();
     expect(screen.queryByText(SESSION_ENDED_NOTICE)).toBeNull();
     expect(await store.getItem('pnd.fake.session')).toBeNull();
   });
@@ -172,6 +179,7 @@ describe('session flow', () => {
     const { services, api } = testServices();
     const google = vi.spyOn(api, 'signInWithGoogle');
     render(<App services={services} />);
+    await openSignIn();
     fireEvent.click(await screen.findByRole('button', { name: 'Continue with Google' }));
     expect(await screen.findByText(/Google sign in is coming soon/)).toBeInTheDocument();
     expect(google).not.toHaveBeenCalled();
@@ -188,6 +196,41 @@ describe('session flow', () => {
     await act(async () => {});
     expect(toggle).toHaveAttribute('aria-checked', 'true');
     expect(api.members.get(DEMO_MEMBER.email)?.analytics).toBe(true);
+  });
+});
+
+describe('welcome and the photo hero', () => {
+  it('goes from Welcome to Sign in and back, changing the headline over the photo', async () => {
+    render(<App services={testServices().services} />);
+    expect(await welcome()).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Create an account' })).toBeInTheDocument();
+
+    await openSignIn();
+    expect(await screen.findByRole('heading', { name: HEADLINES.sign_in })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(await welcome()).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create an account' }));
+    expect(await screen.findByRole('heading', { name: HEADLINES.sign_up })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+  });
+
+  it('uses the same hero for forgot password and the code screen', async () => {
+    render(<App services={testServices().services} />);
+    await openSignIn();
+    type('Email', DEMO_MEMBER.email);
+    fireEvent.click(screen.getByRole('button', { name: 'Forgot password?' }));
+    expect(await screen.findByRole('heading', { name: HEADLINES.forgot })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Send me a code' }));
+    expect(await screen.findByRole('heading', { name: HEADLINES.verify })).toBeInTheDocument();
+    expect(screen.getAllByTestId('auth-hero')).toHaveLength(1);
+  });
+
+  it('carries only a handful of dew sparkles', async () => {
+    render(<App services={testServices().services} />);
+    await welcome();
+    expect(screen.getAllByTestId('dew-sparkle').length).toBeLessThanOrEqual(6);
   });
 });
 

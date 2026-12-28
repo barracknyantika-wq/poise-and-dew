@@ -2,7 +2,8 @@ import { Button, CodeInput, InlineAlert, PasswordField, TextField } from '@poise
 import { useEffect, useState, type FormEvent } from 'react';
 import { AuthProblem, type CodeKind } from '../api';
 import { useAuth } from '../AuthProvider';
-import { AuthLayout, LinkButton } from './AuthLayout';
+import { AuthScene, SheetPage, StaggerForm } from '../AuthScene';
+import { LinkButton } from './parts';
 
 export const RESEND_SECONDS = 60;
 
@@ -59,8 +60,7 @@ export function VerifyCode({
   }
 
   return (
-    <AuthLayout
-      eyebrow={kind === 'signup' ? 'One last step' : 'Reset your password'}
+    <SheetPage
       title="Check your email"
       subtitle={
         <>
@@ -73,7 +73,7 @@ export function VerifyCode({
         </p>
       }
     >
-      <form onSubmit={submit} noValidate className="space-y-5">
+      <StaggerForm onSubmit={submit} className="space-y-5">
         <CodeInput
           label="Your 6 digit code"
           value={code}
@@ -94,8 +94,8 @@ export function VerifyCode({
             <LinkButton onClick={() => void resend()}>Send a new code</LinkButton>
           )}
         </div>
-      </form>
-    </AuthLayout>
+      </StaggerForm>
+    </SheetPage>
   );
 }
 
@@ -133,8 +133,7 @@ export function ForgotPassword({
   }
 
   return (
-    <AuthLayout
-      eyebrow="It happens"
+    <SheetPage
       title="Forgot your password?"
       subtitle="Enter your email and we will send you a code to choose a new one."
       footer={
@@ -143,7 +142,7 @@ export function ForgotPassword({
         </p>
       }
     >
-      <form onSubmit={submit} noValidate className="space-y-4">
+      <StaggerForm onSubmit={submit}>
         <TextField
           label="Email"
           type="email"
@@ -156,8 +155,8 @@ export function ForgotPassword({
         <Button type="submit" block className="min-h-14" disabled={busy}>
           {busy ? 'Sending…' : 'Send me a code'}
         </Button>
-      </form>
-    </AuthLayout>
+      </StaggerForm>
+    </SheetPage>
   );
 }
 
@@ -191,29 +190,27 @@ export function NewPassword() {
   }
 
   return (
-    <AuthLayout
-      eyebrow="Almost there"
-      title="Choose a new password"
-      subtitle="At least 8 characters."
-    >
-      <form onSubmit={submit} noValidate className="space-y-4">
-        <PasswordField
-          label="New password"
-          autoComplete="new-password"
-          value={password}
-          onChange={setPassword}
-        />
-        <PasswordField
-          label="Type it again"
-          autoComplete="new-password"
-          value={confirm}
-          onChange={setConfirm}
-        />
-        {error && <InlineAlert tone="error">{error}</InlineAlert>}
-        <Button type="submit" block className="min-h-14" disabled={busy}>
-          {busy ? 'Saving…' : 'Save and continue'}
-        </Button>
-      </form>
-    </AuthLayout>
+    <AuthScene headline="A fresh start">
+      <SheetPage title="Choose a new password" subtitle="At least 8 characters.">
+        <StaggerForm onSubmit={submit}>
+          <PasswordField
+            label="New password"
+            autoComplete="new-password"
+            value={password}
+            onChange={setPassword}
+          />
+          <PasswordField
+            label="Type it again"
+            autoComplete="new-password"
+            value={confirm}
+            onChange={setConfirm}
+          />
+          {error && <InlineAlert tone="error">{error}</InlineAlert>}
+          <Button type="submit" block className="min-h-14" disabled={busy}>
+            {busy ? 'Saving…' : 'Save and continue'}
+          </Button>
+        </StaggerForm>
+      </SheetPage>
+    </AuthScene>
   );
 }

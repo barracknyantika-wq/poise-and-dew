@@ -2,8 +2,9 @@ import { Button, InlineAlert, PasswordField, TextField } from '@poise/ui';
 import { useState, type FormEvent } from 'react';
 import { AuthProblem } from '../api';
 import { useAuth } from '../AuthProvider';
-import { AuthLayout, LinkButton } from './AuthLayout';
+import { SheetPage, StaggerForm } from '../AuthScene';
 import { GoogleButton } from './GoogleButton';
+import { Divider, LinkButton } from './parts';
 
 export function SignIn({
   onCreateAccount,
@@ -11,7 +12,9 @@ export function SignIn({
   onNeedsCode,
   onOpenPrivacy,
   onOpenTerms,
+  onBack,
 }: {
+  onBack: () => void;
   onCreateAccount: () => void;
   onForgotPassword: (email: string) => void;
   onNeedsCode: (email: string) => void;
@@ -45,19 +48,18 @@ export function SignIn({
   }
 
   return (
-    <AuthLayout
-      eyebrow="Welcome back"
+    <SheetPage
+      onBack={onBack}
       title="Sign in"
-      subtitle="Your routines, visits and reminders are waiting."
       onOpenPrivacy={onOpenPrivacy}
       onOpenTerms={onOpenTerms}
       footer={
         <p className="type-body text-center text-muted">
-          New to Poise and Dew? <LinkButton onClick={onCreateAccount}>Create an account</LinkButton>
+          New here? <LinkButton onClick={onCreateAccount}>Create an account</LinkButton>
         </p>
       }
     >
-      <form onSubmit={submit} noValidate className="space-y-4">
+      <StaggerForm onSubmit={submit}>
         {auth.notice && <InlineAlert tone="info">{auth.notice}</InlineAlert>}
         {auth.offline && (
           <InlineAlert tone="info">You are offline. Connect to sign in.</InlineAlert>
@@ -97,17 +99,7 @@ export function SignIn({
         </Button>
         <Divider />
         <GoogleButton />
-      </form>
-    </AuthLayout>
-  );
-}
-
-export function Divider() {
-  return (
-    <div className="flex items-center gap-3" aria-hidden="true">
-      <span className="h-px flex-1 bg-line" />
-      <span className="type-eyebrow text-muted">or</span>
-      <span className="h-px flex-1 bg-line" />
-    </div>
+      </StaggerForm>
+    </SheetPage>
   );
 }

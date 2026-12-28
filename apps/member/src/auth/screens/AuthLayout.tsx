@@ -1,7 +1,7 @@
-import { CamelliaMark, PageTransition } from '@poise/ui';
+import { PageTransition } from '@poise/ui';
 import type { ReactNode } from 'react';
 
-/** Shared frame for the signed-out screens: blush, camellia, serif title, legal links. */
+/** Plain blush page for consent, legal text and set-up notices (no photo hero). */
 export function AuthLayout({
   eyebrow,
   title,
@@ -28,10 +28,6 @@ export function AuthLayout({
           paddingBottom: 'calc(env(safe-area-inset-bottom) + 2rem)',
         }}
       >
-        <CamelliaMark
-          className="pointer-events-none absolute -top-16 -right-20 h-64 w-64 text-burgundy/[0.07]"
-          strokeWidth={1.1}
-        />
         <p className="type-subhead relative text-burgundy">Poise and Dew</p>
         {eyebrow && <p className="type-eyebrow relative mt-8 text-muted">{eyebrow}</p>}
         <h1 className={`type-title relative text-plum ${eyebrow ? 'mt-1' : 'mt-8'}`}>{title}</h1>
@@ -65,18 +61,5 @@ export function AuthLayout({
         )}
       </main>
     </PageTransition>
-  );
-}
-
-/** A text button for secondary actions ("Forgot password?"). */
-export function LinkButton({ children, onClick }: { children: ReactNode; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="type-label min-h-11 cursor-pointer text-[15px] text-burgundy underline decoration-gold/60 underline-offset-4"
-    >
-      {children}
-    </button>
   );
 }

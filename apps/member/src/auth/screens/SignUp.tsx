@@ -2,16 +2,18 @@ import { Button, InlineAlert, PasswordField, TextField } from '@poise/ui';
 import { useState, type FormEvent } from 'react';
 import { AuthProblem } from '../api';
 import { useAuth } from '../AuthProvider';
-import { AuthLayout, LinkButton } from './AuthLayout';
+import { SheetPage, StaggerForm } from '../AuthScene';
 import { GoogleButton } from './GoogleButton';
-import { Divider } from './SignIn';
+import { Divider, LinkButton } from './parts';
 
 export function SignUp({
   onSignIn,
   onCodeSent,
   onOpenPrivacy,
   onOpenTerms,
+  onBack,
 }: {
+  onBack: () => void;
   onSignIn: () => void;
   onCodeSent: (email: string) => void;
   onOpenPrivacy: () => void;
@@ -46,19 +48,18 @@ export function SignUp({
   }
 
   return (
-    <AuthLayout
-      eyebrow="Begin your ritual"
+    <SheetPage
+      onBack={onBack}
       title="Create your account"
-      subtitle="A calm space for your routines, visits and reminders."
       onOpenPrivacy={onOpenPrivacy}
       onOpenTerms={onOpenTerms}
       footer={
         <p className="type-body text-center text-muted">
-          Already a member? <LinkButton onClick={onSignIn}>Sign in</LinkButton>
+          Already have an account? <LinkButton onClick={onSignIn}>Sign in</LinkButton>
         </p>
       }
     >
-      <form onSubmit={submit} noValidate className="space-y-4">
+      <StaggerForm onSubmit={submit}>
         {auth.offline && (
           <InlineAlert tone="info">You are offline. Connect to create your account.</InlineAlert>
         )}
@@ -88,30 +89,14 @@ export function SignUp({
         />
         {error && <InlineAlert tone="error">{error.message}</InlineAlert>}
         <p className="type-meta text-muted">
-          By creating an account you agree to our{' '}
-          <button
-            type="button"
-            onClick={onOpenTerms}
-            className="cursor-pointer text-burgundy underline"
-          >
-            Terms
-          </button>{' '}
-          and{' '}
-          <button
-            type="button"
-            onClick={onOpenPrivacy}
-            className="cursor-pointer text-burgundy underline"
-          >
-            Privacy policy
-          </button>
-          .
+          By creating an account you agree to our Terms and Privacy policy, linked below.
         </p>
         <Button type="submit" block className="min-h-14" disabled={busy}>
           {busy ? 'Creating your account…' : 'Create account'}
         </Button>
         <Divider />
         <GoogleButton />
-      </form>
-    </AuthLayout>
+      </StaggerForm>
+    </SheetPage>
   );
 }

@@ -3,7 +3,8 @@ import { Button, InlineAlert } from '@poise/ui';
 import { useState } from 'react';
 import { AuthProblem } from '../api';
 import { useAuth } from '../AuthProvider';
-import { AuthLayout, LinkButton } from './AuthLayout';
+import { AuthLayout } from './AuthLayout';
+import { LinkButton } from './parts';
 
 /** What analytics would collect, in plain words. Shared with Me > Privacy and consent. */
 export function AnalyticsExplainer() {
