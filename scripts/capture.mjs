@@ -466,6 +466,41 @@ try {
       if (r.status !== 0) throw new Error(`font sheet for ${screen} failed`);
     }
   }
+  // ---- 10. Sign in flow (capture build uses the fake auth API; ?auth=signed_out) ----
+  if (want('auth')) {
+    const authDir = join(outDir, 'auth');
+    ensure(authDir);
+    const click = (label) =>
+      evaluate(
+        `(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === ${JSON.stringify(label)}); b.click(); return true; })()`,
+      );
+    const typeInto = async (label, text) => {
+      await evaluate(
+        `(() => { const l = [...document.querySelectorAll('label')].find((x) => x.textContent.trim() === ${JSON.stringify(label)}); document.getElementById(l.htmlFor).focus(); return true; })()`,
+      );
+      await send('Input.insertText', { text });
+    };
+    await navigate(`auth=signed_out&splash=0&now=${NOW}`, 1400);
+    await screenshot(join(authDir, '1-sign-in.png'));
+    await click('Create an account');
+    await sleep(900);
+    await screenshot(join(authDir, '2-sign-up.png'));
+    await typeInto('First name', 'Wanjiru');
+    await typeInto('Email', 'wanjiru@example.test');
+    await typeInto('Password', 'dew-every-day');
+    await click('Create account');
+    await sleep(1000);
+    await screenshot(join(authDir, '3-check-your-email.png'));
+    await evaluate(
+      `(() => { document.querySelector('[aria-label="Digit 1 of 6"]').focus(); return true; })()`,
+    );
+    await send('Input.insertText', { text: '123456' });
+    await sleep(300);
+    await click('Confirm my email');
+    await sleep(1200);
+    await screenshot(join(authDir, '4-analytics-consent.png'));
+    console.log('auth screens captured');
+  }
 } finally {
   ws?.close();
   chrome.kill();
