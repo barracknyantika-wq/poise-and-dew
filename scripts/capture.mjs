@@ -5,7 +5,7 @@
 //   node scripts/capture.mjs            all captures
 //   CHROME_PATH=... FFMPEG=... to override binaries
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -480,25 +480,132 @@ try {
       );
       await send('Input.insertText', { text });
     };
-    await navigate(`auth=signed_out&splash=0&now=${NOW}`, 1400);
-    await screenshot(join(authDir, '1-sign-in.png'));
-    await click('Create an account');
+    const metrics = (width, height) =>
+      send('Emulation.setDeviceMetricsOverride', {
+        width,
+        height,
+        deviceScaleFactor: 2,
+        mobile: true,
+      });
+    // Every visible control must be at least 44 x 44 px; fail the capture otherwise.
+    const auditTargets = async (screenName) => {
+      const small =
+        await evaluate(`(() => [...document.querySelectorAll('button, input, a, [role="switch"]')]
+        .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; })
+        .map((el) => { const r = el.getBoundingClientRect(); return { name: (el.getAttribute('aria-label') || el.textContent || el.type || '').trim().slice(0, 40), w: Math.round(r.width), h: Math.round(r.height) }; })
+        .filter((t) => t.w < 44 || t.h < 44))()`);
+      if (small.length)
+        throw new Error(`${screenName}: targets under 44 px ${JSON.stringify(small)}`);
+    };
+    // Contrast check input: the hero with its words hidden, plus where the words sit.
+    const heroContrastSample = async (file) => {
+      const boxes = await evaluate(`(() => {
+        const hero = document.querySelector('[data-testid="auth-hero"]');
+        const words = [...hero.querySelectorAll('p, h1')];
+        const out = words.map((el) => { const r = el.getBoundingClientRect(); return { text: el.textContent, x: r.x, y: r.y, w: r.width, h: r.height }; });
+        words.forEach((el) => (el.style.color = 'transparent', el.style.textShadow = 'none'));
+        return out;
+      })()`);
+      await sleep(100);
+      await screenshot(file);
+      await evaluate(
+        `(() => { document.querySelectorAll('[data-testid="auth-hero"] p, [data-testid="auth-hero"] h1').forEach((el) => (el.style.color = '', el.style.textShadow = '')); return true; })()`,
+      );
+      return boxes;
+    };
+    const contrast = {};
+    const sampleDir = join(root, 'node_modules', '.cache', 'capture-contrast');
+    ensure(sampleDir);
+
+    for (const f of readdirSync(authDir)) if (f.endsWith('.png')) rmSync(join(authDir, f));
+
+    await navigate(`auth=signed_out&splash=0&now=${NOW}`, 2200);
+    await screenshot(join(authDir, '1-welcome.png'));
+    await auditTargets('welcome');
+    contrast.welcome = await heroContrastSample(join(sampleDir, 'welcome.png'));
+
+    await click('Sign in');
+    await sleep(1200);
+    await screenshot(join(authDir, '2-sign-in.png'));
+    await auditTargets('sign in');
+    contrast.sign_in = await heroContrastSample(join(sampleDir, 'sign_in.png'));
+
+    // Keyboard open: focus the password field and shrink the viewport as the keyboard does.
+    await metrics(390, 520);
+    await sleep(300);
+    await evaluate(
+      `(() => { const l = [...document.querySelectorAll('label')].find((x) => x.textContent.trim() === 'Password'); document.getElementById(l.htmlFor).focus(); return true; })()`,
+    );
+    await send('Input.insertText', { text: 'glow' });
+    await sleep(1100);
+    await screenshot(join(sampleDir, 'keyboard-raw.png'));
+    const kb = spawnSync(
+      FFMPEG,
+      [
+        '-v',
+        'error',
+        '-y',
+        '-i',
+        join(sampleDir, 'keyboard-raw.png'),
+        '-vf',
+        'pad=780:1688:0:0:color=0xD8CFD2',
+        join(authDir, '6-sign-in-keyboard-open.png'),
+      ],
+      { stdio: 'inherit' },
+    );
+    if (kb.status !== 0) throw new Error('keyboard frame failed');
+    await evaluate('(() => { document.activeElement.blur(); return true; })()');
+    await metrics(390, 844);
     await sleep(900);
-    await screenshot(join(authDir, '2-sign-up.png'));
+
+    await click('Create an account');
+    await sleep(1200);
+    await screenshot(join(authDir, '3-sign-up.png'));
+    await auditTargets('sign up');
+
+    await click('Sign in');
+    await sleep(1000);
+    await click('Forgot password?');
+    await sleep(1200);
+    await screenshot(join(authDir, '4-forgot-password.png'));
+    await auditTargets('forgot password');
+    await typeInto('Email', 'amara@example.test');
+    await evaluate('(() => { document.activeElement.blur(); return true; })()');
+    await click('Send me a code');
+    await sleep(1400);
+    await screenshot(join(authDir, '5-check-your-email.png'));
+    await auditTargets('check your email');
+    contrast.verify = await heroContrastSample(join(sampleDir, 'verify.png'));
+
+    // Narrowest supported phone.
+    await metrics(360, 740);
+    await navigate(`auth=signed_out&splash=0&now=${NOW}`, 1400);
+    await click('Sign in');
+    await sleep(1200);
+    await screenshot(join(authDir, '7-sign-in-360.png'));
+    await auditTargets('sign in 360');
+    await metrics(390, 844);
+
+    // On through sign up to the analytics consent screen.
+    await navigate(`auth=signed_out&splash=0&now=${NOW}`, 1400);
+    await click('Create an account');
+    await sleep(1200);
     await typeInto('First name', 'Wanjiru');
     await typeInto('Email', 'wanjiru@example.test');
     await typeInto('Password', 'dew-every-day');
+    await evaluate('(() => { document.activeElement.blur(); return true; })()');
     await click('Create account');
-    await sleep(1000);
-    await screenshot(join(authDir, '3-check-your-email.png'));
+    await sleep(1400);
     await evaluate(
       `(() => { document.querySelector('[aria-label="Digit 1 of 6"]').focus(); return true; })()`,
     );
     await send('Input.insertText', { text: '123456' });
     await sleep(300);
     await click('Confirm my email');
-    await sleep(1200);
-    await screenshot(join(authDir, '4-analytics-consent.png'));
+    await sleep(1400);
+    await screenshot(join(authDir, '8-analytics-consent.png'));
+    writeFileSync(join(sampleDir, 'boxes.json'), JSON.stringify(contrast, null, 2));
+    console.log(`contrast samples in ${sampleDir}`);
     console.log('auth screens captured');
   }
 } finally {
