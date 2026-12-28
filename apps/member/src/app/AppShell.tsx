@@ -8,22 +8,21 @@ import {
   type BottomNavItem,
 } from '@poise/ui';
 import { AnimatePresence } from 'motion/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useAuth } from '../auth/AuthProvider';
 import { SAMPLE_INITIAL_DONE, SAMPLE_STEPS, type RoutinePart } from '../sample/data';
 import { Calendar } from '../screens/Calendar';
+import { Help } from '../screens/Help';
 import { Me } from '../screens/Me';
 import { Membership } from '../screens/Membership';
+import { PrivacyConsent } from '../screens/PrivacyConsent';
 import { Reminders } from '../screens/Reminders';
 import { Routines } from '../screens/Routines';
 import { Splash } from '../screens/Splash';
 import { Today } from '../screens/Today';
 import { WelcomeSurvey } from '../screens/WelcomeSurvey';
 import { initialScreen, initialTicks } from './devParams';
-import { LoadingScreen } from './LoadingScreen';
-import { markSplashShown, shouldShowSplash, useAppReady } from './splash';
 import { tabFor, type ScreenId, type TabId } from './navigation';
-import { TimeOfDayBackdrop } from './TimeOfDayBackdrop';
-import { useNow } from './useNow';
 
 const NAV_ITEMS: BottomNavItem<TabId>[] = [
   { id: 'today', label: 'Today', icon: (active) => <TodayIcon active={active} /> },
@@ -52,17 +51,9 @@ function startingDone(): Record<string, boolean> {
   return Object.fromEntries(morning.map((s) => [s.id, true]));
 }
 
-export function AppShell() {
-  const now = useNow();
-  const appReady = useAppReady();
-  // Cold start only: decided once at mount.
-  const [splash, setSplash] = useState(shouldShowSplash);
-  const [revealed, setRevealed] = useState(() => !splash);
-  useEffect(() => {
-    if (splash) markSplashShown();
-  }, [splash]);
-  const onReveal = useCallback(() => setRevealed(true), []);
-  const onSplashDone = useCallback(() => setSplash(false), []);
+/** The signed-in app: five tabs and the screens pushed from them. Rendered only with a session. */
+export function AppShell({ now }: { now: Date }) {
+  const auth = useAuth();
   const [screen, setScreen] = useState<ScreenId>(initialScreen);
   const [routinePart, setRoutinePart] = useState<RoutinePart>('morning');
   // Shared tick state: Today, the dewdrop and the week drops update together.
@@ -79,56 +70,70 @@ export function AppShell() {
 
   return (
     <>
-      <TimeOfDayBackdrop now={now} />
-      {splash && <LoadingScreen ready={appReady} onReveal={onReveal} onDone={onSplashDone} />}
-      {revealed && (
-        <>
-          <main>
-            <AnimatePresence mode="wait" initial={false}>
-              <PageTransition key={screen}>
-                {screen === 'today' && (
-                  <Today
-                    now={now}
-                    done={done}
-                    onToggle={toggle}
-                    onOpenCalendar={() => go('calendar')}
-                    onOpenEvening={() => {
-                      setRoutinePart('evening');
-                      go('routines');
-                    }}
-                  />
-                )}
-                {screen === 'calendar' && <Calendar now={now} />}
-                {screen === 'routines' && (
-                  <Routines done={done} onToggle={toggle} initialPart={routinePart} />
-                )}
-                {screen === 'reminders' && <Reminders />}
-                {screen === 'me' && (
-                  <Me
-                    onOpenMembership={() => go('membership')}
-                    onEditAnswers={() => go('survey')}
-                  />
-                )}
-                {screen === 'membership' && <Membership onBack={() => go('me')} />}
-                {screen === 'survey' && (
-                  <WelcomeSurvey onSkip={() => go('today')} onContinue={() => go('me')} />
-                )}
-                {screen === 'splash' && <Splash />}
-              </PageTransition>
-            </AnimatePresence>
-          </main>
-          {activeTab && (
-            <BottomNav
-              items={NAV_ITEMS}
-              active={activeTab}
-              onSelect={(id) => {
-                if (id === 'routines') setRoutinePart('morning');
-                go(id);
-              }}
-            />
-          )}
-        </>
+      {auth.offline && <OfflineBanner />}
+      <main>
+        <AnimatePresence mode="wait" initial={false}>
+          <PageTransition key={screen}>
+            {screen === 'today' && (
+              <Today
+                now={now}
+                done={done}
+                onToggle={toggle}
+                onOpenCalendar={() => go('calendar')}
+                onOpenEvening={() => {
+                  setRoutinePart('evening');
+                  go('routines');
+                }}
+              />
+            )}
+            {screen === 'calendar' && <Calendar now={now} />}
+            {screen === 'routines' && (
+              <Routines done={done} onToggle={toggle} initialPart={routinePart} />
+            )}
+            {screen === 'reminders' && <Reminders />}
+            {screen === 'me' && (
+              <Me
+                onOpenMembership={() => go('membership')}
+                onEditAnswers={() => go('survey')}
+                onOpenPrivacy={() => go('privacy_consent')}
+                onOpenHelp={() => go('help')}
+                onLogOut={() => void auth.signOut()}
+              />
+            )}
+            {screen === 'membership' && <Membership onBack={() => go('me')} />}
+            {screen === 'privacy_consent' && <PrivacyConsent onBack={() => go('me')} />}
+            {screen === 'help' && <Help onBack={() => go('me')} />}
+            {screen === 'survey' && (
+              <WelcomeSurvey onSkip={() => go('today')} onContinue={() => go('me')} />
+            )}
+            {screen === 'splash' && <Splash />}
+          </PageTransition>
+        </AnimatePresence>
+      </main>
+      {activeTab && (
+        <BottomNav
+          items={NAV_ITEMS}
+          active={activeTab}
+          onSelect={(id) => {
+            if (id === 'routines') setRoutinePart('morning');
+            go(id);
+          }}
+        />
       )}
     </>
+  );
+}
+
+function OfflineBanner() {
+  return (
+    <div
+      role="status"
+      className="type-meta fixed inset-x-0 top-0 z-50 flex justify-center"
+      style={{ paddingTop: 'calc(env(safe-area-inset-top) + 0.5rem)' }}
+    >
+      <span className="rounded-full bg-plum/90 px-4 py-1.5 text-surface shadow-card">
+        You are offline. Your day is saved on this phone.
+      </span>
+    </div>
   );
 }

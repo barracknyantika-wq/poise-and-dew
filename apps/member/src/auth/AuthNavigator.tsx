@@ -1,0 +1,81 @@
+import { AnimatePresence } from 'motion/react';
+import { useState } from 'react';
+import type { CodeKind } from './api';
+import { ForgotPassword, VerifyCode } from './screens/CodeAndPassword';
+import { LegalPlaceholder } from './screens/Consent';
+import { SignIn } from './screens/SignIn';
+import { SignUp } from './screens/SignUp';
+
+type AuthRoute =
+  | { name: 'sign_in' }
+  | { name: 'sign_up' }
+  | { name: 'verify'; email: string; kind: CodeKind; back: 'sign_in' | 'sign_up' | 'forgot' }
+  | { name: 'forgot'; email: string }
+  | { name: 'legal'; kind: 'privacy' | 'terms'; back: 'sign_in' | 'sign_up' };
+
+const entry = (name: 'sign_in' | 'sign_up'): AuthRoute =>
+  name === 'sign_in' ? { name: 'sign_in' } : { name: 'sign_up' };
+
+/** The signed-out screens. Every app screen sits behind the guard in AppRoot. */
+export function AuthNavigator() {
+  const [route, setRoute] = useState<AuthRoute>({ name: 'sign_in' });
+  const legal = (kind: 'privacy' | 'terms', back: 'sign_in' | 'sign_up') => () =>
+    setRoute({ name: 'legal', kind, back });
+
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      {route.name === 'sign_in' && (
+        <SignIn
+          key="sign_in"
+          onCreateAccount={() => setRoute({ name: 'sign_up' })}
+          onForgotPassword={(email) => setRoute({ name: 'forgot', email })}
+          onNeedsCode={(email) =>
+            setRoute({ name: 'verify', email, kind: 'signup', back: 'sign_in' })
+          }
+          onOpenPrivacy={legal('privacy', 'sign_in')}
+          onOpenTerms={legal('terms', 'sign_in')}
+        />
+      )}
+      {route.name === 'sign_up' && (
+        <SignUp
+          key="sign_up"
+          onSignIn={() => setRoute({ name: 'sign_in' })}
+          onCodeSent={(email) =>
+            setRoute({ name: 'verify', email, kind: 'signup', back: 'sign_up' })
+          }
+          onOpenPrivacy={legal('privacy', 'sign_up')}
+          onOpenTerms={legal('terms', 'sign_up')}
+        />
+      )}
+      {route.name === 'verify' && (
+        <VerifyCode
+          key={`verify-${route.kind}`}
+          email={route.email}
+          kind={route.kind}
+          onBack={() =>
+            setRoute(
+              route.back === 'forgot' ? { name: 'forgot', email: route.email } : entry(route.back),
+            )
+          }
+        />
+      )}
+      {route.name === 'forgot' && (
+        <ForgotPassword
+          key="forgot"
+          initialEmail={route.email}
+          onCodeSent={(email) =>
+            setRoute({ name: 'verify', email, kind: 'recovery', back: 'forgot' })
+          }
+          onBack={() => setRoute({ name: 'sign_in' })}
+        />
+      )}
+      {route.name === 'legal' && (
+        <LegalPlaceholder
+          key={`legal-${route.kind}`}
+          kind={route.kind}
+          onBack={() => setRoute(entry(route.back))}
+        />
+      )}
+    </AnimatePresence>
+  );
+}

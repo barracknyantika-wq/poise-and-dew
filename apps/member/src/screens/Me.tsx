@@ -41,9 +41,15 @@ const PROFILE_ICONS: Record<string, ReactNode> = {
 export function Me({
   onOpenMembership,
   onEditAnswers,
+  onOpenPrivacy,
+  onOpenHelp,
+  onLogOut,
 }: {
   onOpenMembership: () => void;
   onEditAnswers: () => void;
+  onOpenPrivacy?: () => void;
+  onOpenHelp?: () => void;
+  onLogOut?: () => void;
 }) {
   const [notifications, setNotifications] = useState(true);
   const [first, ...rest] = SAMPLE_MEMBER.name.split(' ');
@@ -165,12 +171,12 @@ export function Me({
             <ListRow
               icon={<ShieldCheck className="h-[17px] w-[17px]" strokeWidth={1.8} />}
               label="Privacy and consent"
-              onPress={() => undefined}
+              onPress={onOpenPrivacy ?? (() => undefined)}
             />
             <ListRow
               icon={<LifeBuoy className="h-[17px] w-[17px]" strokeWidth={1.8} />}
               label="Help and support"
-              onPress={() => undefined}
+              onPress={onOpenHelp ?? (() => undefined)}
             />
           </ListGroup>
           <ListGroup>
@@ -178,7 +184,7 @@ export function Me({
               icon={<LogOut className="h-[17px] w-[17px]" strokeWidth={1.8} />}
               label="Log out"
               tone="accent"
-              onPress={() => undefined}
+              onPress={onLogOut ?? (() => undefined)}
             />
           </ListGroup>
         </div>

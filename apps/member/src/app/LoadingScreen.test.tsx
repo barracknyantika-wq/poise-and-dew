@@ -1,5 +1,6 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
 import App from '../App';
+import { signedIn } from '../test/services';
 import { LoadingScreen } from './LoadingScreen';
 import {
   EXIT_MS,
@@ -94,10 +95,12 @@ describe('cold start only', () => {
     expect(shouldShowSplash()).toBe(false);
   });
 
-  it('plays on cold start, reveals the app, and does not replay when the app remounts', () => {
-    const first = render(<App />);
+  it('plays on cold start, reveals the app, and does not replay when the app remounts', async () => {
+    const first = render(<App services={signedIn()} />);
     expect(screen.getByRole('status', { name: 'Loading Poise and Dew' })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
+    // Let the stored session load (promises, not timers) while the intro plays.
+    await act(async () => {});
 
     // The exit timer starts after the intro's re-render, so advance in two steps.
     act(() => vi.advanceTimersByTime(INTRO_MS));
@@ -108,7 +111,8 @@ describe('cold start only', () => {
     first.unmount();
 
     // Returning from the background keeps the web layer (and this module) alive.
-    render(<App />);
+    render(<App services={signedIn()} />);
+    await act(async () => {});
     expect(screen.queryByRole('status', { name: 'Loading Poise and Dew' })).toBeNull();
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
   });

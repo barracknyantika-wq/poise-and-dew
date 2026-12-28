@@ -51,3 +51,8 @@ export function fontParam(): FontOption {
   const raw = param('font');
   return raw === 'a' || raw === 'b' || raw === 'c' ? raw : 'current';
 }
+
+/** Capture builds only: ?auth=signed_out starts without a session (to capture the sign in screens). */
+export function captureSignedOut(): boolean {
+  return import.meta.env.VITE_CAPTURE === 'true' && param('auth') === 'signed_out';
+}
