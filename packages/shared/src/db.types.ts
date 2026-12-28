@@ -898,12 +898,10 @@ export type Database = {
       answer_trivia: { Args: { question: string; choice: number }; Returns: { feedback: string; nudge: string }[] };
       can_use_circles: { Args: Record<PropertyKey, never>; Returns: boolean };
       circle_member_count: { Args: { circle: string }; Returns: number };
-      contains_blocked_term: { Args: { content: string }; Returns: boolean };
       feature_enabled: { Args: { flag: string }; Returns: boolean };
       has_consent: { Args: { consent_kind: string }; Returns: boolean };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_circle_member: { Args: { circle: string }; Returns: boolean };
-      is_hidden_for_me: { Args: { author: string; content_type: string; content_id: string }; Returns: boolean };
       moderate: { Args: { target_type: string; target_id: string; action: string; note?: string; suspend_days?: number }; Returns: undefined };
       plan_allows: { Args: { kind: string; at?: string }; Returns: boolean };
       trivia_tier_allowed: { Args: { question_tier: string }; Returns: boolean };

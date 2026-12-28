@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(5);
+select plan(6);
 
 select is(
   (select string_agg(c.relname, ', ' order by c.relname)
@@ -46,6 +46,15 @@ select is(
       or has_table_privilege('authenticated', ('public.' || t)::regclass, 'DELETE')),
   null,
   'signed-in roles cannot write payments, subscriptions, reminders, the moderation log or trivia progress'
+);
+
+-- Helpers that would leak information if called over the API live outside public.
+select is(
+  (select string_agg(p.proname, ', ' order by p.proname)
+   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.proname in ('is_hidden_for_me', 'contains_blocked_term')),
+  null,
+  'is_hidden_for_me and contains_blocked_term are not in the API schema'
 );
 
 select * from finish();
