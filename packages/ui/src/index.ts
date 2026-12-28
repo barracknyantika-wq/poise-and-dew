@@ -9,7 +9,7 @@ export { Segmented, type SegmentedOption, type SegmentedProps } from './Segmente
 export { Sheet, type SheetProps } from './Sheet';
 export { Skeleton, type SkeletonProps } from './Skeleton';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
-export { CamelliaMark, Petal } from './CamelliaMark';
+export { DewdropMark } from './DewdropMark';
 export { PageTransition, Stagger, StaggerItem } from './PageTransition';
 export { DewdropProgress, type DewdropProgressProps } from './DewdropProgress';
 export { DewdropWeek, type DewdropWeekDay } from './DewdropWeek';

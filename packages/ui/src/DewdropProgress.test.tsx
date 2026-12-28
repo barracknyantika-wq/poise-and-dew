@@ -41,7 +41,7 @@ describe('DewdropProgress', () => {
 
     reducedMotion.value = true;
     rerender(<DewdropProgress fill={1} label="full" />);
-    // No ripple ring or petals are rendered under reduced motion.
+    // No ripple ring or droplets are rendered under reduced motion.
     expect(container.querySelector('.border-burgundy\\/35')).toBeNull();
   });
 });

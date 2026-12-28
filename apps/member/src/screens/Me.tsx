@@ -1,6 +1,6 @@
 import {
   AvatarRing,
-  CamelliaMark,
+  DewdropMark,
   Card,
   Chip,
   CountUp,
@@ -64,13 +64,13 @@ export function Me({
         className="relative overflow-hidden rounded-b-[40px] bg-[radial-gradient(120%_70%_at_85%_0%,color-mix(in_srgb,var(--color-gold)_22%,transparent),transparent_60%),linear-gradient(180deg,var(--color-rose)_0%,var(--color-blush)_100%)] px-6 pb-16 text-center"
         style={{ paddingTop: 'calc(env(safe-area-inset-top) + 2.75rem)' }}
       >
-        <CamelliaMark
-          className="pointer-events-none absolute -top-10 -left-14 h-56 w-56 text-burgundy/[0.06]"
-          strokeWidth={1.1}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-16 -left-20 h-60 w-60 rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--color-burgundy)_10%,transparent),transparent_70%)]"
         />
-        <CamelliaMark
-          className="pointer-events-none absolute top-24 -right-10 h-36 w-36 text-gold/15"
-          strokeWidth={1.2}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-24 -right-12 h-40 w-40 rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--color-gold)_20%,transparent),transparent_70%)]"
         />
         <m.div
           className="relative mx-auto w-fit"
@@ -190,7 +190,7 @@ export function Me({
         </div>
 
         <footer className="mt-10 flex flex-col items-center gap-2 text-center">
-          <CamelliaMark className="h-8 w-8 text-burgundy/40" strokeWidth={1.6} />
+          <DewdropMark className="h-8 w-6 opacity-70" />
           <p className="type-meta text-muted">Poise and Dew · Version {__APP_VERSION__}</p>
         </footer>
       </div>

@@ -1,7 +1,6 @@
 import { toDateKeyInZone, toTimeInZone } from '@poise/shared';
 import {
   Button,
-  CamelliaMark,
   DROP_PATH,
   EventMark,
   IconBadge,
@@ -429,9 +428,9 @@ function RebookCard({ onAdd }: { onAdd: () => void }) {
       className="relative mt-6 overflow-hidden rounded-[22px] border border-dashed border-gold/60 bg-[color-mix(in_srgb,var(--color-gold)_7%,var(--color-blush))] p-4"
       aria-label="Rebook soon"
     >
-      <CamelliaMark
-        className="pointer-events-none absolute -right-6 -bottom-8 h-32 w-32 text-gold/25"
-        strokeWidth={1.2}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-10 -bottom-12 h-40 w-40 rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--color-gold)_22%,transparent),transparent_70%)]"
       />
       <p className="type-eyebrow relative flex items-center gap-2 text-[color-mix(in_srgb,var(--color-gold)_50%,var(--color-plum))]">
         <span aria-hidden="true" className="h-px w-5 bg-gold" />
