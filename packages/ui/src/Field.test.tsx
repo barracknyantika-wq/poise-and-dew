@@ -11,6 +11,24 @@ describe('TextField', () => {
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(input).toHaveAccessibleDescription('Please enter your email.');
   });
+
+  it('floats the label on focus and keeps it up while there is a value', () => {
+    function Harness() {
+      const [v, setV] = useState('');
+      return <TextField label="Email" value={v} onChange={setV} />;
+    }
+    render(<Harness />);
+    const input = screen.getByLabelText('Email');
+    const label = screen.getByText('Email');
+    expect(label).not.toHaveAttribute('data-floating');
+    fireEvent.focus(input);
+    expect(label).toHaveAttribute('data-floating', 'true');
+    fireEvent.change(input, { target: { value: 'amara@example.com' } });
+    fireEvent.blur(input);
+    expect(label).toHaveAttribute('data-floating', 'true');
+    fireEvent.change(input, { target: { value: '' } });
+    expect(label).not.toHaveAttribute('data-floating');
+  });
 });
 
 describe('PasswordField', () => {

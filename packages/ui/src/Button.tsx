@@ -11,8 +11,10 @@ export interface ButtonProps extends Omit<HTMLMotionProps<'button'>, 'children'>
 }
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-burgundy text-surface shadow-card',
-  secondary: 'bg-surface text-burgundy border border-burgundy',
+  primary:
+    'bg-burgundy text-surface shadow-card transition-[background-color,box-shadow] active:bg-[color-mix(in_srgb,var(--color-burgundy)_86%,black)] active:shadow-none',
+  secondary:
+    'bg-surface text-burgundy border border-burgundy transition-colors active:bg-pale-rose',
   ghost: 'bg-transparent text-burgundy',
   dashed: 'bg-transparent text-burgundy border border-dashed border-burgundy/40',
 };

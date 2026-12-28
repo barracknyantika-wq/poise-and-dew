@@ -2,8 +2,15 @@ import { m } from 'motion/react';
 import { useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { cn } from './cn';
 
-const inputClass =
-  'min-h-12 w-full rounded-[var(--radius-field)] border bg-surface px-4 text-[16px] text-plum placeholder:text-muted/60 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-burgundy';
+/** Burgundy border plus a soft burgundy halo, shown whenever a field has focus. */
+const focusGlow =
+  'focus:outline-none focus:border-burgundy focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-burgundy)_18%,transparent)]';
+
+const inputClass = cn(
+  'peer block min-h-14 w-full rounded-[var(--radius-field)] border bg-surface px-4 pt-5 pb-1.5 text-[16px] text-plum',
+  'transition-[border-color,box-shadow] duration-200 placeholder:text-transparent focus:placeholder:text-muted/60',
+  focusGlow,
+);
 
 export interface TextFieldProps extends Omit<
   InputHTMLAttributes<HTMLInputElement>,
@@ -18,7 +25,10 @@ export interface TextFieldProps extends Omit<
   className?: string;
 }
 
-/** Labelled input. Errors are announced and linked to the field. */
+/**
+ * Large soft input with a floating label: the label sits inside the field and
+ * floats up when it has focus or a value. Errors are announced and linked.
+ */
 export function TextField({
   label,
   value,
@@ -28,24 +38,33 @@ export function TextField({
   trailing,
   className,
   id,
+  onFocus,
+  onBlur,
   ...rest
 }: TextFieldProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
   const hintId = `${inputId}-hint`;
   const errorId = `${inputId}-error`;
+  const [focused, setFocused] = useState(false);
+  const floating = focused || value !== '';
   const describedBy =
     [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(' ') || undefined;
   return (
     <div className={className}>
-      <label htmlFor={inputId} className="type-label mb-1.5 block text-[14px] text-plum">
-        {label}
-      </label>
       <div className="relative">
         <input
           id={inputId}
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={cn(
@@ -55,17 +74,31 @@ export function TextField({
           )}
           {...rest}
         />
+        <label
+          htmlFor={inputId}
+          data-floating={floating || undefined}
+          className={cn(
+            'pointer-events-none absolute start-4 top-1/2 origin-[0_50%] -translate-y-1/2 text-[16px] text-muted',
+            'transition-[transform,color] duration-200 ease-out motion-reduce:transition-none',
+            'peer-autofill:-translate-y-[1.15rem] peer-autofill:scale-[0.78]',
+            floating && '-translate-y-[1.15rem] scale-[0.78]',
+            focused && 'text-burgundy',
+            error && 'text-burgundy',
+          )}
+        >
+          {label}
+        </label>
         {trailing && (
-          <div className="absolute inset-y-0 end-0 flex items-center pe-1">{trailing}</div>
+          <div className="absolute inset-y-0 end-0 flex items-center pe-1.5">{trailing}</div>
         )}
       </div>
       {hint && !error && (
-        <p id={hintId} className="type-meta mt-1.5 text-muted">
+        <p id={hintId} className="type-meta mt-1.5 ps-1 text-muted">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} className="type-meta mt-1.5 text-burgundy">
+        <p id={errorId} className="type-meta mt-1.5 ps-1 text-burgundy">
           {error}
         </p>
       )}
@@ -86,7 +119,7 @@ export function PasswordField(props: Omit<TextFieldProps, 'type' | 'trailing'>) 
           aria-label={visible ? 'Hide password' : 'Show password'}
           aria-pressed={visible}
           onClick={() => setVisible((v) => !v)}
-          className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-muted"
+          className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-muted transition-shadow focus:outline-none focus-visible:text-burgundy focus-visible:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-burgundy)_18%,transparent)]"
         >
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
             <path
@@ -172,7 +205,8 @@ export function CodeInput({
               }
             }}
             className={cn(
-              'h-14 w-full min-w-0 rounded-[var(--radius-field)] border bg-surface text-center font-serif text-[26px] text-burgundy focus:outline-none focus-visible:outline-2 focus-visible:outline-burgundy',
+              'h-14 w-full min-w-0 rounded-[var(--radius-field)] border bg-surface text-center font-serif text-[26px] text-burgundy transition-[border-color,box-shadow] duration-200',
+              focusGlow,
               error ? 'border-burgundy' : 'border-line',
             )}
           />
