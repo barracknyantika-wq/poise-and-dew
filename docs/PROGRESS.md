@@ -37,13 +37,20 @@ Last updated: 24 Dec 2026
   - RLS on every table with trimmed grants; free plan limits, the 3 report rule, nickname rules, the word filter and no-move rules enforced in the database.
   - pgTAP suites written once: CI runs them on Supabase, `npm run check` runs them on PGlite through a pgTAP shim. Plus a seed for development and generated types in packages/shared.
 
+- Task 1.4 connect to Supabase and sign in:
+  - All 14 migrations pushed to the linked project (no seed). Verified on the real project: RLS on all 29 tables, anon reads only flags and plans, members cannot write money, reminders, the moderation log or trivia progress, the sign-up trigger exists on auth.users, plans, circles and the 48 trivia questions are there. Advisors: two helpers that could leak moved to a private schema; the remaining warnings are accepted (docs/SUPABASE_SETUP.md).
+  - Typed Supabase client and app config in packages/shared; sessions in Capacitor Preferences on Android.
+  - Email sign up with a 6 digit code, sign in, password reset, offline start with a stored session, server-ended sessions, sign out, route guard, analytics consent (first sign in and Me), Help with REPORTS_EMAIL. Google button built, pending.
+  - 21 guard and session tests; docs/SUPABASE_SETUP.md.
+
 ## In progress
 
 - Waiting on your font choice; then remove the switcher (`apps/member/src/app/fontSwitcher.ts`, `fontParam`, `packages/ui/src/fonts/`) and the unused @fontsource packages.
 
 ## Next
 
-- Task 1.4: connect to Supabase (push the migrations), sign in, route guard.
+- Task 1.4b: delete account (Edge Function). Task 2.x: Android pipeline, then Google sign in.
+- Apply the Auth dashboard settings in docs/SUPABASE_SETUP.md section 5 (email codes).
 
 ## Decisions
 
@@ -75,6 +82,8 @@ Last updated: 24 Dec 2026
 - The intake still says "Question {step} of 6". Fixed with the survey in task 3.1.
 
 ## Open questions (before Phase 1)
+
+Seed the linked project or keep it clean? (docs/SUPABASE_SETUP.md section 6)
 
 Circles and Trivia: answered (docs/DECISIONS.md). Pending from Paula: the takedown and reports email, 48 vs 60 trivia questions, and whether circles are per category with voluntary joining.
 
