@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 24 Dec 2026
+Last updated: 28 Dec 2026
 
 ## Done
 
@@ -43,11 +43,20 @@ Last updated: 24 Dec 2026
   - Email sign up with a 6 digit code, sign in, password reset, offline start with a stored session, server-ended sessions, sign out, route guard, analytics consent (first sign in and Me), Help with REPORTS_EMAIL. Google button built, pending.
   - 21 guard and session tests; docs/SUPABASE_SETUP.md.
 
+- Task 1.4c photo hero for the signed-out screens, awaiting your review:
+  - New Welcome screen; Welcome, Sign in, Sign up, Forgot password, Check your email and New password share one photo hero (camellia photo, 1080 px WebP of 63 KB with an inline blurred placeholder) with a slow drift, five CSS dew sparkles, a scrim behind the words and a fade into blush.
+  - A rounded sheet rises with a spring; fields stagger in. Kit fields now have floating labels and a burgundy focus glow; buttons have a pressed state.
+  - Keyboard open: the hero shrinks to a wordmark strip and the focused field scrolls into view. `adjustResize` set in the Android manifest.
+  - Reduced motion: still photo, fades only. The line-drawn camellia is removed everywhere (DewdropMark and glows instead).
+  - Captures in `docs/design/built/auth/` (390x844, keyboard-open, 360x740); every control measured at 44 px or more; hero text contrast 9.9:1 or more, the two-line welcome headline 3.76:1 at worst (AA large text).
+
 ## In progress
 
 - Waiting on your font choice; then remove the switcher (`apps/member/src/app/fontSwitcher.ts`, `fontParam`, `packages/ui/src/fonts/`) and the unused @fontsource packages.
 
 ## Next
+
+- Your review of task 1.4c. Real keyboard behaviour needs the first APK (Phase 2).
 
 - Task 1.4b: delete account (Edge Function). Task 2.x: Android pipeline, then Google sign in.
 - Apply the Auth dashboard settings in docs/SUPABASE_SETUP.md section 5 (email codes).
@@ -84,6 +93,8 @@ Last updated: 24 Dec 2026
 ## Open questions (before Phase 1)
 
 Seed the linked project or keep it clean? (docs/SUPABASE_SETUP.md section 6)
+
+Welcome photo: who took it and under what licence? Needed for docs/design/CREDITS.md before release (the nail studio photo too).
 
 Circles and Trivia: answered (docs/DECISIONS.md). Pending from Paula: the takedown and reports email, 48 vs 60 trivia questions, and whether circles are per category with voluntary joining.
 

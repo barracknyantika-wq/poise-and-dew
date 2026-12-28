@@ -3,6 +3,15 @@
 Locked product decisions. Newest first. Change one only with the client's agreement, and record the change here.
 Working decisions about tooling and setup live in docs/PROGRESS.md.
 
+## 28 Dec 2026 (later): Photo hero for the signed-out screens (task 1.4c)
+
+- The line-drawn camellia is gone from the whole app. Real photography leads the signed-out screens; elsewhere the dewdrop (DewdropMark) and soft gradient glows replace it. Drawn flowers and emoji are not to come back.
+- A Welcome screen is the first signed-out screen (Create an account / Sign in). After a session ends on the server she lands on Sign in with the explanation instead.
+- One hero is shared by Welcome, Sign in, Sign up, Forgot password, Check your email and New password, each with its own headline. Consent and legal pages stay plain.
+- Keyboard: the hero collapses to a wordmark strip when the visual viewport shrinks, or on a touch screen when she taps a field (new Android with edge-to-edge may not resize the WebView). Autofocus alone does not collapse it. No keyboard plugin.
+- Photo licence is still to confirm (docs/design/CREDITS.md) and must be settled before release.
+- The optional bloom video is supported by the hero but not shipped; it needs its own licence entry and must stay under 1.5 MB.
+
 ## 28 Dec 2026: Sign in (task 1.4)
 - Email sign up is confirmed with a **6 digit code** typed in the app; password reset uses a code too. No email links, so no deep links or domain are needed before Phase 2. The email templates must include `{{ .Token }}` (docs/SUPABASE_SETUP.md).
 - Sign in methods at launch: email and Google. Google is built but **pending** until the Phase 2 signing key; it makes no call until `VITE_GOOGLE_SIGN_IN=enabled`.
