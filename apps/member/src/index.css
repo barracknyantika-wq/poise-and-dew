@@ -3,3 +3,35 @@
 
 /* Tailwind only scans this app by default; include the shared UI kit's classes too. */
 @source '../../../packages/ui/src';
+
+/* Welcome autoplay (task 1.8): the active progress segment fills, the photo slowly zooms.
+   Both pause with animation-play-state while a hold is on. */
+@keyframes welcome-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes welcome-zoom {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.06);
+  }
+}
+.welcome-fill {
+  transform-origin: left center;
+  animation: welcome-fill 5000ms linear forwards;
+}
+.welcome-zoom {
+  animation: welcome-zoom 5000ms linear forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-fill,
+  .welcome-zoom {
+    animation: none;
+  }
+}

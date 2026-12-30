@@ -1,14 +1,22 @@
 import { InlineAlert, cn, useReducedMotionSafe } from '@poise/ui';
 import { ArrowRight } from 'lucide-react';
-import { m } from 'motion/react';
-import { useRef, useState } from 'react';
+import { AnimatePresence, m } from 'motion/react';
+import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
 import welcomePhoto from '../../assets/photos/welcome.webp';
 import { useAuth } from '../AuthProvider';
 import { WELCOME_SLIDES } from '../scene';
+import { useWelcomeAutoplay } from '../useWelcomeAutoplay';
+
+/** A horizontal drag longer than this (px) is a swipe. */
+const SWIPE_PX = 48;
+const COUNT = WELCOME_SLIDES.length;
 
 /**
- * First screen when signed out: a full-bleed portrait, three swipeable intro slides with page
- * dots, then Get started (sign up) and Sign in. A bottom scrim keeps the white text above 4.5:1.
+ * First screen when signed out: a full-bleed portrait and three intro slides that play by
+ * themselves (5 s each, looping), then Get started (sign up) and Sign in. Swiping changes the
+ * slide and restarts the clock; pressing and holding the photo pauses it. With reduced motion
+ * there is no autoplay, zoom or slide, only a crossfade on swipe, and the bar becomes dots.
+ * A bottom scrim keeps the white text above 4.5:1.
  */
 export function Welcome({
   onCreateAccount,
@@ -23,33 +31,69 @@ export function Welcome({
 }) {
   const { notice } = useAuth();
   const reduced = useReducedMotionSafe();
-  const [index, setIndex] = useState(0);
-  const track = useRef<HTMLDivElement>(null);
+  const { state, dispatch, running } = useWelcomeAutoplay(COUNT, reduced);
+  const { index, cycle } = state;
+  const slide = WELCOME_SLIDES[index];
+  const start = useRef<{ x: number; y: number } | null>(null);
 
-  const onScroll = () => {
-    const el = track.current;
-    if (!el || el.clientWidth === 0) return;
-    const next = Math.min(
-      WELCOME_SLIDES.length - 1,
-      Math.max(0, Math.round(el.scrollLeft / el.clientWidth)),
-    );
-    if (next !== index) setIndex(next);
+  const go = (next: number) => dispatch({ type: 'swipe', index: next });
+
+  const onPointerDown = (e: PointerEvent) => {
+    if ((e.target as Element).closest('button, a, [role="alert"]')) return;
+    start.current = { x: e.clientX, y: e.clientY };
+    dispatch({ type: 'hold', reason: 'press' });
   };
+  const onPointerEnd = (e: PointerEvent) => {
+    const from = start.current;
+    start.current = null;
+    if (!from) return;
+    dispatch({ type: 'release', reason: 'press' });
+    const dx = e.clientX - from.x;
+    const dy = e.clientY - from.y;
+    if (e.type === 'pointerup' && Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy)) {
+      go(index + (dx < 0 ? 1 : -1));
+    }
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'ArrowRight') go(index + 1);
+    else if (e.key === 'ArrowLeft') go(index - 1);
+    else return;
+    e.preventDefault();
+  };
+
+  const playState = { animationPlayState: running ? 'running' : 'paused' } as const;
+  const Title = index === 0 ? 'h1' : 'h2';
 
   return (
     <div
-      className="fixed inset-0 overflow-hidden bg-[#3B2A24] text-white"
+      className="fixed inset-0 touch-pan-y overflow-hidden bg-[#3B2A24] text-white select-none"
       data-testid="welcome-photo"
+      data-running={running ? 'true' : undefined}
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerEnd}
+      onPointerCancel={onPointerEnd}
+      onPointerLeave={onPointerEnd}
     >
-      <m.img
-        src={welcomePhoto}
-        alt=""
-        aria-hidden="true"
-        className="absolute inset-0 h-full w-full object-cover object-[50%_20%]"
-        initial={reduced ? false : { scale: 1.06 }}
-        animate={{ scale: 1 }}
-        transition={{ duration: 6, ease: [0.22, 1, 0.36, 1] }}
-      />
+      <AnimatePresence initial={false}>
+        <m.div
+          key={index}
+          aria-hidden="true"
+          className="absolute inset-0"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.6, ease: 'easeInOut' }}
+        >
+          <img
+            key={cycle}
+            src={welcomePhoto}
+            alt=""
+            draggable={false}
+            className={cn('h-full w-full object-cover', !reduced && 'welcome-zoom')}
+            style={{ objectPosition: slide.focus, ...(reduced ? null : playState) }}
+          />
+        </m.div>
+      </AnimatePresence>
       {/* Scrim: light at the top for the wordmark, deep at the foot for the text (4.5:1). */}
       <div
         aria-hidden="true"
@@ -78,54 +122,76 @@ export function Welcome({
         )}
 
         <div
-          ref={track}
-          onScroll={onScroll}
           role="region"
           tabIndex={0}
           aria-roledescription="carousel"
           aria-label="About Poise and Dew"
-          className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white/70 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          onKeyDown={onKeyDown}
+          onFocus={() => dispatch({ type: 'hold', reason: 'focus' })}
+          onBlur={() => dispatch({ type: 'release', reason: 'focus' })}
+          className="grid min-h-[168px] px-7 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white/70"
         >
-          {WELCOME_SLIDES.map((slide, i) => (
-            <section
-              key={slide.title}
+          <AnimatePresence initial={false} mode="popLayout">
+            <m.section
+              key={index}
               aria-roledescription="slide"
-              aria-label={`${i + 1} of ${WELCOME_SLIDES.length}`}
-              aria-hidden={i !== index}
-              className="w-full shrink-0 snap-start px-7"
+              aria-label={`${index + 1} of ${COUNT}`}
+              aria-live={running ? 'off' : 'polite'}
+              className="col-start-1 row-start-1 self-end"
+              initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: reduced ? 0.6 : 0.5, ease: [0.22, 1, 0.36, 1] }}
             >
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/85">
                 {slide.eyebrow}
               </p>
-              {i === 0 ? (
-                <h1 className="type-headline mt-2.5 max-w-[17ch] text-[38px] leading-[1.04] text-white">
-                  {slide.title}
-                </h1>
-              ) : (
-                <h2 className="type-headline mt-2.5 max-w-[17ch] text-[38px] leading-[1.04] text-white">
-                  {slide.title}
-                </h2>
-              )}
+              <Title className="type-headline mt-2.5 max-w-[17ch] text-[38px] leading-[1.04] text-white">
+                {slide.title}
+              </Title>
               <p className="mt-3 max-w-[290px] text-[14.5px] leading-normal text-white/90">
                 {slide.body}
               </p>
-            </section>
-          ))}
+            </m.section>
+          </AnimatePresence>
         </div>
 
         <div className="px-7">
-          {/* Page dots follow the swipe (indicators; the slides carry "1 of 3" for screen readers). */}
-          <div aria-hidden="true" className="mt-4 mb-3 flex gap-1.5" data-testid="welcome-dots">
-            {WELCOME_SLIDES.map((slide, i) => (
-              <span
-                key={slide.title}
-                data-active={i === index ? 'true' : undefined}
-                className={cn(
-                  'block h-1.5 rounded-full transition-[width,background-color] duration-300 motion-reduce:transition-none',
-                  i === index ? 'w-[18px] bg-white' : 'w-1.5 bg-white/45',
-                )}
-              />
-            ))}
+          {/* Progress: indicators only (the slide carries "1 of 3" for screen readers). */}
+          <div
+            aria-hidden="true"
+            className={cn('mt-4 mb-3 flex', reduced ? 'gap-1.5' : 'gap-1')}
+            data-testid="welcome-dots"
+            data-mode={reduced ? 'dots' : 'bar'}
+          >
+            {WELCOME_SLIDES.map((s, i) =>
+              reduced ? (
+                <span
+                  key={s.title}
+                  data-active={i === index ? 'true' : undefined}
+                  className={cn(
+                    'block h-1.5 rounded-full',
+                    i === index ? 'w-[18px] bg-white' : 'w-1.5 bg-white/45',
+                  )}
+                />
+              ) : (
+                <span
+                  key={s.title}
+                  data-active={i === index ? 'true' : undefined}
+                  data-state={i < index ? 'done' : i === index ? 'active' : 'upcoming'}
+                  className="relative block h-[3px] w-7 overflow-hidden rounded-full bg-white/35"
+                >
+                  {i < index && <span className="absolute inset-0 bg-white" />}
+                  {i === index && (
+                    <span
+                      key={cycle}
+                      className="welcome-fill absolute inset-0 bg-white"
+                      style={playState}
+                    />
+                  )}
+                </span>
+              ),
+            )}
           </div>
 
           <button
