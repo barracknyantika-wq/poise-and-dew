@@ -6,6 +6,21 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      account_deletions: {
+        Row: {
+          id: string;
+          deleted_at: string;
+        };
+        Insert: {
+          id?: string;
+          deleted_at?: string;
+        };
+        Update: {
+          id?: string;
+          deleted_at?: string;
+        };
+        Relationships: [];
+      };
       admin_users: {
         Row: {
           user_id: string;

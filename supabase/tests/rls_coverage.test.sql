@@ -15,8 +15,8 @@ select is(
 select is(
   (select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind = 'r'),
-  30,
-  'the schema has the 30 planned tables (update this when a migration adds one)'
+  31,
+  'the schema has the 31 planned tables (update this when a migration adds one)'
 );
 
 select is(
@@ -40,12 +40,12 @@ select is(
 -- Tables members must never write directly (server or admin functions only).
 select is(
   (select string_agg(t, ', ' order by t)
-   from unnest(array['subscriptions', 'payments', 'reminders', 'moderation_actions', 'trivia_unlocks']) as t
+   from unnest(array['subscriptions', 'payments', 'reminders', 'moderation_actions', 'trivia_unlocks', 'account_deletions']) as t
    where has_table_privilege('authenticated', ('public.' || t)::regclass, 'INSERT')
       or has_table_privilege('authenticated', ('public.' || t)::regclass, 'UPDATE')
       or has_table_privilege('authenticated', ('public.' || t)::regclass, 'DELETE')),
   null,
-  'signed-in roles cannot write payments, subscriptions, reminders, the moderation log or trivia progress'
+  'signed-in roles cannot write payments, subscriptions, reminders, the moderation log, trivia progress or the deletion log'
 );
 
 -- Helpers that would leak information if called over the API live outside public.
