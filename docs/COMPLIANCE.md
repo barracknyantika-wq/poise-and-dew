@@ -27,10 +27,19 @@ Circles lets members publish text that other members see, so the app falls under
 - [ ] Supabase Security Advisor shows no "function executable by anon/authenticated" warnings on the linked project after the push.
 - Rule for new functions: `private` unless the app calls it; public RPCs check the caller inside (docs/DECISIONS.md, 31 Dec 2026).
 
+## Google Play: account deletion
+- [x] In the app: Me > Account > Delete my account. Needs DELETE typed and a fresh sign-in (password or emailed code); clear Cancel. (task 1.5b, `DeleteAccount.test.tsx`)
+- [x] Deletes the account and all her data on the server (Edge Function `delete-account`, then `public.delete_account`); the Paystack subscription is cancelled first and a failed cancel stops the deletion. (`delete_account` pgTAP, `handler.test.ts`)
+- [x] Public web page for the Play listing: `/delete-account` on the admin site (`apps/admin/public/delete-account/index.html`), no sign-in needed. Explains the in-app path, email requests, what is deleted and what is kept.
+- [ ] Paula supplies the support email; replace `[PLACEHOLDER: support email from Paula]` on the page.
+- [ ] Play Console > App content > Data deletion: add the page URL (https://<admin domain>/delete-account) once the admin site is live.
+- [ ] Data Safety form: "users can request that data is deleted" = yes; deletion is immediate; Paystack keeps payment records.
+- [ ] Edge Function deployed and its secrets set on the linked project (Barrack, see SUPABASE_SETUP.md).
+
 ## Privacy (Kenya Data Protection Act)
 - [ ] Health answers optional, behind explicit consent, never shown in Circles or sent to third parties (docs/DECISIONS.md).
 - [ ] Circles show nicknames only; no name, email or photo.
-- [ ] Account deletion removes the member's posts, comments, reactions, reports she filed and blocks she made, or anonymises them where removal would break other members' threads (decide with Paula and the privacy policy).
+- [x] Account deletion removes the member's posts, comments (and others' replies under her posts), reactions, reports she filed or that target her content, and blocks both ways. Deleted, not anonymised, because she asked for deletion (docs/DECISIONS.md, 31 Dec 2026). Moderation log entries are kept and point to no one.
 - [ ] Privacy policy names Supabase, Firebase (push only) and Paystack as processors and describes Circles content (task 5.4).
 
 ## Care (health appointments, Pro)
