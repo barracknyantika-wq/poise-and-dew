@@ -19,3 +19,8 @@ enabled = true
 enable_confirmations = true
 otp_length = 6
 otp_expiry = 3600
+
+# Account deletion (task 1.4b). Supabase checks the JWT before the function runs; the function
+# verifies it again and deletes only the caller. Deploy: npx supabase functions deploy delete-account
+[functions.delete-account]
+verify_jwt = true

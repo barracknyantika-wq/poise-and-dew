@@ -15,7 +15,7 @@
     "dev:member": "npm run dev -w @poise/member",
     "dev:admin": "npm run dev -w @poise/admin",
     "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p supabase/pglite/tsconfig.json",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p supabase/pglite/tsconfig.json && tsc -p supabase/functions/tsconfig.json",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

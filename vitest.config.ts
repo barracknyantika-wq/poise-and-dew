@@ -22,6 +22,14 @@ export default defineConfig({
           hookTimeout: 60_000,
         },
       },
+      {
+        test: {
+          name: 'functions',
+          root: 'supabase/functions',
+          environment: 'node',
+          include: ['**/*.test.ts'],
+        },
+      },
       'packages/ui',
       'apps/admin',
       'apps/member',

@@ -12,7 +12,8 @@ export default tseslint.config(
       '**/dist-capture/**',
       '**/coverage/**',
       'apps/member/android/**',
-      'supabase/functions/**',
+      // Deno entry points (npm: imports, Deno globals); their handlers are linted and tested.
+      'supabase/functions/*/index.ts',
       'packages/shared/src/db.types.ts',
     ],
   },
