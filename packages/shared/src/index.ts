@@ -9,3 +9,4 @@ export * from './rules/forYou';
 export * from './rules/glowScore';
 export * from './rules/insights';
 export * from './rules/recommended';
+export * from './rules/passwordStrength';

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { useState } from 'react';
+import { createRef, useState } from 'react';
 import { CodeInput, InlineAlert, PasswordField, TextField } from './Field';
 
 describe('TextField', () => {
@@ -79,5 +79,47 @@ describe('InlineAlert', () => {
   it('announces errors as alerts', () => {
     render(<InlineAlert tone="error">That code did not work.</InlineAlert>);
     expect(screen.getByRole('alert')).toHaveTextContent('That code did not work.');
+  });
+});
+
+describe('TextField filled (sign in look)', () => {
+  it('is a fixed 56 px box that does not grow on focus, with the icon hidden from readers', () => {
+    const ref = createRef<HTMLInputElement>();
+    render(
+      <TextField
+        variant="filled"
+        label="Email"
+        value=""
+        onChange={() => {}}
+        leading={<svg data-testid="icon" />}
+        inputRef={ref}
+        enterKeyHint="next"
+      />,
+    );
+    const input = screen.getByLabelText('Email');
+    expect(input).toHaveClass('h-14');
+    expect(input.className).not.toMatch(/min-h/);
+    expect(input).toHaveAttribute('enterkeyhint', 'next');
+    expect(ref.current).toBe(input);
+    fireEvent.focus(input);
+    expect(input).toHaveClass('h-14');
+    expect(input.className).not.toMatch(/(^|\s)border(\s|$)/);
+    expect(screen.getByTestId('icon').parentElement).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('shows an error as an inset ring and keeps the message linked', () => {
+    render(
+      <TextField
+        variant="filled"
+        label="Email"
+        value="x"
+        onChange={() => {}}
+        error="Please enter your email address."
+      />,
+    );
+    const input = screen.getByLabelText('Email');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input.className).toMatch(/inset_0_0_0_1\.5px/);
+    expect(input).toHaveAccessibleDescription('Please enter your email address.');
   });
 });

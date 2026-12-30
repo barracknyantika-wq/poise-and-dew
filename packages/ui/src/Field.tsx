@@ -1,6 +1,6 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { m } from 'motion/react';
-import { useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
 import { cn } from './cn';
 
 /** Burgundy border plus a soft burgundy halo, shown whenever a field has focus. */
@@ -13,11 +13,31 @@ const inputClass = cn(
   focusGlow,
 );
 
+/**
+ * Filled: always exactly 56 px (h-14, never min-h), no border, focus shown as an inset ring so
+ * the box size never changes. The value sits under the floating label. scroll-mb keeps a focused
+ * field clear of the pinned button when the keyboard is open.
+ */
+const filledClass = cn(
+  'peer block h-14 w-full rounded-[18px] border-0 bg-pale-rose px-4 pt-[22px] pb-[6px] text-[16px] leading-[22px] text-plum',
+  'scroll-mt-4 scroll-mb-28 transition-shadow duration-200 placeholder:text-transparent focus:placeholder:text-muted/60',
+  'focus:outline-none focus:shadow-[inset_0_0_0_1.5px_var(--color-burgundy)]',
+);
+
 export interface TextFieldProps extends Omit<
   InputHTMLAttributes<HTMLInputElement>,
   'onChange' | 'value' | 'className'
 > {
   label: string;
+  /**
+   * outline (default): white field with a hairline border.
+   * filled: the sign in look, a pale rose box of fixed 56 px height that never grows on focus,
+   * with an optional leading icon and the label floating inside the same box.
+   */
+  variant?: 'outline' | 'filled';
+  /** Icon at the start of a filled field (decorative). */
+  leading?: ReactNode;
+  inputRef?: Ref<HTMLInputElement>;
   value: string;
   onChange: (value: string) => void;
   error?: string | null;
@@ -41,8 +61,12 @@ export function TextField({
   id,
   onFocus,
   onBlur,
+  variant = 'outline',
+  leading,
+  inputRef,
   ...rest
 }: TextFieldProps) {
+  const filled = variant === 'filled';
   const autoId = useId();
   const inputId = id ?? autoId;
   const hintId = `${inputId}-hint`;
@@ -54,7 +78,19 @@ export function TextField({
   return (
     <div className={className}>
       <div className="relative">
+        {filled && leading && (
+          <span
+            aria-hidden="true"
+            className={cn(
+              'pointer-events-none absolute start-4 top-1/2 flex -translate-y-1/2 [&>svg]:h-5 [&>svg]:w-5',
+              focused || error ? 'text-burgundy' : 'text-muted',
+            )}
+          >
+            {leading}
+          </span>
+        )}
         <input
+          ref={inputRef}
           id={inputId}
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -68,9 +104,15 @@ export function TextField({
           }}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
+          data-variant={variant}
           className={cn(
-            inputClass,
-            error ? 'border-burgundy' : 'border-line',
+            filled ? filledClass : inputClass,
+            filled
+              ? error && 'shadow-[inset_0_0_0_1.5px_var(--color-burgundy)]'
+              : error
+                ? 'border-burgundy'
+                : 'border-line',
+            filled && leading ? 'ps-12' : null,
             trailing ? 'pe-14' : null,
           )}
           {...rest}
@@ -79,10 +121,16 @@ export function TextField({
           htmlFor={inputId}
           data-floating={floating || undefined}
           className={cn(
-            'pointer-events-none absolute start-4 top-1/2 origin-[0_50%] -translate-y-1/2 text-[16px] text-muted',
+            'pointer-events-none absolute top-1/2 origin-[0_50%] -translate-y-1/2 text-[16px] leading-none whitespace-nowrap text-muted',
             'transition-[transform,color] duration-200 ease-out motion-reduce:transition-none',
-            'peer-autofill:-translate-y-[1.15rem] peer-autofill:scale-[0.78]',
-            floating && '-translate-y-[1.15rem] scale-[0.78]',
+            filled && leading ? 'start-12' : 'start-4',
+            filled
+              ? 'peer-autofill:-translate-y-[1.2rem] peer-autofill:scale-[0.75]'
+              : 'peer-autofill:-translate-y-[1.15rem] peer-autofill:scale-[0.78]',
+            floating &&
+              (filled
+                ? '-translate-y-[1.2rem] scale-[0.75]'
+                : '-translate-y-[1.15rem] scale-[0.78]'),
             focused && 'text-burgundy',
             error && 'text-burgundy',
           )}
