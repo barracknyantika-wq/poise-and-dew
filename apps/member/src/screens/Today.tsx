@@ -1,8 +1,6 @@
 import {
   dayProgress,
   glowScore,
-  greeting,
-  longDate,
   recommendedProducts,
   timeUntil,
   toDateKeyInZone,
@@ -12,9 +10,6 @@ import {
 import {
   Card,
   DewdropProgress,
-  HeaderAvatar,
-  HeaderBell,
-  PageHeader,
   Segmented,
   Stagger,
   StaggerItem,
@@ -48,6 +43,7 @@ import { GlowCard } from './today/GlowCard';
 import { Insights } from './today/Insights';
 import { ProgressChart } from './today/ProgressChart';
 import { Recommended } from './today/Recommended';
+import { TodayHeader } from './today/TodayHeader';
 import { VisitsList } from './today/VisitsList';
 
 export interface TodayProps {
@@ -114,21 +110,21 @@ export function Today({
   return (
     <div
       className="mx-auto w-full max-w-md px-6"
-      style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 7.5rem)' }}
+      style={{
+        paddingTop: 'calc(env(safe-area-inset-top) + 0.75rem)',
+        paddingBottom: 'calc(env(safe-area-inset-bottom) + 7.5rem)',
+      }}
     >
-      <PageHeader
-        fitTitle
-        title={greeting(now, name)}
-        subtitle={longDate(now).replace(',', '')}
-        actions={
-          <>
-            <HeaderBell due={reminderDue} onPress={onOpenReminders} />
-            <HeaderAvatar name={name} photo={photo} onPress={onOpenMe} />
-          </>
-        }
+      <TodayHeader
+        now={now}
+        name={name}
+        photo={photo}
+        reminderDue={reminderDue}
+        onOpenReminders={onOpenReminders}
+        onOpenMe={onOpenMe}
       />
 
-      <Stagger className="mt-1 space-y-3">
+      <Stagger className="mt-4 space-y-3">
         <StaggerItem>
           <GlowCard glow={glow} />
         </StaggerItem>

@@ -32,21 +32,32 @@ describe('Today header', () => {
   it('greets her by name with her photo', () => {
     renderToday({ photo: '/avatar.webp' });
     const heading = screen.getByRole('heading', { level: 1 });
-    expect(heading).toHaveTextContent('Good morning, Amara');
-    // Subtitle: today's date in Nairobi time, no comma.
-    expect(screen.getByTestId('page-header')).toHaveTextContent(/Tuesday 22 December/);
-    expect(screen.getByTestId('header-avatar').querySelector('img')).toHaveAttribute(
-      'src',
-      '/avatar.webp',
-    );
+    // A small "Good morning," line over her first name in Cormorant.
+    expect(heading.children[0]).toHaveTextContent(/^Good morning,$/);
+    expect(heading.children[1]).toHaveTextContent(/^Amara$/);
+    expect(heading.children[1]).toHaveClass('type-headline', 'text-[30px]', 'truncate');
+    const avatar = screen.getByTestId('today-avatar');
+    expect(avatar).toHaveClass('h-10', 'w-10');
+    expect(avatar.querySelector('img')).toHaveAttribute('src', '/avatar.webp');
+  });
+
+  it('keeps the build 103 header: no date line and no PageHeader', () => {
+    renderToday();
+    expect(screen.queryByTestId('page-header')).toBeNull();
+    expect(screen.queryByText(/22 December/)).toBeNull();
+  });
+
+  it('follows the time of day', () => {
+    renderToday({ now: new Date('2026-12-22T19:30:00+03:00') });
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Good evening,Amara');
   });
 
   it('shows her initial on soft rose when she has no photo', () => {
     renderToday({ photo: null, name: 'Wanjiru' });
-    const avatar = screen.getByTestId('header-avatar');
+    const avatar = screen.getByTestId('today-avatar');
     expect(avatar.querySelector('img')).toBeNull();
     expect(avatar).toHaveTextContent('W');
-    expect(avatar.firstElementChild).toHaveClass('bg-pale-rose');
+    expect(avatar).toHaveClass('bg-pale-rose');
   });
 
   it('marks the bell when something is due', () => {
