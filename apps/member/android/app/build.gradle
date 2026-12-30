@@ -7,14 +7,27 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// Version: CI sets VERSION_CODE (run number + offset) and VERSION_NAME (apps/member/package.json).
+def memberVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
+def appVersionCode = (System.getenv('VERSION_CODE') ?: '1') as Integer
+def appVersionName = System.getenv('VERSION_NAME') ?: memberVersion
+
+// Upload-key signing, read from environment variables only (GitHub Actions secrets).
+// Nothing secret lives in this file or in git. Without all four, release builds stay unsigned.
+def uploadStorePath = System.getenv('ANDROID_KEYSTORE_PATH')
+def uploadStorePassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
+def uploadKeyAlias = System.getenv('ANDROID_KEY_ALIAS')
+def uploadKeyPassword = System.getenv('ANDROID_KEY_PASSWORD')
+def hasUploadKey = [uploadStorePath, uploadStorePassword, uploadKeyAlias, uploadKeyPassword].every { it } && file(uploadStorePath).exists()
+
 android {
     namespace = "ke.co.poiseanddew.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "ke.co.poiseanddew.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode appVersionCode
+        versionName appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,8 +35,23 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (hasUploadKey) {
+            release {
+                storeFile file(uploadStorePath)
+                storePassword uploadStorePassword
+                keyAlias uploadKeyAlias
+                keyPassword uploadKeyPassword
+            }
+        }
+    }
     buildTypes {
         release {
+            if (hasUploadKey) {
+                signingConfig signingConfigs.release
+            } else {
+                logger.lifecycle('Release signing: upload key environment variables not set, the release build is unsigned.')
+            }
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

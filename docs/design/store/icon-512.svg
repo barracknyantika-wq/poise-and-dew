@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108">
+  <!-- Play Store icon: same artwork as the adaptive launcher icon (drawable/ic_launcher_foreground.xml). -->
+  <defs>
+    <linearGradient id="f" gradientUnits="userSpaceOnUse" x1="4" y1="3" x2="36" y2="111">
+      <stop offset="0" stop-color="#F6E4E6"/>
+      <stop offset="0.55" stop-color="#BC949A"/>
+      <stop offset="1" stop-color="#7C3A4E"/>
+    </linearGradient>
+  </defs>
+  <rect width="108" height="108" fill="#FBF1EE"/>
+  <g transform="translate(30.43 24) scale(0.5357)">
+    <path d="M44 3 C44 3 84 50 84 73 A40 38 0 0 1 4 73 C4 50 44 3 44 3 Z" fill="url(#f)"/>
+    <path d="M28 66 C27 80 35 90 47 93" fill="none" stroke="#fff" stroke-opacity="0.7" stroke-width="6" stroke-linecap="round"/>
+  </g>
+</svg>

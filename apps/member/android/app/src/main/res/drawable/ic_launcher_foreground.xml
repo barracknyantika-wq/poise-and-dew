@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon foreground: the dewdrop mark (packages/ui DewdropMark), not a new drawing. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- The brand dewdrop (packages/ui/src/drop-shape.ts DROP_PATH, 88x112), scaled 0.5357
+         and centred in the 66dp safe zone of the 108dp adaptive-icon canvas. -->
+    <group
+        android:scaleX="0.5357"
+        android:scaleY="0.5357"
+        android:translateX="30.43"
+        android:translateY="24">
+        <path android:pathData="M44 3 C44 3 84 50 84 73 A40 38 0 0 1 4 73 C4 50 44 3 44 3 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="4"
+                    android:startY="3"
+                    android:endX="36"
+                    android:endY="111">
+                    <item android:offset="0" android:color="#FFF6E4E6" />
+                    <item android:offset="0.55" android:color="#FFBC949A" />
+                    <item android:offset="1" android:color="#FF7C3A4E" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path
+            android:pathData="M28 66 C27 80 35 90 47 93"
+            android:strokeColor="#B3FFFFFF"
+            android:strokeWidth="6"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

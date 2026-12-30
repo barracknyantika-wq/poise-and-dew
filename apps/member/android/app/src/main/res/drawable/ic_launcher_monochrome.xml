@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 13+ themed icon: the same dewdrop as a single tint. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- The brand dewdrop (packages/ui/src/drop-shape.ts DROP_PATH, 88x112), scaled 0.5357
+         and centred in the 66dp safe zone of the 108dp adaptive-icon canvas. -->
+    <group
+        android:scaleX="0.5357"
+        android:scaleY="0.5357"
+        android:translateX="30.43"
+        android:translateY="24">
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M44 3 C44 3 84 50 84 73 A40 38 0 0 1 4 73 C4 50 44 3 44 3 Z" />
+    </group>
+</vector>
