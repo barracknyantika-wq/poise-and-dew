@@ -87,13 +87,17 @@ describe('Database types with supabase-js', () => {
     const client = createPoiseClient({ url: URL_OK, anonKey: fakeJwt('anon') });
     // Compile-time checks only; nothing is sent.
     const visits = client.from('visits').select('service, starts_at');
-    const allowed = client.rpc('plan_allows', { kind: 'visit' });
+    const allowed = client.rpc('circle_member_count', {
+      circle: '00000000-0000-0000-0000-000000000001',
+    });
     type VisitRow = NonNullable<Awaited<typeof visits>['data']>[number];
     const service: VisitRow['service'] = 'Hydrafacial';
     // @ts-expect-error a column that was not selected does not exist on the row
     const missing: VisitRow['notes'] = null;
     // @ts-expect-error a function argument that does not exist
-    client.rpc('plan_allows', { wrong: 1 });
+    client.rpc('circle_member_count', { wrong: 1 });
+    // @ts-expect-error helpers in the private schema are not callable over the API
+    client.rpc('plan_allows', { kind: 'visit' });
     expect(visits).toBeDefined();
     expect(allowed).toBeDefined();
     expect([service, missing]).toHaveLength(2);

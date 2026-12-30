@@ -16,7 +16,7 @@ set local role authenticated;
 
 select lives_ok($$insert into public.routines (id, part, name) values ('10000000-0000-0000-0000-0000000000a1', 'morning', 'Morning')$$, 'A creates a routine');
 select lives_ok($$insert into public.routine_steps (id, routine_id, name) select ('20000000-0000-0000-0000-00000000000' || g)::uuid, '10000000-0000-0000-0000-0000000000a1', 'Step ' || g from generate_series(1, 6) g$$, 'Essential: 6 steps are allowed');
-select is(public.plan_allows('routine_step'), false, 'plan_allows reports the step limit');
+select is(private.plan_allows('routine_step'), false, 'plan_allows reports the step limit');
 select throws_ok($$insert into public.routine_steps (routine_id, name) values ('10000000-0000-0000-0000-0000000000a1', 'Step 7')$$, 'PD001', null, 'Essential: the 7th step is refused');
 select lives_ok($$insert into public.routine_steps (id, routine_id, name, active) values ('20000000-0000-0000-0000-000000000007', '10000000-0000-0000-0000-0000000000a1', 'Paused', false)$$, 'an inactive step does not count');
 select throws_ok($$update public.routine_steps set active = true where id = '20000000-0000-0000-0000-000000000007'$$, 'PD001', null, 'switching it on would be the 7th active step');

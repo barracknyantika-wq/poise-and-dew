@@ -942,19 +942,10 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
-      active_plan: { Args: { uid: string }; Returns: string };
       answer_trivia: { Args: { question: string; choice: number }; Returns: { feedback: string; nudge: string }[] };
-      can_add_care: { Args: Record<PropertyKey, never>; Returns: boolean };
-      can_use_circles: { Args: Record<PropertyKey, never>; Returns: boolean };
       circle_member_count: { Args: { circle: string }; Returns: number };
-      feature_enabled: { Args: { flag: string }; Returns: boolean };
-      has_consent: { Args: { consent_kind: string }; Returns: boolean };
-      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
-      is_circle_member: { Args: { circle: string }; Returns: boolean };
       moderate: { Args: { target_type: string; target_id: string; action: string; note?: string; suspend_days?: number }; Returns: undefined };
-      plan_allows: { Args: { kind: string; at?: string }; Returns: boolean };
       reminder_respects_quiet_hours: { Args: { target_type: string }; Returns: boolean };
-      trivia_tier_allowed: { Args: { question_tier: string }; Returns: boolean };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };

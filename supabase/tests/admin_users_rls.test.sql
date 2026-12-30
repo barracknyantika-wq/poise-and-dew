@@ -32,7 +32,7 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
 set local role authenticated;
 select is((select count(*)::int from public.admin_users), 0, 'a member sees no admin rows');
-select is(public.is_admin(), false, 'is_admin() is false for a member');
+select is(private.is_admin(), false, 'is_admin() is false for a member');
 select throws_ok(
   $$insert into public.admin_users (user_id, role) values ('22222222-2222-2222-2222-222222222222', 'owner')$$,
   '42501',
@@ -50,7 +50,7 @@ select throws_ok(
 reset role;
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
 set local role authenticated;
-select is(public.is_admin(), true, 'is_admin() is true for an admin');
+select is(private.is_admin(), true, 'is_admin() is true for an admin');
 select is((select count(*)::int from public.admin_users), 1, 'an admin sees the admin rows');
 
 select * from finish();

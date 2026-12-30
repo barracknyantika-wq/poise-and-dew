@@ -28,7 +28,7 @@ select is((select string_agg(key, ',' order by rank) from public.plans where car
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a"}', true);
 set local role authenticated;
 select lives_ok($$insert into public.consents (kind, granted, wording_version) values ('care', true, 'v1')$$, 'A gives Care consent');
-select is(public.can_add_care(), false, 'with the flag off, can_add_care is false even for Pro with consent');
+select is(private.can_add_care(), false, 'with the flag off, can_add_care is false even for Pro with consent');
 select throws_ok($$insert into public.care_appointments (condition, facility_name, starts_at) values ('eczema', 'Skin Clinic', '2027-01-20T07:00:00Z')$$, 'PD007', null, 'flag off blocks insert');
 reset role;
 
@@ -49,7 +49,7 @@ reset role;
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b"}', true);
 set local role authenticated;
-select is(public.can_add_care(), false, 'B (Pro, no consent): can_add_care is false');
+select is(private.can_add_care(), false, 'B (Pro, no consent): can_add_care is false');
 select throws_ok($$insert into public.care_appointments (condition, facility_name, starts_at) values ('keloids', 'Clinic', now())$$, 'PD007', null, 'Pro without consent cannot insert');
 select lives_ok($$insert into public.consents (kind, granted, wording_version) values ('care', true, 'v1')$$, 'B gives Care consent');
 select lives_ok($$insert into public.care_appointments (id, condition, facility_name, starts_at) values ('c0000000-0000-0000-0000-0000000000b1', 'psoriasis', 'Derm Centre', '2027-01-22T06:00:00Z')$$, 'B (Pro with consent) adds an appointment');
@@ -57,7 +57,7 @@ reset role;
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a"}', true);
 set local role authenticated;
-select is(public.can_add_care(), true, 'A (Pro, consent, flag on): can_add_care is true');
+select is(private.can_add_care(), true, 'A (Pro, consent, flag on): can_add_care is true');
 select lives_ok($$insert into public.care_appointments (id, condition, facility_name, facility_area, doctor_name, starts_at, notes, prescription_notes) values ('c0000000-0000-0000-0000-0000000000a1', 'eczema', 'Skin Clinic', 'Westlands', 'Dr. Njeri', '2027-01-20T07:00:00Z', 'Flare on both hands', 'Emollient twice daily')$$, 'A adds an appointment with every field');
 select is((select starts_at from public.care_appointments where id = 'c0000000-0000-0000-0000-0000000000a1'), '2027-01-20T10:00:00+03:00'::timestamptz, 'starts_at keeps the UTC instant');
 select throws_ok($$insert into public.care_appointments (member_id, condition, facility_name, starts_at) values ('00000000-0000-0000-0000-00000000000b', 'acne', 'Clinic', now())$$, '42501', null, 'A cannot add a row for B');
