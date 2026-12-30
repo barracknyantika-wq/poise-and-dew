@@ -53,6 +53,16 @@ export function fontParam(): FontOption {
 }
 
 /** Capture builds only: ?auth=signed_out starts without a session (to capture the sign in screens). */
+/** Screenshot build only: which Lounge state the fake access shows (?lounge=essential|join|member|consent|pro|off). */
+export function captureLoungePreset(): string | null {
+  return import.meta.env.VITE_CAPTURE === 'true' ? param('lounge') : null;
+}
+
+/** Screenshot build only: which Lounge section to open first (?lounge_tab=care). */
+export function initialLoungeTab(): 'circles' | 'care' {
+  return param('lounge_tab') === 'care' ? 'care' : 'circles';
+}
+
 export function captureSignedOut(): boolean {
   return import.meta.env.VITE_CAPTURE === 'true' && param('auth') === 'signed_out';
 }

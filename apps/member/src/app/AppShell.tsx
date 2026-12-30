@@ -95,7 +95,9 @@ export function AppShell({ now }: { now: Date }) {
               <Routines done={done} onToggle={toggle} initialPart={routinePart} />
             )}
             {screen === 'reminders' && <Reminders onBack={() => go('today')} />}
-            {screen === 'lounge' && <Lounge />}
+            {screen === 'lounge' && (
+              <Lounge onOpenMembership={() => go('membership')} onLater={() => go('today')} />
+            )}
             {screen === 'me' && (
               <Me
                 onOpenMembership={() => go('membership')}

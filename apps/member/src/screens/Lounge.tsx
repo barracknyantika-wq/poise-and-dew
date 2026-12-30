@@ -1,17 +1,147 @@
-import { CLIENT_ICONS, NavIcon } from '@poise/ui';
-import { Screen, ScreenTitle } from './parts';
+import { InlineAlert, Segmented, Skeleton } from '@poise/ui';
+import { useState } from 'react';
+import { initialLoungeTab } from '../app/devParams';
+import { useLoungeAccess } from '../lounge/LoungeProvider';
+import { CareConsent, CareLocked, LoungeComingSoon, LoungeLocked } from './lounge/Gates';
+import { JoinLounge } from './lounge/JoinLounge';
+import { Eyebrow, Screen, ScreenTitle } from './parts';
 
-/** The Community Lounge tab. The plan gate and the Care tab arrive with the access check. */
-export function Lounge() {
+type LoungeTab = 'circles' | 'care';
+
+/**
+ * The Community Lounge tab. Gates, in order: the circles flag, a paid plan (can_use_circles),
+ * then her nickname and the community rules. Inside, Care has its own gates: the care flag, a
+ * Pro plan, then Care consent. The server enforces every one of these with RLS; this is only
+ * what she sees.
+ */
+export function Lounge({
+  onOpenMembership,
+  onLater,
+}: {
+  onOpenMembership: () => void;
+  onLater: () => void;
+}) {
+  const { state, reload, api } = useLoungeAccess();
+  const [tab, setTab] = useState<LoungeTab>(initialLoungeTab);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (state.status === 'loading') {
+    return (
+      <Screen>
+        <div role="status" aria-label="Loading the Lounge" className="space-y-4">
+          <Skeleton className="h-10 w-2/3" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      </Screen>
+    );
+  }
+  if (state.status === 'error') {
+    return (
+      <Screen>
+        <ScreenTitle>Community Lounge</ScreenTitle>
+        <InlineAlert tone="info" className="mt-6">
+          {state.message}
+        </InlineAlert>
+      </Screen>
+    );
+  }
+
+  const access = state.access;
+  if (!access.circlesFlag) {
+    return (
+      <Screen>
+        <LoungeComingSoon />
+      </Screen>
+    );
+  }
+  if (!access.canUseCircles) {
+    return (
+      <Screen>
+        <Eyebrow>Members</Eyebrow>
+        <p className="type-title mb-6 text-burgundy">Community Lounge</p>
+        <LoungeLocked onUnlock={onOpenMembership} onLater={onLater} />
+      </Screen>
+    );
+  }
+  if (!access.nickname || !access.rulesAccepted) {
+    return (
+      <Screen>
+        <JoinLounge
+          onJoin={async (nickname) => {
+            await api.joinLounge(nickname);
+            await reload();
+          }}
+        />
+      </Screen>
+    );
+  }
+
+  const careLocked = !access.careFlag || access.plan !== 'pro';
+
+  async function agreeToCare() {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.grantCareConsent();
+      await reload();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <Screen className="flex min-h-[70vh] flex-col items-center justify-center text-center">
-      <span className="flex h-24 w-24 items-center justify-center rounded-[28px] border border-line bg-surface text-burgundy shadow-card">
-        <NavIcon src={CLIENT_ICONS.community} size={56} />
-      </span>
-      <ScreenTitle className="mt-6">Community Lounge is coming soon</ScreenTitle>
-      <p className="type-body mt-2 max-w-xs text-muted">
-        A kind place to talk with women who share your skin, hair and nails.
-      </p>
+    <Screen>
+      <Eyebrow>Members</Eyebrow>
+      <ScreenTitle>Community Lounge</ScreenTitle>
+      <Segmented<LoungeTab>
+        className="mt-4"
+        label="Lounge section"
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: 'circles', label: 'Circles' },
+          { value: 'care', label: careLocked ? 'Care · Pro' : 'Care' },
+        ]}
+      />
+      <div className="mt-6">
+        {tab === 'circles' ? (
+          <Placeholder
+            title="Your circles are on their way"
+            body={`You're in as ${access.nickname}. Circles open in the next update.`}
+          />
+        ) : !access.careFlag ? (
+          <Placeholder
+            title="Care is coming soon"
+            body="One private place for your appointments."
+          />
+        ) : access.plan !== 'pro' ? (
+          <CareLocked onUpgrade={onOpenMembership} />
+        ) : !access.careConsent ? (
+          <CareConsent
+            busy={busy}
+            error={error}
+            onAgree={() => void agreeToCare()}
+            onNotNow={() => setTab('circles')}
+          />
+        ) : (
+          <Placeholder
+            title="Your Care appointments will live here"
+            body="Only you can see them. Adding appointments comes in the next update."
+          />
+        )}
+      </div>
     </Screen>
+  );
+}
+
+function Placeholder({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="rounded-[22px] border border-line bg-surface p-6 text-center">
+      <h2 className="type-headline text-burgundy">{title}</h2>
+      <p className="mt-1.5 text-[14px] text-muted">{body}</p>
+    </div>
   );
 }
