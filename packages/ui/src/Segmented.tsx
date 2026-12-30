@@ -14,6 +14,8 @@ export interface SegmentedProps<T extends string> {
   onChange: (value: T) => void;
   label: string;
   className?: string;
+  /** `solid` (default): burgundy pill. `soft`: white pill on a pale rose track (Today tabs). */
+  variant?: 'solid' | 'soft';
 }
 
 /** Tabs-like segmented control with a burgundy pill that glides to the selection. */
@@ -23,13 +25,19 @@ export function Segmented<T extends string>({
   onChange,
   label,
   className,
+  variant = 'solid',
 }: SegmentedProps<T>) {
   const pillId = useId();
+  const soft = variant === 'soft';
   return (
     <div
       role="tablist"
       aria-label={label}
-      className={cn('flex rounded-full border border-line bg-surface p-1 shadow-card', className)}
+      className={cn(
+        'flex rounded-full p-1',
+        soft ? 'gap-0.5 bg-[#F1E4E2]' : 'border border-line bg-surface shadow-card',
+        className,
+      )}
     >
       {options.map((opt) => {
         const active = opt.value === value;
@@ -41,15 +49,19 @@ export function Segmented<T extends string>({
             aria-selected={active}
             onClick={() => onChange(opt.value)}
             className={cn(
-              'relative flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-full text-[15px] font-semibold transition-colors duration-200',
-              active ? 'text-surface' : 'text-plum',
+              'relative flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-full font-semibold transition-colors duration-200',
+              soft ? 'text-[13.5px]' : 'text-[15px]',
+              active ? (soft ? 'text-plum' : 'text-surface') : soft ? 'text-muted' : 'text-plum',
             )}
           >
             {active && (
               <m.span
                 layoutId={pillId}
                 aria-hidden="true"
-                className="absolute inset-0 rounded-full bg-burgundy"
+                className={cn(
+                  'absolute inset-0 rounded-full',
+                  soft ? 'bg-surface shadow-[0_2px_8px_rgba(59,34,48,0.1)]' : 'bg-burgundy',
+                )}
                 transition={spring}
               />
             )}

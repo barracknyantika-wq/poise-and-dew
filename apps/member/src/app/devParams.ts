@@ -66,3 +66,11 @@ export function initialLoungeTab(): 'circles' | 'care' {
 export function captureSignedOut(): boolean {
   return import.meta.env.VITE_CAPTURE === 'true' && param('auth') === 'signed_out';
 }
+
+export type TodayTab = 'overview' | 'routine' | 'progress' | 'visits';
+
+/** Dev and screenshot builds only: which Today tab to open first (?today_tab=routine). */
+export function initialTodayTab(): TodayTab {
+  const t = param('today_tab');
+  return t === 'routine' || t === 'progress' || t === 'visits' ? t : 'overview';
+}

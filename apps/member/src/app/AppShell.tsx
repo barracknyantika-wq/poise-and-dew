@@ -82,6 +82,7 @@ export function AppShell({ now }: { now: Date }) {
               detail: card.step.detail,
               time: card.step.time,
               part: card.step.part,
+              area: card.area,
               suggestionId: card.id,
             },
           ],

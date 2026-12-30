@@ -6,6 +6,10 @@ import { markSplashShown } from './splash';
 // These tests cover the app after the cold-start loading screen (see LoadingScreen.test.tsx).
 beforeEach(() => markSplashShown());
 
+/** Today opens on Overview; the checklist lives in the Routine tab (task 1.7). */
+const openRoutineTab = async () =>
+  fireEvent.click(await screen.findByRole('tab', { name: 'Routine' }));
+
 describe('member app shell (task 1.1)', () => {
   it('opens on Today with the five tab navigation', async () => {
     render(<App services={signedIn()} />);
@@ -21,6 +25,7 @@ describe('member app shell (task 1.1)', () => {
 
   it('ticking the last step fills the drop and updates the count', async () => {
     render(<App services={signedIn()} />);
+    await openRoutineTab();
     const drop = await screen.findByRole('progressbar', { name: '3 of 4 steps done' });
     expect(drop).toHaveAttribute('aria-valuenow', '75');
     expect(screen.getByText(/One more fills your drop/)).toBeInTheDocument();
@@ -41,6 +46,7 @@ describe('member app shell (task 1.1)', () => {
 
   it('moves between tabs and keeps ticks shared with Routines', async () => {
     render(<App services={signedIn()} />);
+    await openRoutineTab();
     fireEvent.click(await screen.findByRole('checkbox', { name: 'SPF 30+' }));
 
     const nav = screen.getByRole('navigation', { name: 'Main' });
@@ -98,7 +104,7 @@ describe('Lounge tab and reminders bell (task 1.6)', () => {
       'page',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Back to Today' }));
-    expect(await screen.findByRole('progressbar', { name: /steps done/ })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Your glow score' })).toBeInTheDocument();
   });
 
   it('opens the Lounge tab', async () => {

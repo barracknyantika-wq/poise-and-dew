@@ -9,6 +9,8 @@ export interface SampleStep {
   detail: string;
   time: string;
   part: RoutinePart;
+  /** Which area the step looks after (feeds the glow score). */
+  area?: 'skin' | 'hair' | 'nails' | 'other';
   /** Set when the step was added from a For you card. */
   suggestionId?: string;
 }
@@ -30,27 +32,78 @@ export const SAMPLE_MEMBER = {
 } as const;
 
 export const SAMPLE_STEPS: SampleStep[] = [
-  { id: 'm1', name: 'Gentle cleanser', detail: 'Fragrance free', time: '7:00 AM', part: 'morning' },
+  {
+    id: 'm1',
+    name: 'Gentle cleanser',
+    detail: 'Fragrance free',
+    time: '7:00 AM',
+    part: 'morning',
+    area: 'skin',
+  },
   {
     id: 'm2',
     name: 'Hydrating serum',
     detail: 'Hyaluronic acid',
     time: '7:05 AM',
     part: 'morning',
+    area: 'skin',
   },
-  { id: 'm3', name: 'Moisturiser', detail: 'Light gel cream', time: '7:10 AM', part: 'morning' },
-  { id: 'm4', name: 'SPF 30+', detail: 'Mineral, no white cast', time: '7:15 AM', part: 'morning' },
+  {
+    id: 'm3',
+    name: 'Moisturiser',
+    detail: 'Light gel cream',
+    time: '7:10 AM',
+    part: 'morning',
+    area: 'skin',
+  },
+  {
+    id: 'm4',
+    name: 'SPF 30+',
+    detail: 'Mineral, no white cast',
+    time: '7:15 AM',
+    part: 'morning',
+    area: 'skin',
+  },
   {
     id: 'e1',
     name: 'Cleansing balm',
     detail: 'Melts off the day',
     time: '9:00 PM',
     part: 'evening',
+    area: 'skin',
   },
-  { id: 'e2', name: 'Night serum', detail: 'Niacinamide', time: '9:05 PM', part: 'evening' },
-  { id: 'e3', name: 'Moisturiser', detail: 'Rich night cream', time: '9:10 PM', part: 'evening' },
-  { id: 'w1', name: 'Hot oil treatment', detail: 'Saturdays', time: '5:00 PM', part: 'weekly' },
-  { id: 'w2', name: 'Gentle exfoliation', detail: 'Wednesdays', time: '8:30 PM', part: 'weekly' },
+  {
+    id: 'e2',
+    name: 'Night serum',
+    detail: 'Niacinamide',
+    time: '9:05 PM',
+    part: 'evening',
+    area: 'skin',
+  },
+  {
+    id: 'e3',
+    name: 'Moisturiser',
+    detail: 'Rich night cream',
+    time: '9:10 PM',
+    part: 'evening',
+    area: 'skin',
+  },
+  {
+    id: 'w1',
+    name: 'Hot oil treatment',
+    detail: 'Saturdays',
+    time: '5:00 PM',
+    part: 'weekly',
+    area: 'hair',
+  },
+  {
+    id: 'w2',
+    name: 'Gentle exfoliation',
+    detail: 'Wednesdays',
+    time: '8:30 PM',
+    part: 'weekly',
+    area: 'skin',
+  },
 ];
 
 /** The design shows 3 of 4 morning steps done. */
