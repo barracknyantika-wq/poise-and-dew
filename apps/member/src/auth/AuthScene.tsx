@@ -1,62 +1,122 @@
 import { ChevronLeft } from 'lucide-react';
 import { PageTransition, useReducedMotionSafe } from '@poise/ui';
 import { m, type Variants } from 'motion/react';
-import { Children, useEffect, type FormEvent, type ReactNode } from 'react';
-import { AuthHero } from './AuthHero';
-import { HERO_TRANSITION } from './scene';
-import { LegalLinks } from './screens/parts';
-import { useKeyboardOpen } from './useKeyboardOpen';
-
-/** Spacer under the fixed hero: the sheet overlaps the photo by 2rem; the compact strip sits on top as a header. */
-const SPACER = {
-  open: 'h-[calc(55dvh-2rem)]',
-  compact: 'h-[calc(env(safe-area-inset-top)+5rem)]',
-} as const;
+import { Children, useEffect, useRef, type FormEvent, type ReactNode } from 'react';
+import welcomePhoto from '../assets/photos/welcome.webp';
+import { LegalLine } from './screens/parts';
+import { SheetKeyboardContext, useSheetKeyboardOpen } from './sheetKeyboard';
+import { useKeyboardInset } from './useKeyboardInset';
 
 /**
- * The signed-out frame: the photo hero at the top and a rounded sheet that
- * rises over it. While the keyboard is open the hero shrinks to a slim strip
- * and the focused field is scrolled into the middle of what is left.
+ * The signed-out frame after Welcome, as its continuation: the same portrait full bleed under a
+ * plum gradient, a small wordmark (and a back chevron) at the top, and a frosted blush sheet
+ * rising from the bottom. The sheet takes the height its content needs and the photo keeps the
+ * rest; when the keyboard opens the photo gives way first, then the sheet body scrolls.
  */
-export function AuthScene({ headline, children }: { headline: string; children: ReactNode }) {
+export function AuthScene({ children, onBack }: { children: ReactNode; onBack?: () => void }) {
   const reduced = useReducedMotionSafe();
-  const keyboardOpen = useKeyboardOpen();
+  const { open, inset } = useKeyboardInset();
+  const body = useRef<HTMLDivElement>(null);
 
+  // When the keyboard opens, bring the focused field into view (inputs carry scroll margins
+  // that keep 16 px clear of the top and of the pinned button).
   useEffect(() => {
-    if (!keyboardOpen) return;
+    if (!open) return;
     const id = window.setTimeout(() => {
       const el = document.activeElement;
-      if (el instanceof HTMLElement && el !== document.body) {
-        el.scrollIntoView?.({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+      if (el instanceof HTMLElement && body.current?.contains(el)) {
+        el.scrollIntoView?.({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
       }
-    }, 320);
+    }, 280);
     return () => window.clearTimeout(id);
-  }, [keyboardOpen, reduced]);
+  }, [open, reduced]);
 
   return (
-    <div className="relative mx-auto flex min-h-dvh w-full flex-col bg-blush">
-      <AuthHero headline={headline} compact={keyboardOpen} />
+    <SheetKeyboardContext.Provider value={open}>
       <div
-        aria-hidden="true"
-        className={`shrink-0 ${HERO_TRANSITION} ${keyboardOpen ? SPACER.compact : SPACER.open}`}
-      />
-      <m.section
-        aria-label="Account"
-        className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col rounded-t-[28px] bg-blush px-6 pt-7 shadow-[0_-14px_36px_-16px_rgba(59,34,48,0.35)]"
-        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 1.5rem)' }}
-        initial={reduced ? { opacity: 0 } : { opacity: 0, y: 48 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={
-          reduced ? { duration: 0.3 } : { type: 'spring', stiffness: 260, damping: 28, mass: 0.9 }
-        }
+        className="fixed inset-x-0 top-0 overflow-hidden bg-[#3B2A24]"
+        style={{ bottom: inset }}
+        data-testid="auth-scene"
+        data-keyboard={open ? 'open' : 'closed'}
       >
-        {children}
-      </m.section>
-    </div>
+        <img
+          src={welcomePhoto}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          className="absolute inset-0 h-full w-full object-cover object-[50%_20%]"
+        />
+        {/* Plum gradient: a light veil over the top 35 percent, deep at the foot. */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(59,34,48,.34) 0%, rgba(59,34,48,.16) 35%, rgba(59,34,48,.62) 62%, rgba(42,22,34,.9) 100%)',
+          }}
+        />
+
+        <div className="relative flex h-full flex-col">
+          <div
+            className="flex shrink-0 items-center gap-0.5 px-3"
+            style={{ paddingTop: 'calc(env(safe-area-inset-top) + 0.5rem)' }}
+          >
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                aria-label="Back"
+                className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-white focus:outline-none focus-visible:bg-white/15"
+              >
+                <ChevronLeft className="h-6 w-6" strokeWidth={1.9} aria-hidden="true" />
+              </button>
+            )}
+            <p
+              className={`type-headline flex min-h-11 items-center text-[19px] tracking-[0.01em] text-white ${onBack ? '' : 'ps-3'}`}
+            >
+              Poise and Dew
+            </p>
+          </div>
+
+          {/* The photo area: whatever height the sheet does not need. */}
+          <div aria-hidden="true" className={open ? 'flex-1' : 'min-h-4 flex-1'} />
+
+          <m.section
+            aria-label="Account"
+            className="relative mx-auto flex min-h-0 w-full max-w-md shrink flex-col rounded-t-[28px] bg-blush shadow-[0_-14px_36px_-16px_rgba(30,14,22,0.45)] supports-[backdrop-filter]:bg-[rgba(251,241,238,0.92)] supports-[backdrop-filter]:backdrop-blur-xl"
+            initial={reduced ? { opacity: 0 } : { opacity: 0, y: 48 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={
+              reduced
+                ? { duration: 0.3 }
+                : { type: 'spring', stiffness: 260, damping: 28, mass: 0.9 }
+            }
+          >
+            <span
+              aria-hidden="true"
+              className="mx-auto mt-2.5 mb-1 block h-1 w-9 shrink-0 rounded-full bg-plum/20"
+            />
+            <div
+              ref={body}
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-3"
+              style={{
+                paddingBottom: open ? '0.75rem' : 'calc(env(safe-area-inset-bottom) + 1rem)',
+              }}
+            >
+              {children}
+            </div>
+          </m.section>
+        </div>
+      </div>
+    </SheetKeyboardContext.Provider>
   );
 }
 
-/** One screen's content inside the sheet: title, body, footer link and the legal links. */
+/**
+ * One screen's content inside the sheet, 16 px apart: title, subtitle, the form, a footer link
+ * and the one-line legal note. While the keyboard is open the subtitle and legal note step aside
+ * so the heading, fields and button fit above it.
+ */
 export function SheetPage({
   title,
   subtitle,
@@ -64,9 +124,7 @@ export function SheetPage({
   footer,
   onOpenPrivacy,
   onOpenTerms,
-  onBack,
 }: {
-  onBack?: () => void;
   title?: string;
   subtitle?: ReactNode;
   children: ReactNode;
@@ -74,25 +132,18 @@ export function SheetPage({
   onOpenPrivacy?: () => void;
   onOpenTerms?: () => void;
 }) {
+  const keyboardOpen = useSheetKeyboardOpen();
   return (
-    <PageTransition className="flex flex-1 flex-col">
-      {onBack && (
-        <button
-          type="button"
-          onClick={onBack}
-          className="type-label -ms-2 -mt-3 mb-1 inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-1 self-start rounded-full px-2 text-[15px] text-muted focus:outline-none focus-visible:text-burgundy focus-visible:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-burgundy)_18%,transparent)]"
-        >
-          <ChevronLeft className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-          Back
-        </button>
+    <PageTransition className="flex flex-col gap-4">
+      {(title || subtitle) && (
+        <div>
+          {title && <h2 className="type-headline text-[30px] leading-[1.1] text-plum">{title}</h2>}
+          {subtitle && !keyboardOpen && <div className="type-body mt-1 text-muted">{subtitle}</div>}
+        </div>
       )}
-      {title && <h2 className="type-headline text-plum">{title}</h2>}
-      {subtitle && <div className="type-body mt-1.5 text-muted">{subtitle}</div>}
-      <div className={title || subtitle ? 'mt-6' : undefined}>{children}</div>
-      <div className="mt-auto pt-6">
-        {footer}
-        <LegalLinks onOpenPrivacy={onOpenPrivacy} onOpenTerms={onOpenTerms} />
-      </div>
+      {children}
+      {footer}
+      {!keyboardOpen && <LegalLine onOpenPrivacy={onOpenPrivacy} onOpenTerms={onOpenTerms} />}
     </PageTransition>
   );
 }

@@ -170,6 +170,6 @@ describe('Welcome (photo)', () => {
   it('Sign in opens the sign in form', async () => {
     await openWelcome();
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(await screen.findByRole('heading', { name: HEADLINES.sign_in })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
   });
 });

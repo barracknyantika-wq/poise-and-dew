@@ -3,7 +3,6 @@ import { useState } from 'react';
 import type { CodeKind } from './api';
 import { AuthScene } from './AuthScene';
 import { SESSION_ENDED_NOTICE, useAuth } from './AuthProvider';
-import { HEADLINES } from './scene';
 import { ForgotPassword, VerifyCode } from './screens/CodeAndPassword';
 import { LegalPlaceholder } from './screens/Consent';
 import { SignIn } from './screens/SignIn';
@@ -47,7 +46,7 @@ export function AuthNavigator() {
     );
   }
 
-  // Welcome is its own full-bleed portrait (task 1.7); the other screens share the photo hero.
+  // Welcome is its own full-bleed portrait (task 1.7); the others continue it: the same photo under a frosted sheet.
   if (route.name === 'welcome') {
     return (
       <Welcome
@@ -59,13 +58,23 @@ export function AuthNavigator() {
     );
   }
 
+  // The chevron at the top of the photo goes one step back.
+  const back =
+    route.name === 'verify'
+      ? () =>
+          setRoute(
+            route.back === 'forgot' ? { name: 'forgot', email: route.email } : entry(route.back),
+          )
+      : route.name === 'forgot'
+        ? () => setRoute({ name: 'sign_in' })
+        : () => setRoute({ name: 'welcome' });
+
   return (
-    <AuthScene headline={HEADLINES[route.name]}>
+    <AuthScene onBack={back}>
       <AnimatePresence mode="wait" initial={false}>
         {route.name === 'sign_in' && (
           <SignIn
             key="sign_in"
-            onBack={() => setRoute({ name: 'welcome' })}
             onCreateAccount={() => setRoute({ name: 'sign_up' })}
             onForgotPassword={(email) => setRoute({ name: 'forgot', email })}
             onNeedsCode={(email) =>
@@ -78,7 +87,6 @@ export function AuthNavigator() {
         {route.name === 'sign_up' && (
           <SignUp
             key="sign_up"
-            onBack={() => setRoute({ name: 'welcome' })}
             onSignIn={() => setRoute({ name: 'sign_in' })}
             onCodeSent={(email) =>
               setRoute({ name: 'verify', email, kind: 'signup', back: 'sign_up' })

@@ -38,6 +38,8 @@ export interface TextFieldProps extends Omit<
   /** Icon at the start of a filled field (decorative). */
   leading?: ReactNode;
   inputRef?: Ref<HTMLInputElement>;
+  /** Shown right under the box, above the hint or error (the password strength bar). */
+  addon?: ReactNode;
   value: string;
   onChange: (value: string) => void;
   error?: string | null;
@@ -64,6 +66,7 @@ export function TextField({
   variant = 'outline',
   leading,
   inputRef,
+  addon,
   ...rest
 }: TextFieldProps) {
   const filled = variant === 'filled';
@@ -141,6 +144,7 @@ export function TextField({
           <div className="absolute inset-y-0 end-0 flex items-center pe-1.5">{trailing}</div>
         )}
       </div>
+      {addon}
       {hint && !error && (
         <p id={hintId} className="type-meta mt-1.5 ps-1 text-muted">
           {hint}

@@ -190,7 +190,7 @@ export function NewPassword() {
   }
 
   return (
-    <AuthScene headline="A fresh start">
+    <AuthScene>
       <SheetPage title="Choose a new password" subtitle="At least 8 characters.">
         <StaggerForm onSubmit={submit}>
           <PasswordField

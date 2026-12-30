@@ -31,7 +31,7 @@ export function GoogleButton() {
         type="button"
         onClick={press}
         whileTap={{ scale: 0.97 }}
-        className="type-label flex min-h-14 w-full cursor-pointer items-center justify-center gap-3 rounded-[var(--radius-field)] border border-line bg-surface text-[15px] text-plum shadow-card"
+        className="type-label flex h-14 w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-line/80 bg-white text-[15px] text-plum shadow-[0_6px_16px_-10px_rgba(59,34,48,0.35)] focus:outline-none focus-visible:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-burgundy)_18%,transparent)]"
       >
         <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
           <path

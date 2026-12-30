@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import App from '../App';
 import { markSplashShown } from '../app/splash';
 import { DEMO_MEMBER } from './fakeApi';
@@ -25,7 +25,7 @@ const welcome = () => screen.findByRole('heading', { name: HEADLINES.welcome });
 /** From Welcome to the Sign in form (waits for the exit animation). */
 const openSignIn = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Sign in' }));
-  return screen.findByRole('heading', { name: 'Sign in' });
+  return screen.findByRole('heading', { name: 'Welcome back' });
 };
 
 describe('route guard', () => {
@@ -72,15 +72,19 @@ describe('session flow', () => {
     );
   });
 
-  it('explains a wrong password calmly', async () => {
+  it('explains a wrong password calmly, under the password field', async () => {
     render(<App services={testServices().services} />);
     await openSignIn();
     type('Email', DEMO_MEMBER.email);
     type('Password', 'not-the-password');
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'That email and password do not match',
+    await waitFor(() =>
+      expect(screen.getByLabelText('Password')).toHaveAccessibleDescription(
+        /That email and password do not match/,
+      ),
     );
+    expect(screen.getByLabelText('Password')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryByText(/invalid_credentials|AuthApiError/)).not.toBeInTheDocument();
   });
 
   it('a new member signs up, confirms her code, chooses consent, then sees the survey', async () => {
@@ -161,7 +165,7 @@ describe('session flow', () => {
     render(<App services={services} />);
     await main();
     act(() => api.revokeSession());
-    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
     expect(screen.getByText(SESSION_ENDED_NOTICE)).toBeInTheDocument();
   });
 
@@ -199,38 +203,48 @@ describe('session flow', () => {
   });
 });
 
-describe('welcome and the photo hero', () => {
+describe('welcome and the photo scene', () => {
   it('goes from Welcome to Sign in and back, and Get started opens sign up', async () => {
     render(<App services={testServices().services} />);
     expect(await welcome()).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Get started' })).toBeInTheDocument();
 
     await openSignIn();
-    expect(await screen.findByRole('heading', { name: HEADLINES.sign_in })).toBeInTheDocument();
+    expect(screen.getByText('Pick up where you left off')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(await welcome()).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Get started' }));
-    expect(await screen.findByRole('heading', { name: HEADLINES.sign_up })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(screen.getByText('Two minutes to your first routine')).toBeInTheDocument();
   });
 
-  it('uses the same hero for forgot password and the code screen', async () => {
+  it('keeps one photo scene through forgot password and the code screen', async () => {
     render(<App services={testServices().services} />);
     await openSignIn();
     type('Email', DEMO_MEMBER.email);
     fireEvent.click(screen.getByRole('button', { name: 'Forgot password?' }));
-    expect(await screen.findByRole('heading', { name: HEADLINES.forgot })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Forgot your password?' }),
+    ).toBeInTheDocument();
     fireEvent.click(await screen.findByRole('button', { name: 'Send me a code' }));
-    expect(await screen.findByRole('heading', { name: HEADLINES.verify })).toBeInTheDocument();
-    expect(screen.getAllByTestId('auth-hero')).toHaveLength(1);
+    expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
+    expect(screen.getAllByTestId('auth-scene')).toHaveLength(1);
+    // The chevron goes back one step: from the code to forgot password.
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Forgot your password?' }),
+    ).toBeInTheDocument();
   });
 
-  it('carries only a handful of dew sparkles', async () => {
+  it('uses the Welcome portrait, not the old camellia photo', async () => {
     render(<App services={testServices().services} />);
     await openSignIn();
-    expect(screen.getAllByTestId('dew-sparkle').length).toBeLessThanOrEqual(6);
+    const img = screen.getByTestId('auth-scene').querySelector('img')!;
+    expect(img.getAttribute('src')).toMatch(/welcome/);
+    expect(img.getAttribute('src')).not.toMatch(/flower/);
+    expect(screen.getByText('Poise and Dew')).toBeInTheDocument();
   });
 });
 

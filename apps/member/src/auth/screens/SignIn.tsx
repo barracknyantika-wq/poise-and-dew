@@ -1,20 +1,21 @@
-import { Button, InlineAlert, PasswordField, TextField } from '@poise/ui';
-import { useState, type FormEvent } from 'react';
+import { InlineAlert, PasswordField, TextField } from '@poise/ui';
+import { Lock, Mail } from 'lucide-react';
+import { useRef, useState, type FormEvent } from 'react';
 import { AuthProblem } from '../api';
 import { useAuth } from '../AuthProvider';
-import { SheetPage, StaggerForm } from '../AuthScene';
+import { SheetPage } from '../AuthScene';
+import { focusNextOnEnter } from '../fieldFocus';
 import { GoogleButton } from './GoogleButton';
-import { Divider, LinkButton } from './parts';
+import { Divider, LinkButton, PinnedAction, PrimaryPill } from './parts';
 
+/** Sign in: Email then Password. Keyboard Next moves on and Go on the password signs her in. */
 export function SignIn({
   onCreateAccount,
   onForgotPassword,
   onNeedsCode,
   onOpenPrivacy,
   onOpenTerms,
-  onBack,
 }: {
-  onBack: () => void;
   onCreateAccount: () => void;
   onForgotPassword: (email: string) => void;
   onNeedsCode: (email: string) => void;
@@ -27,6 +28,7 @@ export function SignIn({
   const [error, setError] = useState<AuthProblem | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [busy, setBusy] = useState(false);
+  const passwordRef = useRef<HTMLInputElement>(null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -41,7 +43,10 @@ export function SignIn({
     try {
       await auth.signIn(email, password);
     } catch (err) {
-      setError(err as AuthProblem);
+      const problem = err as AuthProblem;
+      // A wrong password belongs under the password field; everything else in the alert.
+      if (problem.code === 'wrong_credentials') setFieldErrors({ password: problem.message });
+      else setError(problem);
     } finally {
       setBusy(false);
     }
@@ -49,8 +54,8 @@ export function SignIn({
 
   return (
     <SheetPage
-      onBack={onBack}
-      title="Sign in"
+      title="Welcome back"
+      subtitle="Pick up where you left off"
       onOpenPrivacy={onOpenPrivacy}
       onOpenTerms={onOpenTerms}
       footer={
@@ -59,29 +64,42 @@ export function SignIn({
         </p>
       }
     >
-      <StaggerForm onSubmit={submit}>
+      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         {auth.notice && <InlineAlert tone="info">{auth.notice}</InlineAlert>}
         {auth.offline && (
           <InlineAlert tone="info">You are offline. Connect to sign in.</InlineAlert>
         )}
         <TextField
+          variant="filled"
+          leading={<Mail strokeWidth={1.8} />}
           label="Email"
           type="email"
-          autoComplete="email"
           inputMode="email"
+          autoComplete="email"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="next"
+          onKeyDown={(e) => focusNextOnEnter(e, passwordRef)}
           value={email}
           onChange={setEmail}
           error={fieldErrors.email}
         />
-        <PasswordField
-          label="Password"
-          autoComplete="current-password"
-          value={password}
-          onChange={setPassword}
-          error={fieldErrors.password}
-        />
-        <div className="-mt-1 flex justify-end">
-          <LinkButton onClick={() => onForgotPassword(email)}>Forgot password?</LinkButton>
+        <div>
+          <PasswordField
+            variant="filled"
+            leading={<Lock strokeWidth={1.8} />}
+            inputRef={passwordRef}
+            label="Password"
+            autoComplete="current-password"
+            enterKeyHint="go"
+            value={password}
+            onChange={setPassword}
+            error={fieldErrors.password}
+          />
+          <div className="-mb-2 flex justify-end">
+            <LinkButton onClick={() => onForgotPassword(email)}>Forgot password?</LinkButton>
+          </div>
         </div>
         {error && (
           <InlineAlert tone="error">
@@ -94,12 +112,12 @@ export function SignIn({
             )}
           </InlineAlert>
         )}
-        <Button type="submit" block className="min-h-14" disabled={busy}>
-          {busy ? 'Signing in…' : 'Sign in'}
-        </Button>
+        <PinnedAction>
+          <PrimaryPill busy={busy}>Sign in</PrimaryPill>
+        </PinnedAction>
         <Divider />
         <GoogleButton />
-      </StaggerForm>
+      </form>
     </SheetPage>
   );
 }
