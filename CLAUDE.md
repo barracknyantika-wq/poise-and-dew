@@ -58,6 +58,5 @@ Run from the repo root in PowerShell. No global installs needed.
 - Everything CI runs in the checks job: `npm run check`
 - RLS tests on real Supabase (source of truth): `npm run db:test`, runs in the CI database job (needs Docker, so not on this laptop)
 - DB migrate: `npx supabase db push --remote --dry-run`, then `npx supabase db push --remote --yes` (linked project; see docs/SUPABASE_SETUP.md). Regenerate types: `npm run db:types:local`
-- Build debug APK: `npm run android:sync` then `npm run android:build` (needs JDK 21, so it runs in CI; download the APK from the run's artifacts)
-- Build release AAB: added in task 2.2 (signed build on a version tag in GitHub Actions)
+- Build debug APK and release AAB: GitHub Actions workflow Android (`.github/workflows/android.yml`); download from the run's artifacts. Setup in docs/ANDROID_BUILD.md. Locally `npm run android:sync` then `npm run android:build` needs JDK 21.
 - Screenshots and motion captures: `npm run capture` (local Chrome + ffmpeg, writes docs/design/built)

@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 30 Dec 2026
+Last updated: 30 Dec 2026 (task 2.1)
 
 ## Done
 
@@ -67,6 +67,15 @@ Last updated: 30 Dec 2026
   - Screens in `docs/design/built/screens/` (03_today, 03b_today_for_you, 06_reminders, 09 to 14 Lounge and Care).
   - Tests: Vitest 238 (was 161); pgTAP `my_access` (14 checks).
 
+- Task 2.1 Android pipeline and 1.7 round tick boxes (Part A):
+  - `.github/workflows/android.yml`: on push to main and by hand. `npm run check`, web build, `cap sync`, debug APK artifact (14 days), release AAB signed with the upload key (skipped with a notice until the signing secrets exist). versionCode = run number + 100, versionName from `apps/member/package.json`. Secrets are written to files at build time only.
+  - `.github/workflows/create-upload-key.yml`: run once by hand; keystore artifact for 1 day; prints only SHA-1 and SHA-256.
+  - Actions pinned by commit SHA, `contents: read` on every job. The old android job left `ci.yml`.
+  - Android: dewdrop adaptive launcher icon (vector from `DROP_PATH`, blush background, monochrome layer), matching splash, signing from environment variables only, `local.properties` ignored. 512 px Play icon in `docs/design/store/`.
+  - Round tick (22 px, #B89AA1 outline, burgundy with a white tick, 44 px target) on the routine checklist, the Lounge rules, Care consent, the evening row and the survey options.
+  - `docs/ANDROID_BUILD.md`: secrets, upload key, installing the APK, Firebase fingerprints, Play internal testing.
+  - Tests: Vitest 252 (Android and workflow guards 11, ticks 3).
+
 ## In progress
 
 - Waiting on your font choice; then remove the switcher (`apps/member/src/app/fontSwitcher.ts`, `fontParam`, `packages/ui/src/fonts/`) and the unused @fontsource packages.
@@ -78,7 +87,8 @@ Last updated: 30 Dec 2026
 - Your review of task 1.4c. Real keyboard behaviour needs the first APK (Phase 2).
 
 - Community Lounge home, circle feed, Care and visit venue screens, as designed in the canvas (later tasks).
-- Task 2.x: Android pipeline, then Google sign in.
+- You create the GitHub secrets and run Create upload key (docs/ANDROID_BUILD.md, steps 1 to 3), then install the first debug APK.
+- Task 2.x: Google sign in (needs the SHA-1 fingerprints in Firebase).
 - Apply the Auth dashboard settings in docs/SUPABASE_SETUP.md section 5 (email codes).
 
 ## Decisions
@@ -96,7 +106,8 @@ Last updated: 30 Dec 2026
 - Login: Google and email. English at launch, i18n structure kept.
 - Admins are identified by the `admin_users` table and RLS, never by an email in code.
 - RLS tests: PGlite in Vitest is the fast local check; the pgTAP run in the CI database job is the source of truth.
-- Debug APK: built only in CI (no JDK on this laptop).
+- Debug APK and release AAB: built only in CI (no JDK on this laptop), by `android.yml`. versionCode = GitHub run number + 100.
+- The upload keystore is made once in CI and kept by you (two backups); the repo only ever sees it as the `ANDROID_KEYSTORE_BASE64` secret. Play App Signing holds the app signing key.
 - TypeScript 6.0 (not the prototype's 7): typescript-eslint supports up to 6.0.
 - Node 24 in CI (`.nvmrc`): Capacitor CLI 9 requires it. Local dev, tests and builds also work on Node 22; only `cap` commands need 24.
 - No router dependency yet: a small in-house navigator (tab + pushed screen). Revisit if deep links are needed.

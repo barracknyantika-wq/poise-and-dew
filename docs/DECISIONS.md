@@ -3,6 +3,14 @@
 Locked product decisions. Newest first. Change one only with the client's agreement, and record the change here.
 Working decisions about tooling and setup live in docs/PROGRESS.md.
 
+## 30 Dec 2026: Android pipeline and round tick boxes (task 2.1, 1.7 part A)
+- **Builds run only in GitHub Actions.** `android.yml` makes a debug APK (14 day artifact) on every push to main, and a release AAB signed with the upload key. Without all four signing secrets, the release job is skipped with a notice and the run stays green.
+- **Versions:** versionCode = GitHub run number + 100 (`VERSION_CODE_OFFSET`); versionName = `apps/member/package.json` version.
+- **Signing:** an upload key made once by `create-upload-key.yml`, kept by Barrack in two backups; Play App Signing holds the app signing key. Gradle reads signing values from environment variables only.
+- **Secrets:** written to files at build time, never echoed; actions pinned by commit SHA with read-only permissions. A Vitest guard checks the pins, the permissions, the release skip guard and that no line expands a secret.
+- **Launcher icon and splash:** the brand dewdrop as a vector adaptive icon on blush, the same drop on the native splash. No new artwork.
+- **Round tick:** every checkbox is the design's round tick (22 px circle, 1.5 px #B89AA1 outline, burgundy with a white tick, 44 px target). Consent boxes stay real checkbox inputs underneath.
+
 ## 30 Dec 2026: Lounge tab, plan gate, For you cards, icons (task 1.6)
 - **Navigation:** Today, Calendar, Routines, Lounge, Me. The Lounge tab uses Paula's community icon file as supplied (112 px mask, like the other client icons). Reminders move behind a bell at the top right of Today, with a gold dot when something is due today.
 - **Naming:** user-facing headings say "Community Lounge"; Circles stays the name of the groups inside it. Code and table names are unchanged.
