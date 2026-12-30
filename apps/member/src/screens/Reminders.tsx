@@ -1,9 +1,10 @@
 import { Card, Stagger, StaggerItem, Switch, cn } from '@poise/ui';
 import { useState } from 'react';
 import { SAMPLE_REMINDER_PREFS, SAMPLE_REMINDERS } from '../sample/data';
-import { Eyebrow, KIND_DOT, Screen, ScreenTitle } from './parts';
+import { BackButton, Eyebrow, KIND_DOT, Screen, ScreenTitle } from './parts';
 
-export function Reminders() {
+/** Reminders, opened from the bell on Today. */
+export function Reminders({ onBack }: { onBack: () => void }) {
   const [upcoming, setUpcoming] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(SAMPLE_REMINDERS.map((r) => [r.id, r.on])),
   );
@@ -13,6 +14,7 @@ export function Reminders() {
 
   return (
     <Screen>
+      <BackButton label="Today" onClick={onBack} />
       <ScreenTitle>Reminders</ScreenTitle>
       <p className="mt-2 text-[14.5px] text-muted">
         Push reminders arrive even when the app is closed.

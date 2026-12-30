@@ -90,7 +90,9 @@ export function LegalPlaceholder({
             data or show your answers to other members.
           </p>
         ) : (
-          <p>Be kind in Circles. Content that breaks the community rules can be removed.</p>
+          <p>
+            Be kind in the Community Lounge. Content that breaks the community rules can be removed.
+          </p>
         )}
         <p className="text-muted">
           Questions or takedown requests:{' '}

@@ -8,10 +8,18 @@ import {
   TickCircle,
   cn,
 } from '@poise/ui';
+import { Bell } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import { useState } from 'react';
 import nailStudio from '../assets/photos/nail-studio.webp';
-import { SAMPLE_MEMBER, SAMPLE_NEXT_VISIT, SAMPLE_STEPS, SAMPLE_SUGGESTION } from '../sample/data';
+import {
+  SAMPLE_MEMBER,
+  SAMPLE_NEXT_VISIT,
+  SAMPLE_REMINDERS,
+  SAMPLE_STEPS,
+  SAMPLE_SUGGESTION,
+  hasReminderDueToday,
+} from '../sample/data';
 import { Chevron, Eyebrow } from './parts';
 
 export interface TodayProps {
@@ -20,11 +28,22 @@ export interface TodayProps {
   onToggle: (id: string, next: boolean) => void;
   onOpenCalendar: () => void;
   onOpenEvening: () => void;
+  onOpenReminders: () => void;
+  /** Whether a reminder falls due today (gold dot on the bell). */
+  reminderDue?: boolean;
 }
 
 const MORNING = SAMPLE_STEPS.filter((s) => s.part === 'morning');
 
-export function Today({ now, done, onToggle, onOpenCalendar, onOpenEvening }: TodayProps) {
+export function Today({
+  now,
+  done,
+  onToggle,
+  onOpenCalendar,
+  onOpenEvening,
+  onOpenReminders,
+  reminderDue = hasReminderDueToday(SAMPLE_REMINDERS),
+}: TodayProps) {
   const doneCount = MORNING.filter((s) => done[s.id]).length;
   const progress = dayProgress(doneCount, MORNING.length);
   // "What is left": the steps still open when the screen opened. Ticked ones stay, softly dimmed.
@@ -56,7 +75,10 @@ export function Today({ now, done, onToggle, onOpenCalendar, onOpenEvening }: To
           paddingBottom: 'calc(env(safe-area-inset-bottom) + 7.5rem)',
         }}
       >
-        <Greeting now={now} name={SAMPLE_MEMBER.name} />
+        <div className="flex items-start justify-between gap-3">
+          <Greeting now={now} name={SAMPLE_MEMBER.name} />
+          <ReminderBell due={reminderDue} onPress={onOpenReminders} />
+        </div>
 
         <Stagger className="mt-6 space-y-4">
           <StaggerItem>
@@ -174,6 +196,27 @@ export function Today({ now, done, onToggle, onOpenCalendar, onOpenEvening }: To
         </Stagger>
       </div>
     </div>
+  );
+}
+
+/** Reminders live behind this bell; a small gold dot shows when something is due today. */
+function ReminderBell({ due, onPress }: { due: boolean; onPress: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onPress}
+      aria-label={due ? 'Reminders, something is due today' : 'Reminders'}
+      className="relative -me-1 -mt-1 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-surface/85 text-burgundy shadow-card focus:outline-none focus-visible:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-burgundy)_18%,transparent)]"
+    >
+      <Bell className="h-[21px] w-[21px]" strokeWidth={2} aria-hidden="true" />
+      {due && (
+        <span
+          data-testid="reminder-dot"
+          aria-hidden="true"
+          className="absolute end-[11px] top-[10px] h-[9px] w-[9px] rounded-full border-2 border-surface bg-gold"
+        />
+      )}
+    </button>
   );
 }
 

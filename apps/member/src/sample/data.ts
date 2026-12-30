@@ -124,6 +124,13 @@ export interface SampleReminder {
   title: string;
   when: string;
   on: boolean;
+  /** Falls due today (drives the gold dot on the Today bell until task 4.1). */
+  dueToday: boolean;
+}
+
+/** True when a switched-on reminder falls due today. */
+export function hasReminderDueToday(reminders: SampleReminder[]): boolean {
+  return reminders.some((r) => r.on && r.dueToday);
 }
 
 export const SAMPLE_REMINDERS: SampleReminder[] = [
@@ -133,15 +140,31 @@ export const SAMPLE_REMINDERS: SampleReminder[] = [
     title: 'Hydrafacial',
     when: 'Today, 1:30 PM, 1 hour before',
     on: true,
+    dueToday: true,
   },
-  { id: 'r2', kind: 'routine', title: 'Evening routine', when: 'Every day, 9:00 PM', on: true },
-  { id: 'r3', kind: 'routine', title: 'Deep moisture mask', when: 'Sundays, 6:00 PM', on: true },
+  {
+    id: 'r2',
+    kind: 'routine',
+    title: 'Evening routine',
+    when: 'Every day, 9:00 PM',
+    on: true,
+    dueToday: false,
+  },
+  {
+    id: 'r3',
+    kind: 'routine',
+    title: 'Deep moisture mask',
+    when: 'Sundays, 6:00 PM',
+    on: true,
+    dueToday: false,
+  },
   {
     id: 'r4',
     kind: 'visit',
     title: 'Hair appointment',
     when: 'Mon 28 Dec, 1 day before',
     on: true,
+    dueToday: false,
   },
 ];
 

@@ -5,6 +5,7 @@ import { cn } from './cn';
 import { popSpring } from './motion';
 import calendarUrl from './icons/calendar.png';
 import routinesUrl from './icons/daily-routine.png';
+import communityUrl from './icons/community.png';
 import remindersUrl from './icons/reminder.png';
 
 /** The client's own icon files (docs/design/icons), shipped at 144 px for crisp 3x screens. */
@@ -12,6 +13,8 @@ export const CLIENT_ICONS = {
   calendar: calendarUrl,
   routines: routinesUrl,
   reminders: remindersUrl,
+  /** The client's community icon (docs/design/assets/community.png), shipped at 112 px. */
+  community: communityUrl,
 } as const;
 
 export interface NavIconProps {

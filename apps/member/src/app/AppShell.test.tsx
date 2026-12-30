@@ -10,7 +10,7 @@ describe('member app shell (task 1.1)', () => {
   it('opens on Today with the five tab navigation', async () => {
     render(<App services={signedIn()} />);
     const nav = await screen.findByRole('navigation', { name: 'Main' });
-    for (const label of ['Today', 'Calendar', 'Routines', 'Reminders', 'Me']) {
+    for (const label of ['Today', 'Calendar', 'Routines', 'Lounge', 'Me']) {
       expect(within(nav).getByRole('button', { name: label })).toBeInTheDocument();
     }
     expect(within(nav).getByRole('button', { name: 'Today' })).toHaveAttribute(
@@ -72,5 +72,39 @@ describe('member app shell (task 1.1)', () => {
     // Payment happens through Paystack, never in this screen.
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByLabelText(/card number|cvc|expiry/i)).toBeNull();
+  });
+});
+
+describe('Lounge tab and reminders bell (task 1.6)', () => {
+  it('orders the tabs Today, Calendar, Routines, Lounge, Me', async () => {
+    render(<App services={signedIn()} />);
+    const nav = await screen.findByRole('navigation', { name: 'Main' });
+    const labels = within(nav)
+      .getAllByRole('button')
+      .map((b) => b.textContent?.trim());
+    expect(labels).toEqual(['Today', 'Calendar', 'Routines', 'Lounge', 'Me']);
+    expect(within(nav).queryByRole('button', { name: 'Reminders' })).toBeNull();
+  });
+
+  it('opens Reminders from the bell on Today and comes back', async () => {
+    render(<App services={signedIn()} />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Reminders, something is due today' }),
+    );
+    expect(await screen.findByRole('heading', { name: 'Reminders' })).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(nav).getByRole('button', { name: 'Today' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Today' }));
+    expect(await screen.findByRole('progressbar', { name: /steps done/ })).toBeInTheDocument();
+  });
+
+  it('opens the Lounge tab', async () => {
+    render(<App services={signedIn()} />);
+    const nav = await screen.findByRole('navigation', { name: 'Main' });
+    fireEvent.click(within(nav).getByRole('button', { name: 'Lounge' }));
+    expect(await screen.findByRole('heading', { name: /Community Lounge/ })).toBeInTheDocument();
   });
 });

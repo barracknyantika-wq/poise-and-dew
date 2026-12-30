@@ -70,6 +70,7 @@ export function BackButton({ label, onClick }: { label: string; onClick: () => v
     <button
       type="button"
       onClick={onClick}
+      aria-label={`Back to ${label}`}
       className="-ms-3 -mt-4 flex min-h-11 cursor-pointer items-center gap-1 px-3 text-[15px] font-semibold text-burgundy"
     >
       <ChevronLeft aria-hidden="true" className="h-5 w-5" strokeWidth={2} />

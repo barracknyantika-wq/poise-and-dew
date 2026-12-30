@@ -15,6 +15,7 @@ import { Account } from '../screens/Account';
 import { Calendar } from '../screens/Calendar';
 import { DeleteAccount } from '../screens/DeleteAccount';
 import { Help } from '../screens/Help';
+import { Lounge } from '../screens/Lounge';
 import { Me } from '../screens/Me';
 import { Membership } from '../screens/Membership';
 import { PrivacyConsent } from '../screens/PrivacyConsent';
@@ -39,9 +40,9 @@ const NAV_ITEMS: BottomNavItem<TabId>[] = [
     icon: (active) => <NavIcon src={CLIENT_ICONS.routines} active={active} />,
   },
   {
-    id: 'reminders',
-    label: 'Reminders',
-    icon: (active) => <NavIcon src={CLIENT_ICONS.reminders} active={active} />,
+    id: 'lounge',
+    label: 'Lounge',
+    icon: (active) => <NavIcon src={CLIENT_ICONS.community} active={active} />,
   },
   { id: 'me', label: 'Me', icon: (active) => <MeIcon active={active} /> },
 ];
@@ -82,6 +83,7 @@ export function AppShell({ now }: { now: Date }) {
                 done={done}
                 onToggle={toggle}
                 onOpenCalendar={() => go('calendar')}
+                onOpenReminders={() => go('reminders')}
                 onOpenEvening={() => {
                   setRoutinePart('evening');
                   go('routines');
@@ -92,7 +94,8 @@ export function AppShell({ now }: { now: Date }) {
             {screen === 'routines' && (
               <Routines done={done} onToggle={toggle} initialPart={routinePart} />
             )}
-            {screen === 'reminders' && <Reminders />}
+            {screen === 'reminders' && <Reminders onBack={() => go('today')} />}
+            {screen === 'lounge' && <Lounge />}
             {screen === 'me' && (
               <Me
                 onOpenMembership={() => go('membership')}
