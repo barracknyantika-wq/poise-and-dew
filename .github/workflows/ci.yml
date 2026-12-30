@@ -42,9 +42,10 @@ jobs:
       - run: supabase db reset
       - name: Record the seed baseline (auth.users, profiles, nicknames)
         run: |
-          supabase db query --read-only --output-format json \
-            "select (select count(*) from auth.users)::int as users, (select count(*) from public.profiles)::int as profiles, (select count(*) from public.nicknames)::int as nicknames" \
-            | jq -ce '.rows[0]' > "$RUNNER_TEMP/seed-baseline.json"
+          raw=$(supabase db query --read-only --output-format json \
+            "select (select count(*) from auth.users)::int as users, (select count(*) from public.profiles)::int as profiles, (select count(*) from public.nicknames)::int as nicknames")
+          echo "$raw"
+          echo "$raw" | jq -ce 'if type == "array" then .[0] else .rows[0] end' > "$RUNNER_TEMP/seed-baseline.json"
           echo "Seed baseline: $(cat "$RUNNER_TEMP/seed-baseline.json")"
       - run: supabase test db
       - name: Each test file leaves auth.users, profiles and nicknames at the seed baseline
@@ -52,7 +53,7 @@ jobs:
           counts() {
             supabase db query --read-only --output-format json \
               "select (select count(*) from auth.users)::int as users, (select count(*) from public.profiles)::int as profiles, (select count(*) from public.nicknames)::int as nicknames" \
-              | jq -ce '.rows[0]'
+              | jq -ce 'if type == "array" then .[0] else .rows[0] end'
           }
           base=$(cat "$RUNNER_TEMP/seed-baseline.json")
           now=$(counts)
