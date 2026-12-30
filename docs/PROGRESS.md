@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 28 Dec 2026
+Last updated: 30 Dec 2026
 
 ## Done
 
@@ -50,11 +50,19 @@ Last updated: 28 Dec 2026
   - Reduced motion: still photo, fades only. The line-drawn camellia is removed everywhere (DewdropMark and glows instead).
   - Captures in `docs/design/built/auth/` (390x844, keyboard-open, 360x740); every control measured at 44 px or more; hero text contrast 9.9:1 or more, the two-line welcome headline 3.76:1 at worst (AA large text).
 
+- Task 1.5 Community Lounge and Care scope (docs and database, **local only, not pushed**):
+  - Decisions, the post-launch list and a Care compliance section (Kenya DPA 2019, GDPR) in DECISIONS, BUILD_PLAN and COMPLIANCE.
+  - Migration `20261230000100_care_and_venue.sql`: `visits.place` renamed to `venue_name` plus `venue_area`; `care_appointments` (owner only; insert needs the care flag, a plan with Care and Care consent, PD007); Care consent hidden from admins; Care reminders cleaned up with their appointment; `reminder_respects_quiet_hours()`; care flag seeded off; `plans.care_access` (Pro).
+  - Fixed: `has_consent()` could pick the wrong row when a grant and a withdrawal were saved in one transaction (consents now default to `clock_timestamp()`).
+  - 45 new pgTAP assertions in `supabase/tests/care.test.sql`; 204 across all suites.
+
 ## In progress
 
 - Waiting on your font choice; then remove the switcher (`apps/member/src/app/fontSwitcher.ts`, `fontParam`, `packages/ui/src/fonts/`) and the unused @fontsource packages.
 
 ## Next
+
+- Push migration `20261230000100_care_and_venue.sql` to the linked project when you say so (`npx supabase db push --remote --dry-run`, then without `--dry-run`).
 
 - Your review of task 1.4c. Real keyboard behaviour needs the first APK (Phase 2).
 
@@ -85,6 +93,8 @@ Last updated: 28 Dec 2026
 
 ## Known debt
 
+- Deleting a visit leaves its reminders (reminders.target_id has no foreign key). Care has a cleanup trigger; visits need the same in task 4.1.
+
 - `apps/member/src/legacy/`: the Phase 0 prototype port, unrouted since task 1.1. Delete each part when its Phase 3 task lands; the `set-state-in-effect` warning override goes with it.
 - `daily-routine.png` is very detailed at nav size (24 px); judge it on a phone.
 - Reminders, the intake draft and custom tabs still use browser Notification and localStorage, as in the prototype, until tasks 3.x and 4.1.
@@ -93,6 +103,8 @@ Last updated: 28 Dec 2026
 ## Open questions (before Phase 1)
 
 Seed the linked project or keep it clean? (docs/SUPABASE_SETUP.md section 6)
+
+Care (from Paula): yearly vs monthly prices, and is Pro the plan that includes Care? (`plans.care_access` is Pro only until she answers.)
 
 Welcome photo: who took it and under what licence? Needed for docs/design/CREDITS.md before release (the nail studio photo too).
 
