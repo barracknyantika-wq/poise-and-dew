@@ -1,4 +1,5 @@
-import { Button } from '@poise/ui';
+import { Button, InlineAlert } from '@poise/ui';
+import { useAuth } from '../AuthProvider';
 import { SheetPage, StaggerForm } from '../AuthScene';
 
 /** First screen when signed out: one line about the app and two clear ways in. */
@@ -13,9 +14,15 @@ export function Welcome({
   onOpenPrivacy: () => void;
   onOpenTerms: () => void;
 }) {
+  const { notice } = useAuth();
   return (
     <SheetPage onOpenPrivacy={onOpenPrivacy} onOpenTerms={onOpenTerms}>
       <StaggerForm className="space-y-3">
+        {notice && (
+          <InlineAlert tone="success" className="mb-2">
+            {notice}
+          </InlineAlert>
+        )}
         <p className="type-body mb-4 text-[17px] leading-relaxed text-plum">
           Visits, routines and reminders, all in one calm place.
         </p>

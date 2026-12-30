@@ -11,7 +11,9 @@ import { AnimatePresence } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { SAMPLE_INITIAL_DONE, SAMPLE_STEPS, type RoutinePart } from '../sample/data';
+import { Account } from '../screens/Account';
 import { Calendar } from '../screens/Calendar';
+import { DeleteAccount } from '../screens/DeleteAccount';
 import { Help } from '../screens/Help';
 import { Me } from '../screens/Me';
 import { Membership } from '../screens/Membership';
@@ -97,12 +99,17 @@ export function AppShell({ now }: { now: Date }) {
                 onEditAnswers={() => go('survey')}
                 onOpenPrivacy={() => go('privacy_consent')}
                 onOpenHelp={() => go('help')}
+                onOpenAccount={() => go('account')}
                 onLogOut={() => void auth.signOut()}
               />
             )}
             {screen === 'membership' && <Membership onBack={() => go('me')} />}
             {screen === 'privacy_consent' && <PrivacyConsent onBack={() => go('me')} />}
             {screen === 'help' && <Help onBack={() => go('me')} />}
+            {screen === 'account' && (
+              <Account onBack={() => go('me')} onDelete={() => go('delete_account')} />
+            )}
+            {screen === 'delete_account' && <DeleteAccount onCancel={() => go('account')} />}
             {screen === 'survey' && (
               <WelcomeSurvey onSkip={() => go('today')} onContinue={() => go('me')} />
             )}

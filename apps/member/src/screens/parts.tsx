@@ -72,3 +72,25 @@ export function TextField({
     </label>
   );
 }
+
+/** Back link at the top of a pushed screen ("‹ Me"). */
+export function BackButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="-ms-3 -mt-4 flex min-h-11 cursor-pointer items-center gap-1 px-3 text-[15px] font-semibold text-burgundy"
+    >
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
+        <path
+          d="M15 6l-6 6 6 6"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      {label}
+    </button>
+  );
+}

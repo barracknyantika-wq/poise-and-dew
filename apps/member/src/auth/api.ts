@@ -1,5 +1,11 @@
 import type { PoiseClient } from '@poise/shared';
-import { AuthError, isAuthApiError, isAuthRetryableFetchError } from '@supabase/supabase-js';
+import {
+  AuthError,
+  FunctionsFetchError,
+  FunctionsHttpError,
+  isAuthApiError,
+  isAuthRetryableFetchError,
+} from '@supabase/supabase-js';
 
 /** The signed-in member, as much as the app needs. */
 export interface AuthUser {
@@ -19,6 +25,8 @@ export type AuthProblemCode =
   | 'rate_limited'
   | 'invalid_code'
   | 'offline'
+  | 'stale_sign_in'
+  | 'delete_blocked'
   | 'unknown';
 
 /** A calm, specific reason an auth action failed. Never contains a password or token. */
@@ -38,6 +46,8 @@ const MESSAGES: Record<AuthProblemCode, string> = {
   rate_limited: 'Too many tries for now. Please wait a minute and try again.',
   invalid_code: 'That code did not work. Check the latest email or ask for a new code.',
   offline: 'You seem to be offline. Please connect and try again.',
+  stale_sign_in: "Please confirm it's you again, then try once more.",
+  delete_blocked: 'Nothing was deleted. Please try again in a few minutes, or contact support.',
   unknown: 'Something went wrong on our side. Please try again in a moment.',
 };
 
@@ -88,6 +98,17 @@ export interface AuthApi {
   /** Her latest analytics choice, or null when she never chose. */
   loadAnalyticsConsent(): Promise<boolean | null>;
   saveAnalyticsConsent(granted: boolean): Promise<void>;
+  /** Re-checks her password just before a sensitive action (gives a fresh sign-in). */
+  confirmWithPassword(email: string, password: string): Promise<void>;
+  /** Emails her a sign-in code for the same purpose (never creates an account). */
+  sendConfirmCode(email: string): Promise<void>;
+  confirmWithCode(email: string, code: string): Promise<void>;
+  /**
+   * Deletes her account through the delete-account Edge Function (needs a fresh sign-in).
+   * Returns the deletion reference. Throws `stale_sign_in` or `delete_blocked` (with the
+   * server's own words, for example when the subscription could not be cancelled).
+   */
+  deleteAccount(): Promise<string>;
 }
 
 export const ANALYTICS_WORDING_VERSION = 'analytics-v1';
@@ -197,6 +218,36 @@ export function createSupabaseAuthApi(client: PoiseClient): AuthApi {
           .from('consents')
           .insert({ kind: 'analytics', granted, wording_version: ANALYTICS_WORDING_VERSION }),
       );
+    },
+    async confirmWithPassword(email, password) {
+      await run(() => client.auth.signInWithPassword({ email, password }));
+    },
+    async sendConfirmCode(email) {
+      await run(() => client.auth.signInWithOtp({ email, options: { shouldCreateUser: false } }));
+    },
+    async confirmWithCode(email, code) {
+      await run(() => client.auth.verifyOtp({ email, token: code, type: 'email' }));
+    },
+    async deleteAccount() {
+      const { data, error } = await client.functions.invoke<{ reference: string }>(
+        'delete-account',
+        { body: { confirm: 'DELETE' } },
+      );
+      if (!error && data?.reference) return data.reference;
+      if (error instanceof FunctionsFetchError) throw problem('offline');
+      if (error instanceof FunctionsHttpError) {
+        const response = error.context as Response;
+        const body = (await response.json().catch(() => null)) as {
+          error?: string;
+          message?: string;
+        } | null;
+        if (response.status === 403 || body?.error === 'stale_sign_in') {
+          throw problem('stale_sign_in');
+        }
+        if (response.status === 401) throw problem('stale_sign_in');
+        throw new AuthProblem('delete_blocked', body?.message ?? MESSAGES.delete_blocked);
+      }
+      throw problem('delete_blocked');
     },
   };
 }

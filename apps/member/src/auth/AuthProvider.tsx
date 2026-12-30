@@ -38,6 +38,12 @@ export interface AuthContextValue {
   signInWithGoogle(): Promise<void>;
   chooseAnalytics(granted: boolean): Promise<void>;
   signOut(): Promise<void>;
+  /** Fresh sign-in before deleting: her password, or a code emailed to her. */
+  confirmWithPassword(password: string): Promise<void>;
+  sendConfirmCode(): Promise<void>;
+  confirmWithCode(code: string): Promise<void>;
+  /** Deletes her account, clears this device and signs her out with a notice. */
+  deleteAccount(): Promise<void>;
   clearNotice(): void;
 }
 
@@ -45,6 +51,8 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 const surveyKey = (id: string) => `pnd.survey_completed.${id}`;
 export const SESSION_ENDED_NOTICE = 'For your security, please sign in again.';
+const accountDeletedNotice = (reference: string) =>
+  `Your account has been deleted. Reference ${reference.slice(0, 8).toUpperCase()}.`;
 
 function isOnline() {
   return typeof navigator === 'undefined' ? true : navigator.onLine;
@@ -211,6 +219,30 @@ export function AuthProvider({
         await api.signOut();
         leave(null);
       },
+      confirmWithPassword: (password) =>
+        guard(async () => {
+          if (!user?.email) throw problem('stale_sign_in');
+          await api.confirmWithPassword(user.email, password);
+        }),
+      sendConfirmCode: () =>
+        guard(async () => {
+          if (!user?.email) throw problem('stale_sign_in');
+          await api.sendConfirmCode(user.email);
+        }),
+      confirmWithCode: (code) =>
+        guard(async () => {
+          if (!user?.email) throw problem('stale_sign_in');
+          await api.confirmWithCode(user.email, code);
+        }),
+      deleteAccount: () =>
+        guard(async () => {
+          const deletedId = user?.id;
+          const reference = await api.deleteAccount();
+          signingOut.current = true;
+          await api.signOut();
+          if (deletedId) await store.removeItem(surveyKey(deletedId));
+          leave(accountDeletedNotice(reference));
+        }),
       clearNotice: () => setNotice(null),
     }),
     [
@@ -223,6 +255,7 @@ export function AuthProvider({
       recovering,
       googleSignIn,
       api,
+      store,
       guard,
       leave,
     ],

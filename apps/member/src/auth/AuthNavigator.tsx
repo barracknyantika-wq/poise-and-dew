@@ -2,7 +2,7 @@ import { AnimatePresence } from 'motion/react';
 import { useState } from 'react';
 import type { CodeKind } from './api';
 import { AuthScene } from './AuthScene';
-import { useAuth } from './AuthProvider';
+import { SESSION_ENDED_NOTICE, useAuth } from './AuthProvider';
 import { HEADLINES } from './scene';
 import { ForgotPassword, VerifyCode } from './screens/CodeAndPassword';
 import { LegalPlaceholder } from './screens/Consent';
@@ -29,9 +29,10 @@ const entry = (name: EntryName): AuthRoute =>
 /** The signed-out screens. Every app screen sits behind the guard in AppRoot. */
 export function AuthNavigator() {
   const { notice } = useAuth();
-  // After a session ends we explain why on Sign in; otherwise start at Welcome.
+  // After the server ends a session we explain why on Sign in; otherwise start at Welcome
+  // (which also shows other notices, such as "your account has been deleted").
   const [route, setRoute] = useState<AuthRoute>(() =>
-    notice ? { name: 'sign_in' } : { name: 'welcome' },
+    notice === SESSION_ENDED_NOTICE ? { name: 'sign_in' } : { name: 'welcome' },
   );
   const legal = (kind: 'privacy' | 'terms', back: EntryName) => () =>
     setRoute({ name: 'legal', kind, back });

@@ -1,4 +1,11 @@
-import { problem, type AuthApi, type AuthEvent, type AuthUser, type CodeKind } from './api';
+import {
+  AuthProblem,
+  problem,
+  type AuthApi,
+  type AuthEvent,
+  type AuthUser,
+  type CodeKind,
+} from './api';
 import type { KeyValueStore } from './storage';
 
 /**
@@ -22,7 +29,16 @@ export interface FakeAuthApi extends AuthApi {
   /** Simulates the server rejecting the refresh token (revoked or expired). */
   revokeSession(): void;
   sentCodes: Array<{ email: string; kind: CodeKind }>;
+  /** Codes sent to confirm it's her before deleting. */
+  confirmCodes: string[];
+  /** Makes the next deletion fail the way the server would. */
+  failDeletion(reason: 'paystack' | null): void;
+  /** Ids of members whose account was deleted. */
+  deleted: string[];
 }
+
+export const FAKE_PAYSTACK_MESSAGE =
+  "We couldn't cancel your subscription, so nothing was deleted. Please try again in a few minutes, or contact support.";
 
 const SESSION_KEY = 'pnd.fake.session';
 
@@ -38,8 +54,14 @@ export function createFakeAuthApi({
   const byEmail = new Map(members.map((m) => [m.email.toLowerCase(), m]));
   const listeners = new Set<(event: AuthEvent, user: AuthUser | null) => void>();
   const sentCodes: Array<{ email: string; kind: CodeKind }> = [];
+  const confirmCodes: string[] = [];
+  const deleted: string[] = [];
   let offline = false;
   let current: FakeMember | null = null;
+  // A fresh sign-in (password or code just re-entered) allows one deletion, like the server's
+  // 10 minute window.
+  let fresh = false;
+  let deletionFailure: 'paystack' | null = null;
 
   const emit = (event: AuthEvent, member: FakeMember | null) => {
     const user = member ? { id: member.id, email: member.email } : null;
@@ -50,6 +72,7 @@ export function createFakeAuthApi({
   };
   const start = async (member: FakeMember) => {
     current = member;
+    fresh = true;
     await store.setItem(SESSION_KEY, member.id);
     emit('signed_in', member);
   };
@@ -58,6 +81,11 @@ export function createFakeAuthApi({
   return {
     members: byEmail,
     sentCodes,
+    confirmCodes,
+    deleted,
+    failDeletion(reason) {
+      deletionFailure = reason;
+    },
     setOffline(value) {
       offline = value;
     },
@@ -70,6 +98,7 @@ export function createFakeAuthApi({
       const id = await store.getItem(SESSION_KEY);
       const member = [...byEmail.values()].find((m) => m.id === id) ?? null;
       current = member;
+      fresh = false;
       return member ? { id: member.id, email: member.email } : null;
     },
     onChange(listener) {
@@ -141,6 +170,38 @@ export function createFakeAuthApi({
     async saveAnalyticsConsent(granted) {
       online();
       if (current) current.analytics = granted;
+    },
+    async confirmWithPassword(email, password) {
+      online();
+      const member = find(email);
+      if (!member || member !== current || member.password !== password) {
+        throw problem('wrong_credentials');
+      }
+      await start(member);
+    },
+    async sendConfirmCode(email) {
+      online();
+      confirmCodes.push(email);
+    },
+    async confirmWithCode(email, given) {
+      online();
+      const member = find(email);
+      if (!member || member !== current || given !== code) throw problem('invalid_code');
+      await start(member);
+    },
+    async deleteAccount() {
+      online();
+      if (!current || !fresh) throw problem('stale_sign_in');
+      if (deletionFailure === 'paystack') {
+        throw new AuthProblem('delete_blocked', FAKE_PAYSTACK_MESSAGE);
+      }
+      const gone = current;
+      byEmail.delete(gone.email.toLowerCase());
+      deleted.push(gone.id);
+      current = null;
+      fresh = false;
+      await store.removeItem(SESSION_KEY);
+      return `ref-${gone.id.slice(0, 8)}`;
     },
   };
 }

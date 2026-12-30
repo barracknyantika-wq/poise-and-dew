@@ -24,6 +24,7 @@ import {
   ShieldCheck,
   Sparkles,
   Leaf,
+  UserRound,
   Waves,
   CalendarHeart,
 } from 'lucide-react';
@@ -43,12 +44,14 @@ export function Me({
   onEditAnswers,
   onOpenPrivacy,
   onOpenHelp,
+  onOpenAccount,
   onLogOut,
 }: {
   onOpenMembership: () => void;
   onEditAnswers: () => void;
   onOpenPrivacy?: () => void;
   onOpenHelp?: () => void;
+  onOpenAccount?: () => void;
   onLogOut?: () => void;
 }) {
   const [notifications, setNotifications] = useState(true);
@@ -145,6 +148,12 @@ export function Me({
         {/* Settings */}
         <div className="mt-8 space-y-6">
           <ListGroup title="Account">
+            <ListRow
+              icon={<UserRound className="h-[17px] w-[17px]" strokeWidth={1.8} />}
+              label="Account"
+              detail="Email and account deletion"
+              onPress={onOpenAccount ?? (() => undefined)}
+            />
             <ListRow
               icon={<CreditCard className="h-[17px] w-[17px]" strokeWidth={1.8} />}
               label="Payment history"
