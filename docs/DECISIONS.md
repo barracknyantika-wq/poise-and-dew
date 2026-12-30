@@ -3,6 +3,10 @@
 Locked product decisions. Newest first. Change one only with the client's agreement, and record the change here.
 Working decisions about tooling and setup live in docs/PROGRESS.md.
 
+## 31 Dec 2026: Today keeps the avatar header (task 1.8b)
+- **Today uses its own header, not PageHeader.** Barrack preferred the build 103 layout: a 40 px round avatar with a thin cream ring, a small muted "Good morning," (afternoon, evening) over her first name in Cormorant at 30 px, and the 44 px white bell with the gold dot on the right. No date line, no rose wash, glow or droplet, and it does not stick or shrink on scroll. Top padding stays at safe area plus 12 px, so there is no empty band. The avatar still opens Me. Code: `apps/member/src/screens/today/TodayHeader.tsx`.
+- **Calendar, Routines, Lounge and Me keep PageHeader** with its API unchanged.
+
 ## 30 Dec 2026: Welcome autoplay, sign in sheet, page headers (task 1.8)
 - **Welcome autoplay.** Each slide shows for 5 seconds and the last loops to the first. A segmented progress bar replaces the dots (finished segments full, the active one filling, upcoming ones empty; not tappable). The photo crossfades over 600 ms and zooms slowly from 1.00 to 1.06; the words slide up 12 px. A swipe changes the slide and restarts the clock. Autoplay pauses while she presses and holds the photo, while the app is in the background, when Welcome is left, and while focus is inside the slides (keyboard and screen reader users are not moved on). With reduced motion (Android WebView reports "Remove animations" as prefers-reduced-motion) there is no autoplay, zoom or slide, a crossfade only on swipe, and static dots. The rules live in a pure reducer, `apps/member/src/auth/welcomeTimer.ts`, with tests.
 - **One portrait for three slides** until more licensed photos arrive: each slide frames it differently (`focus` in `WELCOME_SLIDES`), so a slide can take its own photo later without code changes.

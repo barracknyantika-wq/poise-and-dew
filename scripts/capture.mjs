@@ -560,7 +560,10 @@ try {
         ['22', 'me', ''],
       ]) {
         await navigate(`screen=${screen}${query}&now=${NOW}`, 1400);
-        await screenshot(join(shots, `${num}_${screen}_header_${w}.png`));
+        // Today keeps its own avatar header (task 1.8b); the other four use PageHeader.
+        const file =
+          screen === 'today' ? `${num}_today_${w}.png` : `${num}_${screen}_header_${w}.png`;
+        await screenshot(join(shots, file));
         console.log(`screen ${num} ${screen} header at ${w}`);
       }
     }

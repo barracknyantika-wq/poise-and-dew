@@ -87,9 +87,11 @@ Last updated: 30 Dec 2026 (tasks 2.1 and 1.7)
   - Welcome slides play by themselves (5 s each, looping) with a segmented progress bar, crossfade and slow zoom; swipe restarts, press and hold pauses, background and leaving pause, reduced motion shows static dots. Timer rules in `auth/welcomeTimer.ts`.
   - Sign up and sign in: Welcome portrait under a plum gradient with a frosted sheet; Email, Password (strength bar), First name; burgundy pill pinned above the keyboard; one-line legal note; plain errors under the field. Camellia hero removed.
   - `@capacitor/keyboard` 9.0.0 added (resizeOnFullScreen on Android).
-  - PageHeader on Today, Calendar, Routines, Lounge and Me; the empty band above the titles is gone.
-  - Screens: `docs/design/built/screens/15_welcome_slide_{1..3}_{390,360}`, `16_sign_up_{idle,keyboard}_*`, `17_sign_in_{idle,keyboard}_*`, `18` to `22` tab headers at both sizes.
+  - PageHeader on Calendar, Routines, Lounge and Me; the empty band above the titles is gone.
+  - Screens: `docs/design/built/screens/15_welcome_slide_{1..3}_{390,360}`, `16_sign_up_{idle,keyboard}_*`, `17_sign_in_{idle,keyboard}_*`, `18_today_*` and `19` to `22` tab headers at both sizes.
   - Tests: Vitest 329 (welcome timer 8, Welcome 11, sign in sheet and keyboard 8, PageHeader 9, tab headers 3, password strength 4, filled field 2).
+
+- Task 1.8b Today keeps the build 103 header (Barrack's choice): avatar, "Good morning," over her name, bell with the gold dot. No date line, wash or collapse; the safe area plus 12 px top padding stays. Everything below the header unchanged. Screens `03_today*` and `18_today_{390,360}`. Tests: Today header 6.
 
 ## In progress
 
