@@ -1,3 +1,4 @@
+import { Eye, EyeOff } from 'lucide-react';
 import { m } from 'motion/react';
 import { useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { cn } from './cn';
@@ -121,17 +122,11 @@ export function PasswordField(props: Omit<TextFieldProps, 'type' | 'trailing'>) 
           onClick={() => setVisible((v) => !v)}
           className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-muted transition-shadow focus:outline-none focus-visible:text-burgundy focus-visible:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-burgundy)_18%,transparent)]"
         >
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
-            <path
-              d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"
-              stroke="currentColor"
-              strokeWidth="1.7"
-            />
-            <circle cx="12" cy="12" r="2.8" stroke="currentColor" strokeWidth="1.7" />
-            {!visible && (
-              <path d="M4 4l16 16" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-            )}
-          </svg>
+          {visible ? (
+            <EyeOff className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />
+          ) : (
+            <Eye className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />
+          )}
         </button>
       }
     />

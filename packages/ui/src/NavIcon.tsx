@@ -1,7 +1,7 @@
+import { Droplet, User } from 'lucide-react';
 import { m } from 'motion/react';
 import type { ReactNode } from 'react';
 import { cn } from './cn';
-import { DROP_PATH } from './drop-shape';
 import { popSpring } from './motion';
 import calendarUrl from './icons/calendar.png';
 import routinesUrl from './icons/daily-routine.png';
@@ -89,50 +89,18 @@ function OutlineToFilled({
   );
 }
 
-/** Today: a dewdrop. */
+/** Today: a dewdrop (lucide Droplet). */
 export function TodayIcon({ active = false, size = 24 }: { active?: boolean; size?: number }) {
-  const svg = (fill: boolean) => (
-    <svg viewBox="-6 -2 100 116" className="h-full w-full">
-      <path
-        d={DROP_PATH}
-        fill={fill ? 'currentColor' : 'none'}
-        stroke="currentColor"
-        strokeWidth="9"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M30 70 C30 82 38 90 48 92"
-        fill="none"
-        stroke={fill ? 'var(--color-burgundy)' : 'currentColor'}
-        strokeWidth="8"
-        strokeLinecap="round"
-      />
-    </svg>
+  const icon = (fill: boolean) => (
+    <Droplet className="h-full w-full" strokeWidth={2.2} fill={fill ? 'currentColor' : 'none'} />
   );
-  return <OutlineToFilled active={active} size={size} outline={svg(false)} filled={svg(true)} />;
+  return <OutlineToFilled active={active} size={size} outline={icon(false)} filled={icon(true)} />;
 }
 
-/** Me: a simple bust. */
+/** Me: a bust (lucide User). */
 export function MeIcon({ active = false, size = 24 }: { active?: boolean; size?: number }) {
-  const svg = (fill: boolean) => (
-    <svg viewBox="0 0 24 24" className="h-full w-full">
-      <circle
-        cx="12"
-        cy="8"
-        r="4"
-        fill={fill ? 'currentColor' : 'none'}
-        stroke="currentColor"
-        strokeWidth="2"
-      />
-      <path
-        d="M4.5 21c.6-4.2 3.7-6.5 7.5-6.5s6.9 2.3 7.5 6.5"
-        fill={fill ? 'currentColor' : 'none'}
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+  const icon = (fill: boolean) => (
+    <User className="h-full w-full" strokeWidth={2.2} fill={fill ? 'currentColor' : 'none'} />
   );
-  return <OutlineToFilled active={active} size={size} outline={svg(false)} filled={svg(true)} />;
+  return <OutlineToFilled active={active} size={size} outline={icon(false)} filled={icon(true)} />;
 }

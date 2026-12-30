@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react';
 import { m } from 'motion/react';
 import type { ReactNode } from 'react';
 import { cn } from './cn';
@@ -35,17 +36,7 @@ export interface ListRowProps {
 }
 
 function Chevron() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 text-muted/60" fill="none">
-      <path
-        d="M9 6l6 6-6 6"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+  return <ChevronRight aria-hidden="true" className="h-4 w-4 text-muted/60" strokeWidth={2} />;
 }
 
 /**

@@ -1,3 +1,4 @@
+import { Circle, Sparkle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from './cn';
 import { DROP_PATH } from './drop-shape';
@@ -91,28 +92,22 @@ export function EventMark({
   }
   if (kind === 'routine') {
     return (
-      <svg
-        viewBox="0 0 10 10"
+      <Circle
         aria-hidden="true"
         className={cn('text-sage', className)}
         style={{ width: size, height: size }}
-      >
-        <circle cx="5" cy="5" r="3.6" fill="none" stroke="currentColor" strokeWidth="2" />
-      </svg>
+        strokeWidth={3}
+      />
     );
   }
   return (
-    <svg
-      viewBox="0 0 10 10"
+    <Sparkle
       aria-hidden="true"
       className={cn('text-gold', className)}
-      style={{ width: size + 1, height: size + 1 }}
-    >
-      <path
-        d="M5 0 C5.6 3.4 6.6 4.4 10 5 C6.6 5.6 5.6 6.6 5 10 C4.4 6.6 3.4 5.6 0 5 C3.4 4.4 4.4 3.4 5 0 Z"
-        fill="currentColor"
-      />
-    </svg>
+      style={{ width: size + 2, height: size + 2 }}
+      fill="currentColor"
+      strokeWidth={1}
+    />
   );
 }
 

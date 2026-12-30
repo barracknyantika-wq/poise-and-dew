@@ -1,3 +1,4 @@
+import { ChevronLeft } from 'lucide-react';
 import { PageTransition, useReducedMotionSafe } from '@poise/ui';
 import { m, type Variants } from 'motion/react';
 import { Children, useEffect, type FormEvent, type ReactNode } from 'react';
@@ -81,15 +82,7 @@ export function SheetPage({
           onClick={onBack}
           className="type-label -ms-2 -mt-3 mb-1 inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-1 self-start rounded-full px-2 text-[15px] text-muted focus:outline-none focus-visible:text-burgundy focus-visible:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-burgundy)_18%,transparent)]"
         >
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
-            <path
-              d="M14.5 6 8.5 12l6 6"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <ChevronLeft className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
           Back
         </button>
       )}

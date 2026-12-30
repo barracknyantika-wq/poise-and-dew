@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import { Button, cn, popSpring, useReducedMotionSafe } from '@poise/ui';
 import { AnimatePresence, m } from 'motion/react';
 import { useState } from 'react';
@@ -112,15 +113,11 @@ export function WelcomeSurvey({
                       exit={{ opacity: 0, transition: { duration: 0.12 } }}
                       transition={popSpring}
                     >
-                      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none">
-                        <path
-                          d="M6.5 12.5l3.5 3.5 7.5-8"
-                          stroke="var(--color-surface)"
-                          strokeWidth="2.6"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
+                      <Check
+                        className="h-4 w-4 text-surface"
+                        strokeWidth={2.6}
+                        aria-hidden="true"
+                      />
                     </m.span>
                   )}
                 </AnimatePresence>

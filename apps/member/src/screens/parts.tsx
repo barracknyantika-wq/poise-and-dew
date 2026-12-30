@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@poise/ui';
 import type { ReactNode } from 'react';
 import type { CalendarKind } from '../sample/data';
@@ -39,17 +40,7 @@ export const KIND_BORDER: Record<CalendarKind, string> = {
 };
 
 export function Chevron({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={cn('h-5 w-5', className)} fill="none">
-      <path
-        d="M9 6l6 6-6 6"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+  return <ChevronRight aria-hidden="true" className={cn('h-5 w-5', className)} strokeWidth={2} />;
 }
 
 export function TextField({
@@ -81,15 +72,7 @@ export function BackButton({ label, onClick }: { label: string; onClick: () => v
       onClick={onClick}
       className="-ms-3 -mt-4 flex min-h-11 cursor-pointer items-center gap-1 px-3 text-[15px] font-semibold text-burgundy"
     >
-      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
-        <path
-          d="M15 6l-6 6 6 6"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
+      <ChevronLeft aria-hidden="true" className="h-5 w-5" strokeWidth={2} />
       {label}
     </button>
   );

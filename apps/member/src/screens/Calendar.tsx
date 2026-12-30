@@ -13,7 +13,15 @@ import {
   spring,
   useReducedMotionSafe,
 } from '@poise/ui';
-import { CalendarClock, Leaf, MapPin, Navigation, Sparkles } from 'lucide-react';
+import {
+  CalendarClock,
+  ChevronLeft,
+  ChevronRight,
+  Leaf,
+  MapPin,
+  Navigation,
+  Sparkles,
+} from 'lucide-react';
 import { AnimatePresence, m, type PanInfo } from 'motion/react';
 import { useState, type ReactNode } from 'react';
 import {
@@ -299,15 +307,11 @@ function MonthArrow({ label, dir, onPress }: { label: string; dir: -1 | 1; onPre
       whileTap={{ scale: 0.92 }}
       className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-line bg-surface/80 text-burgundy shadow-card"
     >
-      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden="true">
-        <path
-          d={dir < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
+      {dir < 0 ? (
+        <ChevronLeft className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+      ) : (
+        <ChevronRight className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+      )}
     </m.button>
   );
 }

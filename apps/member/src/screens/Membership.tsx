@@ -2,7 +2,7 @@ import { cn, Stagger, StaggerItem } from '@poise/ui';
 import { m } from 'motion/react';
 import { useState } from 'react';
 import { SAMPLE_PLANS } from '../sample/data';
-import { Eyebrow, Screen, ScreenTitle } from './parts';
+import { Eyebrow, Screen, ScreenTitle, BackButton } from './parts';
 
 type PlanId = (typeof SAMPLE_PLANS)[number]['id'];
 type PayWith = 'mpesa' | 'card';
@@ -17,22 +17,7 @@ export function Membership({ onBack }: { onBack: () => void }) {
 
   return (
     <Screen>
-      <button
-        type="button"
-        onClick={onBack}
-        className="-ms-3 -mt-4 flex min-h-11 cursor-pointer items-center gap-1 px-3 text-[15px] font-semibold text-burgundy"
-      >
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
-          <path
-            d="M15 6l-6 6 6 6"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-        Me
-      </button>
+      <BackButton label="Me" onClick={onBack} />
       <ScreenTitle>Membership</ScreenTitle>
       <p className="mt-1.5 text-[14.5px] text-muted">Choose the plan that fits your routine.</p>
 
