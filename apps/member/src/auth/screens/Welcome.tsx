@@ -220,10 +220,18 @@ export function Welcome({
           </p>
 
           <nav aria-label="Legal" className="flex justify-center gap-5 text-[12px] text-white/75">
-            <button type="button" onClick={onOpenPrivacy} className="min-h-11 cursor-pointer px-1">
+            <button
+              type="button"
+              onClick={onOpenPrivacy}
+              className="min-h-11 min-w-11 cursor-pointer px-1"
+            >
               Privacy
             </button>
-            <button type="button" onClick={onOpenTerms} className="min-h-11 cursor-pointer px-1">
+            <button
+              type="button"
+              onClick={onOpenTerms}
+              className="min-h-11 min-w-11 cursor-pointer px-1"
+            >
               Terms
             </button>
           </nav>
