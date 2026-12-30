@@ -25,6 +25,10 @@ alter table public.consents
   add constraint consents_kind_check
   check (kind in ('health_answers', 'analytics', 'community_rules', 'care'));
 
+-- has_consent() takes her latest row by created_at. now() is fixed per transaction, so a grant and
+-- a withdrawal saved in one transaction tied; clock_timestamp() orders them as they happened.
+alter table public.consents alter column created_at set default clock_timestamp();
+
 -- Admins keep reading consent records, except Care: even "she uses Care" is a health hint.
 drop policy "consents: read own or admin" on public.consents;
 create policy "consents: read own, or admin except care"
