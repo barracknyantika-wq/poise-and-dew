@@ -960,6 +960,7 @@ export type Database = {
       answer_trivia: { Args: { question: string; choice: number }; Returns: { feedback: string; nudge: string }[] };
       circle_member_count: { Args: { circle: string }; Returns: number };
       moderate: { Args: { target_type: string; target_id: string; action: string; note?: string; suspend_days?: number }; Returns: undefined };
+      my_access: { Args: Record<PropertyKey, never>; Returns: Json };
       reminder_respects_quiet_hours: { Args: { target_type: string }; Returns: boolean };
     };
     Enums: { [_ in never]: never };

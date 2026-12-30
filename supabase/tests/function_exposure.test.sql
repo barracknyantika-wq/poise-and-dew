@@ -28,8 +28,8 @@ select is(
   (select string_agg(p.proname, ', ' order by p.proname)
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'EXECUTE')),
-  'answer_trivia, circle_member_count, moderate, reminder_respects_quiet_hours',
-  'signed-in members can execute only the three RPCs and the quiet-hours rule in public'
+  'answer_trivia, circle_member_count, moderate, my_access, reminder_respects_quiet_hours',
+  'signed-in members can execute only the app RPCs and the quiet-hours rule in public'
 );
 
 select is(
