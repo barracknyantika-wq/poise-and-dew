@@ -40,6 +40,35 @@ jobs:
           version: 3.8.0
       - run: supabase start
       - run: supabase db reset
+      - name: Record the seed baseline (auth.users, profiles, nicknames)
+        run: |
+          supabase db query --read-only --output-format json \
+            "select (select count(*) from auth.users)::int as users, (select count(*) from public.profiles)::int as profiles, (select count(*) from public.nicknames)::int as nicknames" \
+            | jq -ce '.rows[0]' > "$RUNNER_TEMP/seed-baseline.json"
+          echo "Seed baseline: $(cat "$RUNNER_TEMP/seed-baseline.json")"
       - run: supabase test db
+      - name: Each test file leaves auth.users, profiles and nicknames at the seed baseline
+        run: |
+          counts() {
+            supabase db query --read-only --output-format json \
+              "select (select count(*) from auth.users)::int as users, (select count(*) from public.profiles)::int as profiles, (select count(*) from public.nicknames)::int as nicknames" \
+              | jq -ce '.rows[0]'
+          }
+          base=$(cat "$RUNNER_TEMP/seed-baseline.json")
+          now=$(counts)
+          if [ "$now" != "$base" ]; then
+            echo "::error::After the full run: seed baseline $base, now $now"
+          fi
+          for f in supabase/tests/*.test.sql; do
+            before=$(counts)
+            supabase test db "$f" > /dev/null || { echo "::error file=$f::$f fails when run on its own"; exit 1; }
+            after=$(counts)
+            if [ "$after" != "$before" ]; then
+              echo "::error file=$f::$f left rows behind (seed baseline $base, before $before, after $after)"
+              exit 1
+            fi
+          done
+          if [ "$now" != "$base" ]; then exit 1; fi
+          echo "Every file leaves the seed baseline unchanged: $base"
       - if: always()
         run: supabase stop --no-backup
