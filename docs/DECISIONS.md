@@ -3,7 +3,17 @@
 Locked product decisions. Newest first. Change one only with the client's agreement, and record the change here.
 Working decisions about tooling and setup live in docs/PROGRESS.md.
 
-## 31 Dec 2026: Database function exposure (task 1.4b, part A)
+## 30 Dec 2026: Delete account (task 1.5b)
+Required by Google Play, and urgent because Care is health data.
+- **Where:** in the app at Me > Account > Delete my account, and on the public page `/delete-account` (admin site) with an email route for anyone who can't use the app.
+- **Confirmation:** she types DELETE and re-enters her password or an emailed code. The server needs a sign-in from the last 10 minutes (the token's `amr` timestamp). Cancel is as large as Delete; nothing is pre-filled.
+- **Order on the server:** Edge Function `delete-account` checks her token, cancels any Paystack card subscription first, then calls `public.delete_account(her id)`. If the cancel fails, nothing is deleted and she is told, so she is never charged after deletion. M-Pesa plans renew by hand, so there is nothing to cancel.
+- **Lounge content is deleted, not anonymised:** her posts, her replies, other members' replies under her posts, reactions on her content and reports about her or her content. She asked for deletion, so we delete.
+- **Payments are deleted with the account** (the existing cascade). Paystack's own records remain the accounting record. *For Paula's accountant to confirm* that this meets the record-keeping rules; if not, we switch to keeping payments with the member link removed.
+- **Kept:** moderation log entries (admin accountability; after deletion they point to no one), and an `account_deletions` row with only a random id and a time. No personal data.
+- **One exception to the function exposure rule below:** `delete_account` is a definer function in `public` because the Edge Function reaches it through the API. It is executable by `service_role` only, never by anon or members.
+
+## 30 Dec 2026: Database function exposure (task 1.4b, part A)
 
 - Every function in `public` can be called over the API (`/rest/v1/rpc`) by anyone holding EXECUTE on it.
 - **Rule:** a new security definer function goes in the `private` schema unless the app calls it as an RPC. `private` is not exposed by the API; members get USAGE on it only so RLS policies can evaluate.

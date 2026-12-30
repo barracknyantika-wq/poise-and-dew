@@ -56,17 +56,21 @@ Last updated: 30 Dec 2026
   - Fixed: `has_consent()` could pick the wrong row when a grant and a withdrawal were saved in one transaction (consents now default to `clock_timestamp()`).
   - 45 new pgTAP assertions in `supabase/tests/care.test.sql`; 204 across all suites.
 
+- Task 1.4b + 1.5b security hardening and delete account (**local only: migrations not pushed, function not deployed**):
+  - Part A: the nine RLS helpers moved to `private`; anon can execute nothing in `public`; members keep only `answer_trivia`, `moderate` (admins only inside), `circle_member_count` and `reminder_respects_quiet_hours`; default privileges revoke EXECUTE on new functions. Rule in DECISIONS and COMPLIANCE. pgTAP `function_exposure` (21).
+  - Part B: `account_deletions` and `delete_account` (service role only), Edge Function `delete-account` (fresh sign-in, Paystack cancel first, a failed cancel blocks deletion), Me > Account > Delete my account in the app, public page `/delete-account` on the admin site. pgTAP `delete_account` (14); Vitest: handler (13), app screen (7), API mapping (4), page (4).
+
 ## In progress
 
 - Waiting on your font choice; then remove the switcher (`apps/member/src/app/fontSwitcher.ts`, `fontParam`, `packages/ui/src/fonts/`) and the unused @fontsource packages.
 
 ## Next
 
-- Push migration `20261230000100_care_and_venue.sql` to the linked project when you say so (`npx supabase db push --remote --dry-run`, then without `--dry-run`).
+- You push migrations `20261230000100_care_and_venue.sql`, `20261231000100_private_functions.sql` and `20261231000200_delete_account.sql` (`npx supabase db push --remote --dry-run`, then without `--dry-run`), rerun `npx supabase db advisors --remote`, set `PAYSTACK_SECRET_KEY` and deploy `delete-account` (docs/SUPABASE_SETUP.md section 9).
 
 - Your review of task 1.4c. Real keyboard behaviour needs the first APK (Phase 2).
 
-- Task 1.4b: delete account (Edge Function). Task 2.x: Android pipeline, then Google sign in.
+- Task 2.x: Android pipeline, then Google sign in.
 - Apply the Auth dashboard settings in docs/SUPABASE_SETUP.md section 5 (email codes).
 
 ## Decisions
@@ -101,6 +105,8 @@ Last updated: 30 Dec 2026
 - The intake still says "Question {step} of 6". Fixed with the survey in task 3.1.
 
 ## Open questions (before Phase 1)
+
+Delete account: Paula's support email for the `/delete-account` page (placeholder now), and her accountant's confirmation that deleting in-app payment rows is fine while Paystack keeps its records (docs/DECISIONS.md, 30 Dec 2026).
 
 Seed the linked project or keep it clean? (docs/SUPABASE_SETUP.md section 6)
 

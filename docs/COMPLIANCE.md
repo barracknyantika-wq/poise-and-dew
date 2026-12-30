@@ -25,7 +25,7 @@ Circles lets members publish text that other members see, so the app falls under
 - [x] No function in `public` is executable by signed-out visitors; RLS helpers live in `private`, which the API does not expose. (task 1.4b, `function_exposure` test)
 - [x] Every security definer function sets `search_path = ''`. (same test)
 - [ ] Supabase Security Advisor shows no "function executable by anon/authenticated" warnings on the linked project after the push.
-- Rule for new functions: `private` unless the app calls it; public RPCs check the caller inside (docs/DECISIONS.md, 31 Dec 2026).
+- Rule for new functions: `private` unless the app calls it; public RPCs check the caller inside (docs/DECISIONS.md, 30 Dec 2026).
 
 ## Google Play: account deletion
 - [x] In the app: Me > Account > Delete my account. Needs DELETE typed and a fresh sign-in (password or emailed code); clear Cancel. (task 1.5b, `DeleteAccount.test.tsx`)
@@ -39,7 +39,7 @@ Circles lets members publish text that other members see, so the app falls under
 ## Privacy (Kenya Data Protection Act)
 - [ ] Health answers optional, behind explicit consent, never shown in Circles or sent to third parties (docs/DECISIONS.md).
 - [ ] Circles show nicknames only; no name, email or photo.
-- [x] Account deletion removes the member's posts, comments (and others' replies under her posts), reactions, reports she filed or that target her content, and blocks both ways. Deleted, not anonymised, because she asked for deletion (docs/DECISIONS.md, 31 Dec 2026). Moderation log entries are kept and point to no one.
+- [x] Account deletion removes the member's posts, comments (and others' replies under her posts), reactions, reports she filed or that target her content, and blocks both ways. Deleted, not anonymised, because she asked for deletion (docs/DECISIONS.md, 30 Dec 2026). Moderation log entries are kept and point to no one.
 - [ ] Privacy policy names Supabase, Firebase (push only) and Paystack as processors and describes Circles content (task 5.4).
 
 ## Care (health appointments, Pro)

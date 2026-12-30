@@ -25,6 +25,7 @@ Most member-owned columns are `member_id uuid default auth.uid()` referencing `p
 | `20261228000100_private_helpers.sql` | moves `is_hidden_for_me` and `contains_blocked_term` to the `private` schema (not exposed by the API) |
 | `20261230000100_care_and_venue.sql` | visits `place` renamed `venue_name` plus `venue_area`; care flag, `plans.care_access`, care consent kind (hidden from admins), consents ordered by `clock_timestamp()`; reminders `care_appointment`; care_appointments, `can_add_care()`, `reminder_respects_quiet_hours()` |
 | `20261231000100_private_functions.sql` | moves the nine RLS helpers to `private`, re-points every function body, removes EXECUTE from anon on everything in `public`, members keep only the RPCs below |
+| `20261231000200_delete_account.sql` | `account_deletions` (audit, no personal data), `delete_account(target)` (service role only) |
 
 ## Error codes raised by the database
 | Code | Meaning |
@@ -54,6 +55,7 @@ RLS helpers are in the `private` schema (not exposed by the API; members have EX
 - `private.trivia_tier_allowed(tier)`, `answer_trivia(question, choice)` (public RPC): see Trivia.
 - `private.can_add_care()`: care flag on, her plan has `care_access`, and her latest `care` consent is granted.
 - `reminder_respects_quiet_hours(target_type)`: false for `visit` and `care_appointment` (fixed-time appointments), true otherwise. For the reminder engine (task 4.1).
+- `delete_account(target)`: **service role only** (called by the `delete-account` Edge Function). Deletes other members' reactions and reports on her content and reports about her, then her `auth.users` row; every member table cascades from it. Writes an `account_deletions` row and returns its id as her reference. Moderation log entries are kept.
 
 ## Core
 ### profiles
@@ -75,6 +77,9 @@ notification_prefs: one row per member, created with the profile: visit, routine
 
 ### feature_flags
 `key` (`circles`, `trivia`, `care`), `enabled` (seeded **false**), `updated_by`, `updated_at`. Anyone, including signed-out visitors, reads; only admins update. Every Circles, Trivia and Care policy and function checks it.
+
+### account_deletions
+`id` (random reference shown to her), `deleted_at`. No member id or other personal data. Admins read (to count deletions); only `delete_account` writes.
 
 ### admin_users
 `user_id`, `role` (`owner`, `staff`). Readable by the admin and herself; written only by the service role.
@@ -148,4 +153,4 @@ Readable with the trivia flag on and a tier within her plan: Essential sees free
 `member_id`, `question_id`, `answered_index`, `answered_at`. Her progress; she reads her own and writes only through `answer_trivia(question, choice)`, which checks the flag and tier, keeps her first answer, and returns the feedback for her option and the nudge.
 
 ## Tests
-`supabase/tests/*.test.sql` (pgTAP): `admin_users_rls`, `core`, `money`, `planner`, `circles`, `trivia`, `care`, `function_exposure`, `rls_coverage`. CI runs them on Supabase (`supabase test db`); `npm run check` runs the same files on PGlite with a pgTAP shim. `rls_coverage` fails if any table lacks RLS, if `anon` can read anything but feature_flags and plans, or if members can write payments, subscriptions, reminders, the moderation log or trivia progress.
+`supabase/tests/*.test.sql` (pgTAP): `admin_users_rls`, `core`, `money`, `planner`, `circles`, `trivia`, `care`, `function_exposure`, `delete_account`, `rls_coverage`. CI runs them on Supabase (`supabase test db`); `npm run check` runs the same files on PGlite with a pgTAP shim. `rls_coverage` fails if any table lacks RLS, if `anon` can read anything but feature_flags and plans, or if members can write payments, subscriptions, reminders, the moderation log or trivia progress.

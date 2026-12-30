@@ -73,7 +73,14 @@ where n.nspname = 'public' and c.relkind = 'r' order by 1;
 ```
 Expected: 29 rows, all `true`. Grants: anon reads only `feature_flags` and `plans`; members cannot write `subscriptions`, `payments`, `reminders`, `moderation_actions`, `trivia_unlocks`; `payments.raw_payload` not readable by members (same checks as `supabase/tests/rls_coverage.test.sql`).
 
-## 8. Advisor warnings accepted (28 Dec 2026)
+## 8. Advisor warnings (28 Dec 2026, superseded 30 Dec 2026)
+Migration `20261231000100_private_functions.sql` moves the helpers below into `private` and removes anon's EXECUTE in `public`. After you push it, `db advisors` should show none of these; tick the item in COMPLIANCE.md. The original note follows for history.
 `db advisors` reports security definer functions callable over the API. These are intentional: each answers only about the caller or checks admin itself.
 `active_plan`, `answer_trivia`, `can_use_circles`, `circle_member_count`, `feature_enabled` (also anon: the app reads flags before sign in), `has_consent`, `is_admin`, `is_circle_member`, `moderate` (admins only), `plan_allows`, `trivia_tier_allowed`.
 The two that would leak (`is_hidden_for_me`, `contains_blocked_term`) live in the `private` schema, which the API does not expose.
+
+## 9. Edge Function: delete-account (you deploy it)
+- Code: `supabase/functions/delete-account/` (`index.ts` is the Deno entry, `handler.ts` the tested logic). `verify_jwt = true` in `supabase/config.toml`.
+- Secrets it reads, by name only: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (all three injected by Supabase) and `PAYSTACK_SECRET_KEY` (set it yourself, Dashboard > Edge Functions > Secrets, or `npx supabase secrets set PAYSTACK_SECRET_KEY=...` typed by you). It never logs headers, tokens or keys.
+- Order: push migrations first (`delete_account` must exist), then `npx supabase functions deploy delete-account`.
+- After deploying, check once with a test account on the phone: delete succeeds, the account is gone in Authentication > Users, and `select count(*) from account_deletions` went up by one. Also confirm the token carries `amr` with a timestamp (a fresh sign-in is required; if every attempt says "Please confirm it's you again", tell me).
