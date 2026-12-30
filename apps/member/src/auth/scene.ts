@@ -16,3 +16,22 @@ export const HEADLINES: Record<'welcome' | 'sign_in' | 'sign_up' | 'forgot' | 'v
   forgot: "Let's get you back in",
   verify: 'Almost there',
 };
+
+/** Three intro slides over the same portrait (design canvas, "Welcome (photo)"). */
+export const WELCOME_SLIDES = [
+  {
+    eyebrow: 'Your personal beauty planner',
+    title: HEADLINES.welcome,
+    body: 'Routines, visits and reminders in one calm place, shaped around your skin, hair and nails.',
+  },
+  {
+    eyebrow: 'Routines and reminders',
+    title: 'Little rituals, kept',
+    body: 'Morning and evening steps, and reminders that arrive even when the app is closed.',
+  },
+  {
+    eyebrow: 'Community Lounge',
+    title: 'Swap what works',
+    body: 'Talk with women who share your skin, hair and nails, under a nickname.',
+  },
+] as const;

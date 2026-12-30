@@ -47,18 +47,21 @@ export function AuthNavigator() {
     );
   }
 
+  // Welcome is its own full-bleed portrait (task 1.7); the other screens share the photo hero.
+  if (route.name === 'welcome') {
+    return (
+      <Welcome
+        onCreateAccount={() => setRoute({ name: 'sign_up' })}
+        onSignIn={() => setRoute({ name: 'sign_in' })}
+        onOpenPrivacy={legal('privacy', 'welcome')}
+        onOpenTerms={legal('terms', 'welcome')}
+      />
+    );
+  }
+
   return (
     <AuthScene headline={HEADLINES[route.name]}>
       <AnimatePresence mode="wait" initial={false}>
-        {route.name === 'welcome' && (
-          <Welcome
-            key="welcome"
-            onCreateAccount={() => setRoute({ name: 'sign_up' })}
-            onSignIn={() => setRoute({ name: 'sign_in' })}
-            onOpenPrivacy={legal('privacy', 'welcome')}
-            onOpenTerms={legal('terms', 'welcome')}
-          />
-        )}
         {route.name === 'sign_in' && (
           <SignIn
             key="sign_in"

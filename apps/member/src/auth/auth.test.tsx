@@ -86,7 +86,7 @@ describe('session flow', () => {
   it('a new member signs up, confirms her code, chooses consent, then sees the survey', async () => {
     const { services, api } = testServices();
     render(<App services={services} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Create an account' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Get started' }));
     await screen.findByLabelText('First name'); // after the sign in screen's exit animation
     type('First name', 'Wanjiru');
     type('Email', 'wanjiru@example.test');
@@ -200,10 +200,10 @@ describe('session flow', () => {
 });
 
 describe('welcome and the photo hero', () => {
-  it('goes from Welcome to Sign in and back, changing the headline over the photo', async () => {
+  it('goes from Welcome to Sign in and back, and Get started opens sign up', async () => {
     render(<App services={testServices().services} />);
     expect(await welcome()).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Create an account' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Get started' })).toBeInTheDocument();
 
     await openSignIn();
     expect(await screen.findByRole('heading', { name: HEADLINES.sign_in })).toBeInTheDocument();
@@ -211,7 +211,7 @@ describe('welcome and the photo hero', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(await welcome()).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create an account' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Get started' }));
     expect(await screen.findByRole('heading', { name: HEADLINES.sign_up })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
   });
@@ -229,7 +229,7 @@ describe('welcome and the photo hero', () => {
 
   it('carries only a handful of dew sparkles', async () => {
     render(<App services={testServices().services} />);
-    await welcome();
+    await openSignIn();
     expect(screen.getAllByTestId('dew-sparkle').length).toBeLessThanOrEqual(6);
   });
 });
