@@ -5,6 +5,26 @@ Add an entry before an asset is committed.
 
 ## Photos
 
+### AI-generated stand-ins (task 1.7): replace before release
+
+These five photos are **AI-generated stand-ins**, used only to build and review the design. They
+must be **replaced with licensed photography before release**. Record each replacement's
+photographer and licence here.
+
+| File in the app | Shows | Used in | Size |
+| --- | --- | --- | --- |
+| `apps/member/src/assets/photos/welcome.webp` | portrait of a woman with natural curly hair | Welcome (signed out), full-bleed | 1080 x 1920, about 70 KB |
+| `apps/member/src/assets/photos/avatar.webp` | smiling woman, head and shoulders | Today, the sample member's avatar | 256 x 256, about 4 KB |
+| `apps/member/src/assets/photos/serum.webp` | amber dropper bottle | Today, Recommended product placeholder | 600 x 450, about 17 KB |
+| `apps/member/src/assets/photos/cream.webp` | white cream jar | Today, Recommended product placeholder | 600 x 450, about 9 KB |
+| `apps/member/src/assets/photos/petals.webp` | pink peony with dew | Today, first insight card | 800 x 533, about 15 KB |
+
+- Source PNGs: `docs/design/assets/photos/*.png` (not committed; git-ignored).
+- Made with `node scripts/optimise-photos.mjs` (local ffmpeg, WebP, each under 150 KB). Bundled
+  in the app, never loaded from a remote host.
+- Product photos come from the admin app later; until then these are placeholders only and
+  name no real brand.
+
 ### Welcome hero: pink camellia
 
 - Source file: `docs/design/assets/welcome-flower.jpg` (4000 x 6000 JPG, not shipped)

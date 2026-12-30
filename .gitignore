@@ -42,3 +42,6 @@ Thumbs.db
 
 # Raw screencast frames (regenerate with npm run capture); GIF/MP4 and screenshots are committed
 docs/design/built/motion/*/
+
+# Design stand-in photo sources (large PNGs); the optimised WebP files ship (scripts/optimise-photos.mjs)
+docs/design/assets/photos/*.png
