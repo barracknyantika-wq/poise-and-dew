@@ -5,6 +5,8 @@ export { Card, PressableCard, type CardProps, type PressableCardProps } from './
 export { Chip, type ChipProps } from './Chip';
 export { Switch, type SwitchProps } from './Switch';
 export { TickCircle, type TickCircleProps } from './TickCircle';
+export { RoundCheck, type RoundCheckProps } from './RoundCheck';
+export { TickDot } from './TickDot';
 export { Segmented, type SegmentedOption, type SegmentedProps } from './Segmented';
 export { Sheet, type SheetProps } from './Sheet';
 export { Skeleton, type SkeletonProps } from './Skeleton';

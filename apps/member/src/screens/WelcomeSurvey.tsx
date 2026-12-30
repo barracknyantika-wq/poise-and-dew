@@ -1,6 +1,5 @@
-import { Check } from 'lucide-react';
-import { Button, cn, popSpring, useReducedMotionSafe } from '@poise/ui';
-import { AnimatePresence, m } from 'motion/react';
+import { Button, TickDot, cn, useReducedMotionSafe } from '@poise/ui';
+import { m } from 'motion/react';
 import { useState } from 'react';
 import { SKIN_OPTIONS, SURVEY_STEPS } from '../sample/data';
 
@@ -100,27 +99,8 @@ export function WelcomeSurvey({
                 <span className="block text-[16px] font-semibold text-plum">{opt.label}</span>
                 <span className="block text-[13px] text-muted">{opt.detail}</span>
               </span>
-              <span
-                aria-hidden="true"
-                className="relative block h-6 w-6 shrink-0 rounded-full border-[1.5px] border-muted/50"
-              >
-                <AnimatePresence initial={false}>
-                  {selected && (
-                    <m.span
-                      className="absolute -inset-[1.5px] flex items-center justify-center rounded-full bg-burgundy"
-                      initial={reduced ? { opacity: 0 } : { scale: 0.3, opacity: 0 }}
-                      animate={reduced ? { opacity: 1 } : { scale: 1, opacity: 1 }}
-                      exit={{ opacity: 0, transition: { duration: 0.12 } }}
-                      transition={popSpring}
-                    >
-                      <Check
-                        className="h-4 w-4 text-surface"
-                        strokeWidth={2.6}
-                        aria-hidden="true"
-                      />
-                    </m.span>
-                  )}
-                </AnimatePresence>
+              <span className="relative">
+                <TickDot checked={selected} />
               </span>
             </m.button>
           );

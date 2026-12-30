@@ -7,6 +7,7 @@ import { Segmented } from './Segmented';
 import { Sheet } from './Sheet';
 import { Switch } from './Switch';
 import { TickCircle } from './TickCircle';
+import { RoundCheck } from './RoundCheck';
 
 function ControlledSwitch() {
   const [on, setOn] = useState(false);
@@ -34,6 +35,49 @@ describe('TickCircle', () => {
     render(<TickCircle checked={false} onChange={onChange} label="SPF 30+" />);
     fireEvent.click(screen.getByRole('checkbox', { name: 'SPF 30+' }));
     expect(onChange).toHaveBeenCalledWith(true);
+  });
+
+  it('draws the 22 px design tick inside a 44 px target, filled only when on', () => {
+    const { rerender } = render(<TickCircle checked={false} onChange={() => {}} label="SPF 30+" />);
+    const box = screen.getByRole('checkbox', { name: 'SPF 30+' });
+    expect(box).toHaveClass('h-11', 'w-11');
+    const dot = box.querySelector('[data-tick-dot]');
+    expect(dot).toHaveClass('h-[22px]', 'w-[22px]');
+    expect(dot?.querySelector('.border-tick-border')).not.toBeNull();
+    expect(box.querySelector('[data-tick-on]')).toBeNull();
+    rerender(<TickCircle checked onChange={() => {}} label="SPF 30+" />);
+    expect(box).toHaveAttribute('aria-checked', 'true');
+    expect(box.querySelector('[data-tick-on]')).toHaveClass('bg-burgundy');
+  });
+});
+
+function ControlledRoundCheck() {
+  const [on, setOn] = useState(false);
+  return (
+    <RoundCheck checked={on} onChange={setOn}>
+      I agree to the community rules
+    </RoundCheck>
+  );
+}
+
+describe('RoundCheck', () => {
+  it('is a native checkbox named by its label that toggles its checked state', () => {
+    render(<ControlledRoundCheck />);
+    const box = screen.getByRole('checkbox', { name: 'I agree to the community rules' });
+    expect(box.tagName).toBe('INPUT');
+    expect(box).not.toBeChecked();
+    fireEvent.click(box);
+    expect(box).toBeChecked();
+    expect(box.parentElement?.querySelector('[data-tick-on]')).not.toBeNull();
+    fireEvent.click(screen.getByText('I agree to the community rules'));
+    expect(box).not.toBeChecked();
+  });
+
+  it('gives the tick a 44 px touch target with the round design tick', () => {
+    render(<ControlledRoundCheck />);
+    const box = screen.getByRole('checkbox');
+    expect(box.parentElement).toHaveClass('h-11', 'w-11');
+    expect(box.parentElement?.querySelector('[data-tick-dot]')).toHaveClass('h-[22px]');
   });
 });
 

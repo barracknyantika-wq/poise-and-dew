@@ -1,4 +1,4 @@
-import { CLIENT_ICONS, NavIcon, cn } from '@poise/ui';
+import { CLIENT_ICONS, NavIcon, RoundCheck, cn } from '@poise/ui';
 import type { ReactNode } from 'react';
 
 /** The client's community icon in a soft round badge. */
@@ -32,7 +32,7 @@ export function Benefit({ icon, children }: { icon: ReactNode; children: ReactNo
   );
 }
 
-/** A round tick box with a label; the whole row is the 44 px target. */
+/** A round tick box with a label (the design's round tick; the tick area is the 44 px target). */
 export function AgreeBox({
   checked,
   onChange,
@@ -43,14 +43,8 @@ export function AgreeBox({
   children: ReactNode;
 }) {
   return (
-    <label className="flex min-h-11 cursor-pointer items-start gap-3 py-1 text-[13.5px] leading-snug text-plum">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="mt-0.5 h-[22px] w-[22px] shrink-0 cursor-pointer rounded-full accent-[var(--color-burgundy)]"
-      />
-      <span>{children}</span>
-    </label>
+    <RoundCheck checked={checked} onChange={onChange}>
+      {children}
+    </RoundCheck>
   );
 }

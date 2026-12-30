@@ -14,6 +14,7 @@ import {
   Stagger,
   StaggerItem,
   TickCircle,
+  TickDot,
   cn,
 } from '@poise/ui';
 import { Bell } from 'lucide-react';
@@ -191,7 +192,7 @@ export function Today({
                       aria-hidden="true"
                       className="inline-flex h-11 w-11 items-center justify-center"
                     >
-                      <span className="block h-7 w-7 rounded-full border-[1.5px] border-muted/50" />
+                      <TickDot checked={false} />
                     </span>
                     <span className="flex-1 text-[15.5px]">Evening routine</span>
                     <span className="text-[14px] text-muted">9:00 PM</span>
