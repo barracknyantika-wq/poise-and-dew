@@ -36,7 +36,7 @@ export function Welcome({
   const slide = WELCOME_SLIDES[index];
   const start = useRef<{ x: number; y: number } | null>(null);
 
-  const go = (next: number) => dispatch({ type: 'swipe', index: next });
+  const step = (delta: 1 | -1) => dispatch({ type: 'step', delta });
 
   const onPointerDown = (e: PointerEvent) => {
     if ((e.target as Element).closest('button, a, [role="alert"]')) return;
@@ -51,12 +51,12 @@ export function Welcome({
     const dx = e.clientX - from.x;
     const dy = e.clientY - from.y;
     if (e.type === 'pointerup' && Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy)) {
-      go(index + (dx < 0 ? 1 : -1));
+      step(dx < 0 ? 1 : -1);
     }
   };
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'ArrowRight') go(index + 1);
-    else if (e.key === 'ArrowLeft') go(index - 1);
+    if (e.key === 'ArrowRight') step(1);
+    else if (e.key === 'ArrowLeft') step(-1);
     else return;
     e.preventDefault();
   };

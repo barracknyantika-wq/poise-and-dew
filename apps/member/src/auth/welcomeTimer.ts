@@ -25,6 +25,8 @@ export interface WelcomeTimerState {
 export type WelcomeTimerAction =
   | { type: 'tick'; dt: number }
   | { type: 'swipe'; index: number }
+  /** Next or previous slide from wherever it is now (a swipe or an arrow key). */
+  | { type: 'step'; delta: 1 | -1 }
   | { type: 'hold'; reason: HoldReason }
   | { type: 'release'; reason: HoldReason }
   | { type: 'reduced'; value: boolean };
@@ -60,6 +62,13 @@ export function welcomeTimer(
       return {
         ...state,
         index: wrap(action.index, state.count),
+        elapsed: 0,
+        cycle: state.cycle + 1,
+      };
+    case 'step':
+      return {
+        ...state,
+        index: wrap(state.index + action.delta, state.count),
         elapsed: 0,
         cycle: state.cycle + 1,
       };

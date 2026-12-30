@@ -68,6 +68,14 @@ describe('welcome autoplay timer', () => {
     expect(run(s, { type: 'swipe', index: 3 }).index).toBe(0);
   });
 
+  it('steps from the current slide, so two quick swipes move two slides', () => {
+    let s = run(initialWelcomeTimer(3), { type: 'step', delta: 1 }, { type: 'step', delta: 1 });
+    expect(s).toMatchObject({ index: 2, elapsed: 0, cycle: 2 });
+    s = run(s, { type: 'step', delta: 1 });
+    expect(s.index).toBe(0);
+    expect(run(s, { type: 'step', delta: -1 }).index).toBe(2);
+  });
+
   it('never autoplays with reduced motion, but swiping still works', () => {
     let s = initialWelcomeTimer(3, true);
     expect(isRunning(s)).toBe(false);
