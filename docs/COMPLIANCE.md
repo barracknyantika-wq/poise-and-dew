@@ -26,3 +26,26 @@ Circles lets members publish text that other members see, so the app falls under
 - [ ] Circles show nicknames only; no name, email or photo.
 - [ ] Account deletion removes the member's posts, comments, reactions, reports she filed and blocks she made, or anonymises them where removal would break other members' threads (decide with Paula and the privacy policy).
 - [ ] Privacy policy names Supabase, Firebase (push only) and Paystack as processors and describes Circles content (task 5.4).
+
+## Care (health appointments, Pro)
+
+Care stores health information: conditions, doctors, notes and prescription notes. Do not switch the `care` flag on until every box here is ticked.
+
+### Kenya Data Protection Act 2019
+- [ ] Health data is sensitive personal data. It is processed only with her explicit, separate Care consent (`consents.kind = 'care'`), recorded with the wording version and time. (database built, task 1.5)
+- [ ] Purpose limitation: Care is used only to show her own appointments and send her own reminders. Never analytics, never the Community Lounge, never third parties. Push messages for Care say only "You have an appointment" style text, with no condition on the lock screen.
+- [ ] Data minimisation: text only, no images or files, length limits on every field. (database built)
+- [ ] She can see, export and delete her Care data; deleting her account removes it and its reminders. (deletion tested, export to build)
+- [ ] Withdrawing consent stops new entries; she can still read and delete what she saved. (database built and tested)
+- [ ] Access is owner only: no admin or moderator access, verified by RLS tests. (database built and tested)
+- [ ] Registration with the Office of the Data Protection Commissioner, if required for this processing, confirmed with Paula's adviser.
+
+### UK and EU members (GDPR)
+- [ ] Special category data (Article 9): explicit consent as the lawful basis, recorded and withdrawable.
+- [ ] Rights of access, portability and erasure met by the export and account deletion.
+- [ ] International transfer: data is stored in Supabase's Cape Town region; the privacy policy states this and the safeguard used.
+
+### Before switching Care on
+- [ ] The privacy policy describes Care, its consent and retention, and has had **legal review**.
+- [ ] Play Data Safety form declares health information (collected, not shared, deletable).
+

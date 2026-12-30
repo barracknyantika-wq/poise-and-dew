@@ -103,6 +103,11 @@ Order: reminders (4.1, 4.2), payments (4.3) and the admin dashboard with moderat
 - 5.6 Submit the production release on Tue 19 Jan. Launch target Sat 23 Jan.
 - 5.7 Handover: transfer Supabase, Firebase, Cloudflare, the domain and the Play account to Paula's ownership, hand over a credentials list and the docs, then two months of free bug fixes begin.
 
+## Post-launch (after Sat 23 Jan)
+Agreed 30 Dec 2026, not scheduled before launch:
+- Salon and dermatologist provider profiles, provider subscriptions, availability, calendar linking and QR codes.
+- Care (Pro): the database is built behind the `care` flag (task 1.5). The Care screens are not scheduled yet; if they ship before launch, docs/COMPLIANCE.md (Care) must be complete first.
+
 ## Risks and how we handle them
 - Google verification and the 14 day test can slip the dates. Start early, and ask Paula about an organization account.
 - Production access after the closed test is reviewed by Google, so the submission date may move.

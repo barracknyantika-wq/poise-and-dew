@@ -3,6 +3,37 @@
 Locked product decisions. Newest first. Change one only with the client's agreement, and record the change here.
 Working decisions about tooling and setup live in docs/PROGRESS.md.
 
+## 30 Dec 2026: Community Lounge, visit venues and Care (task 1.5)
+
+Requested by the client (Paula). Database built and tested locally (not pushed yet); no UI.
+
+### Community Lounge
+- The member-facing name for Circles is **Community Lounge**. Code, tables, routes and docs keep `circles`.
+
+### Visit venue
+- A visit can have a venue: `venue_name` (salon or clinic) and `venue_area` (town or place). Both optional free text.
+- `venue_name` replaces the earlier `visits.place` column (renamed, not duplicated).
+
+### Care (Pro feature)
+- Private appointments for a skin, hair or scalp condition: condition, facility name and area, doctor name (optional), date and time (stored in UTC), notes and prescription notes. Text only: no photos or files.
+- Conditions: psoriasis, eczema, acne, hyperpigmentation, keloids, hair loss, other.
+- Care is behind the `care` feature flag (seeded off) and a plan's `care_access` (Pro only for now). Both are checked on the server.
+
+### Care is health data
+- It needs its own explicit consent (`consents.kind = 'care'`), separate from the survey's health consent.
+- Never shown in the Community Lounge, never sent to analytics or any third party.
+- Included in the member's own data export; deleted with her account (including its reminders).
+- Withdrawing consent stops new entries and edits. Existing entries stay readable by her until she deletes them.
+- Owner only. No admin or moderator access, and admins cannot see whether she gave Care consent. The service role touches Care only for her own export and her account deletion; no app screen or admin tool reads it.
+- Care reminders reuse the reminders table and engine (target type `care_appointment`). Fire times are UTC. Like visit reminders, they ignore quiet hours.
+
+### Post-launch (after 23 Jan), not built now
+- Salon and dermatologist provider profiles, their subscriptions, availability, calendar linking and QR codes.
+
+### Open with Paula
+- Yearly vs monthly prices.
+- Is Pro the plan that includes Care?
+
 ## 28 Dec 2026 (later): Photo hero for the signed-out screens (task 1.4c)
 
 - The line-drawn camellia is gone from the whole app. Real photography leads the signed-out screens; elsewhere the dewdrop (DewdropMark) and soft gradient glows replace it. Drawn flowers and emoji are not to come back.
