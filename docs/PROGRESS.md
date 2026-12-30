@@ -60,16 +60,24 @@ Last updated: 30 Dec 2026
   - Part A: the nine RLS helpers moved to `private`; anon can execute nothing in `public`; members keep only `answer_trivia`, `moderate` (admins only inside), `circle_member_count` and `reminder_respects_quiet_hours`; default privileges revoke EXECUTE on new functions. Rule in DECISIONS and COMPLIANCE. pgTAP `function_exposure` (21).
   - Part B: `account_deletions` and `delete_account` (service role only), Edge Function `delete-account` (fresh sign-in, Paystack cancel first, a failed cancel blocks deletion), Me > Account > Delete my account in the app, public page `/delete-account` on the admin site. pgTAP `delete_account` (14); Vitest: handler (13), app screen (7), API mapping (4), page (4).
 
+- Task 1.6 Lounge icon, subscription gate, For you cards, icons (**migration `20261231000300_my_access.sql` local only, not pushed**):
+  - lucide-react for every generic icon; nav Today (Droplet), Calendar, Routines, Lounge (Paula's community icon), Me (User). Reminders behind a bell on Today with a gold "due" dot.
+  - Lounge gate: coming soon (flag off), "Community Lounge is for Members" (Essential), Join the Lounge (nickname and rules), then Circles and Care; Care: "Care is part of Pro" (Member), Care consent (Pro, first use). Reads `my_access()`.
+  - Today: swipeable For you cards from a rules engine in packages/shared, with page dots and Add to routine.
+  - Screens in `docs/design/built/screens/` (03_today, 03b_today_for_you, 06_reminders, 09 to 14 Lounge and Care).
+  - Tests: Vitest 238 (was 161); pgTAP `my_access` (14 checks).
+
 ## In progress
 
 - Waiting on your font choice; then remove the switcher (`apps/member/src/app/fontSwitcher.ts`, `fontParam`, `packages/ui/src/fonts/`) and the unused @fontsource packages.
 
 ## Next
 
-- You push migrations `20261230000100_care_and_venue.sql`, `20261231000100_private_functions.sql` and `20261231000200_delete_account.sql` (`npx supabase db push --remote --dry-run`, then without `--dry-run`), rerun `npx supabase db advisors --remote`, set `PAYSTACK_SECRET_KEY` and deploy `delete-account` (docs/SUPABASE_SETUP.md section 9).
+- You push migrations `20261230000100_care_and_venue.sql`, `20261231000100_private_functions.sql`, `20261231000200_delete_account.sql` and `20261231000300_my_access.sql` (`npx supabase db push --remote --dry-run`, then without `--dry-run`), rerun `npx supabase db advisors --remote`, set `PAYSTACK_SECRET_KEY` and deploy `delete-account` (docs/SUPABASE_SETUP.md section 9).
 
 - Your review of task 1.4c. Real keyboard behaviour needs the first APK (Phase 2).
 
+- Community Lounge home, circle feed, Care and visit venue screens, as designed in the canvas (later tasks).
 - Task 2.x: Android pipeline, then Google sign in.
 - Apply the Auth dashboard settings in docs/SUPABASE_SETUP.md section 5 (email codes).
 
@@ -105,6 +113,8 @@ Last updated: 30 Dec 2026
 - The intake still says "Question {step} of 6". Fixed with the survey in task 3.1.
 
 ## Open questions (before Phase 1)
+
+For you: Paula to review the draft suggestion wording (`packages/shared/src/rules/forYou.ts`), and the Lounge and Care prices for the [PRICE] placeholders.
 
 Delete account: Paula's support email for the `/delete-account` page (placeholder now), and her accountant's confirmation that deleting in-app payment rows is fine while Paystack keeps its records (docs/DECISIONS.md, 30 Dec 2026).
 

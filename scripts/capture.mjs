@@ -284,6 +284,32 @@ try {
     }
   }
 
+  if (want('lounge')) {
+    // Today scrolled to the For you cards (task 1.6).
+    await navigate(`screen=today&now=${NOW}`);
+    await evaluate(
+      `(() => { const el = document.querySelector('[aria-label="For you"]'); window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 320 }); return true; })()`,
+    );
+    await sleep(500);
+    await screenshot(join(outDir, 'screens', '03b_today_for_you.png'));
+    console.log('screen 03b today_for_you');
+    // ---- 3b. Community Lounge and Care gates (task 1.6), from the fake access presets ----
+    ensure(join(outDir, 'screens'));
+    const LOUNGE = [
+      ['09', 'lounge_locked', 'lounge=essential'],
+      ['10', 'lounge_join', 'lounge=join'],
+      ['11', 'lounge_member', 'lounge=member'],
+      ['12', 'care_locked', 'lounge=member&lounge_tab=care'],
+      ['13', 'care_consent', 'lounge=consent&lounge_tab=care'],
+      ['14', 'lounge_coming_soon', 'lounge=off'],
+    ];
+    for (const [num, name, query] of LOUNGE) {
+      await navigate(`screen=lounge&${query}&now=${NOW}`);
+      await screenshot(join(outDir, 'screens', `${num}_${name}.png`));
+      console.log(`screen ${num} ${name}`);
+    }
+  }
+
   if (want('reduced')) {
     // ---- 4. Reduced motion pass ----
     await send('Emulation.setEmulatedMedia', {

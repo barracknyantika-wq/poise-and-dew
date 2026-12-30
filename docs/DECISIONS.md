@@ -3,6 +3,16 @@
 Locked product decisions. Newest first. Change one only with the client's agreement, and record the change here.
 Working decisions about tooling and setup live in docs/PROGRESS.md.
 
+## 30 Dec 2026: Lounge tab, plan gate, For you cards, icons (task 1.6)
+- **Navigation:** Today, Calendar, Routines, Lounge, Me. The Lounge tab uses Paula's community icon file as supplied (112 px mask, like the other client icons). Reminders move behind a bell at the top right of Today, with a gold dot when something is due today.
+- **Naming:** user-facing headings say "Community Lounge"; Circles stays the name of the groups inside it. Code and table names are unchanged.
+- **Flag off:** while the `circles` flag is off, the Lounge tab stays in the nav and says "Community Lounge is coming soon" (chosen over hiding the tab). Care says the same while the `care` flag is off.
+- **Gates, in order:** circles flag, a paid plan (`can_use_circles`), then a nickname and community rules acceptance; inside, Care needs the care flag, a Pro plan, then explicit Care consent (unticked box, wording version `care-v1`; community rules `community-rules-v1`). RLS enforces all of it on the server; the app gate is for comfort.
+- **`my_access()`:** one public RPC for the app, with no argument (answers only about the caller), built from the private helpers RLS uses, so the app never re-computes the 3 day grace. It follows the function exposure rule: authenticated only.
+- **For you:** a rules engine in packages/shared picks up to three cards (hair, skin, nails) from her survey option keys; a card she adds is not offered again. The suggestion wording is **our draft for Paula to review**; the survey's own wording stays locked.
+- **Add to routine is local for now:** the step goes into the app's routine list; writing `routine_steps` comes with the Phase 3 data layer.
+- **Icons:** lucide-react for every generic icon (also in packages/ui). Brand artwork stays as drawn: the dewdrop marks and progress, the loading animation, the animated tick, the Google logo and Paula's own icon files. Today is lucide Droplet and Me is lucide User, as in the design canvas.
+
 ## 30 Dec 2026: Delete account (task 1.5b)
 Required by Google Play, and urgent because Care is health data.
 - **Where:** in the app at Me > Account > Delete my account, and on the public page `/delete-account` (admin site) with an email route for anyone who can't use the app.

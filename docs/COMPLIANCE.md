@@ -47,7 +47,7 @@ Circles lets members publish text that other members see, so the app falls under
 Care stores health information: conditions, doctors, notes and prescription notes. Do not switch the `care` flag on until every box here is ticked.
 
 ### Kenya Data Protection Act 2019
-- [ ] Health data is sensitive personal data. It is processed only with her explicit, separate Care consent (`consents.kind = 'care'`), recorded with the wording version and time. (database built, task 1.5)
+- [ ] Health data is sensitive personal data. It is processed only with her explicit, separate Care consent (`consents.kind = 'care'`), recorded with the wording version and time. (database built, task 1.5; consent screen with an unticked box and wording `care-v1` built, task 1.6)
 - [ ] Purpose limitation: Care is used only to show her own appointments and send her own reminders. Never analytics, never the Community Lounge, never third parties. Push messages for Care say only "You have an appointment" style text, with no condition on the lock screen.
 - [ ] Data minimisation: text only, no images or files, length limits on every field. (database built)
 - [ ] She can see, export and delete her Care data; deleting her account removes it and its reminders. (deletion tested, export to build)
