@@ -22,7 +22,7 @@ select throws_ok('select * from public.survey_answers', '42501', null, 'anon can
 select throws_ok('select * from public.health_answers', '42501', null, 'anon cannot read health answers');
 select throws_ok('select * from public.consents', '42501', null, 'anon cannot read consents');
 select throws_ok('select * from public.devices', '42501', null, 'anon cannot read devices');
-select is((select count(*)::int from public.feature_flags where not enabled), 2, 'anon reads the feature flags, both seeded off');
+select is((select count(*)::int from public.feature_flags where not enabled), 3, 'anon reads the feature flags, all three seeded off');
 reset role;
 
 -- Member A fills in her answers.

@@ -15,8 +15,8 @@ select is(
 select is(
   (select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind = 'r'),
-  29,
-  'the schema has the 29 planned tables (update this when a migration adds one)'
+  30,
+  'the schema has the 30 planned tables (update this when a migration adds one)'
 );
 
 select is(

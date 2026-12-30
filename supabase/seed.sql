@@ -50,12 +50,12 @@ insert into public.routine_logs (member_id, step_id, log_date, done_at) values
   ('a0000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000003', '2026-12-22', '2026-12-22T07:11:00+03:00');
 
 -- ---- Amara's visits (Today and Calendar) -----------------------------------------------------
-insert into public.visits (member_id, service, place, starts_at, notes, status) values
-  ('a0000000-0000-4000-8000-000000000001', 'Brow shaping', 'Serein Skin Studio', '2026-11-24T11:00:00+03:00', null, 'completed'),
-  ('a0000000-0000-4000-8000-000000000001', 'Silk press and trim', 'Maison Texture Atelier', '2026-12-07T10:00:00+03:00', 'Wash, deep condition, silk press', 'completed'),
-  ('a0000000-0000-4000-8000-000000000001', 'Silk press and trim', 'Maison Texture Atelier', '2026-12-15T10:00:00+03:00', 'Wash, deep condition, silk press', 'completed'),
-  ('a0000000-0000-4000-8000-000000000001', 'Hydrafacial', 'Serein Skin Studio', '2026-12-22T14:30:00+03:00', 'Deep cleanse, hydration and LED', 'scheduled'),
-  ('a0000000-0000-4000-8000-000000000001', 'Hair appointment', 'Maison Texture Atelier', '2026-12-28T10:00:00+03:00', null, 'scheduled');
+insert into public.visits (member_id, service, venue_name, venue_area, starts_at, notes, status) values
+  ('a0000000-0000-4000-8000-000000000001', 'Brow shaping', 'Serein Skin Studio', 'Westlands', '2026-11-24T11:00:00+03:00', null, 'completed'),
+  ('a0000000-0000-4000-8000-000000000001', 'Silk press and trim', 'Maison Texture Atelier', 'Kilimani', '2026-12-07T10:00:00+03:00', 'Wash, deep condition, silk press', 'completed'),
+  ('a0000000-0000-4000-8000-000000000001', 'Silk press and trim', 'Maison Texture Atelier', 'Kilimani', '2026-12-15T10:00:00+03:00', 'Wash, deep condition, silk press', 'completed'),
+  ('a0000000-0000-4000-8000-000000000001', 'Hydrafacial', 'Serein Skin Studio', 'Westlands', '2026-12-22T14:30:00+03:00', 'Deep cleanse, hydration and LED', 'scheduled'),
+  ('a0000000-0000-4000-8000-000000000001', 'Hair appointment', 'Maison Texture Atelier', 'Kilimani', '2026-12-28T10:00:00+03:00', null, 'scheduled');
 
 -- ---- Circles ---------------------------------------------------------------------------------
 insert into public.nicknames (member_id, nickname) values

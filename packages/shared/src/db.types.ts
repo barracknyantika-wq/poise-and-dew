@@ -42,6 +42,48 @@ export type Database = {
         };
         Relationships: [];
       };
+      care_appointments: {
+        Row: {
+          id: string;
+          member_id: string;
+          condition: string;
+          facility_name: string;
+          facility_area: string | null;
+          doctor_name: string | null;
+          starts_at: string;
+          notes: string | null;
+          prescription_notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          member_id?: string;
+          condition: string;
+          facility_name: string;
+          facility_area?: string | null;
+          doctor_name?: string | null;
+          starts_at: string;
+          notes?: string | null;
+          prescription_notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          member_id?: string;
+          condition?: string;
+          facility_name?: string;
+          facility_area?: string | null;
+          doctor_name?: string | null;
+          starts_at?: string;
+          notes?: string | null;
+          prescription_notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       circle_members: {
         Row: {
           circle_id: string;
@@ -383,6 +425,7 @@ export type Database = {
           circles_access: boolean;
           rank: number;
           updated_at: string;
+          care_access: boolean;
         };
         Insert: {
           key: string;
@@ -394,6 +437,7 @@ export type Database = {
           circles_access?: boolean;
           rank: number;
           updated_at?: string;
+          care_access?: boolean;
         };
         Update: {
           key?: string;
@@ -405,6 +449,7 @@ export type Database = {
           circles_access?: boolean;
           rank?: number;
           updated_at?: string;
+          care_access?: boolean;
         };
         Relationships: [];
       };
@@ -857,37 +902,40 @@ export type Database = {
           id: string;
           member_id: string;
           service: string;
-          place: string | null;
+          venue_name: string | null;
           starts_at: string;
           notes: string | null;
           price_kes: number | null;
           status: string;
           created_at: string;
           updated_at: string;
+          venue_area: string | null;
         };
         Insert: {
           id?: string;
           member_id?: string;
           service: string;
-          place?: string | null;
+          venue_name?: string | null;
           starts_at: string;
           notes?: string | null;
           price_kes?: number | null;
           status?: string;
           created_at?: string;
           updated_at?: string;
+          venue_area?: string | null;
         };
         Update: {
           id?: string;
           member_id?: string;
           service?: string;
-          place?: string | null;
+          venue_name?: string | null;
           starts_at?: string;
           notes?: string | null;
           price_kes?: number | null;
           status?: string;
           created_at?: string;
           updated_at?: string;
+          venue_area?: string | null;
         };
         Relationships: [];
       };
@@ -896,6 +944,7 @@ export type Database = {
     Functions: {
       active_plan: { Args: { uid: string }; Returns: string };
       answer_trivia: { Args: { question: string; choice: number }; Returns: { feedback: string; nudge: string }[] };
+      can_add_care: { Args: Record<PropertyKey, never>; Returns: boolean };
       can_use_circles: { Args: Record<PropertyKey, never>; Returns: boolean };
       circle_member_count: { Args: { circle: string }; Returns: number };
       feature_enabled: { Args: { flag: string }; Returns: boolean };
@@ -904,6 +953,7 @@ export type Database = {
       is_circle_member: { Args: { circle: string }; Returns: boolean };
       moderate: { Args: { target_type: string; target_id: string; action: string; note?: string; suspend_days?: number }; Returns: undefined };
       plan_allows: { Args: { kind: string; at?: string }; Returns: boolean };
+      reminder_respects_quiet_hours: { Args: { target_type: string }; Returns: boolean };
       trivia_tier_allowed: { Args: { question_tier: string }; Returns: boolean };
     };
     Enums: { [_ in never]: never };
