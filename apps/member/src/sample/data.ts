@@ -285,6 +285,14 @@ export interface AgendaItem {
   price?: string;
 }
 
+/** How many visits a month holds (the Calendar header's subtitle), from the same day marks. */
+export function sampleVisitCount(year: number, month: number): number {
+  const days = new Date(year, month + 1, 0).getDate();
+  let n = 0;
+  for (let day = 1; day <= days; day++) if (sampleKindForDay(year, month, day) === 'visit') n++;
+  return n;
+}
+
 /** Every mark a day carries: visits and me time sit beside the daily routine. */
 export function sampleKindsForDay(year: number, month: number, day: number): CalendarKind[] {
   const main = sampleKindForDay(year, month, day);

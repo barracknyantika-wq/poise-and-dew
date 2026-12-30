@@ -110,6 +110,7 @@ export function AppShell({ now }: { now: Date }) {
                 onToggle={toggle}
                 onOpenCalendar={() => go('calendar')}
                 onOpenReminders={() => go('reminders')}
+                onOpenMe={() => go('me')}
                 steps={steps}
                 onAddSuggestion={addSuggestion}
                 onOpenEvening={() => {
@@ -120,11 +121,21 @@ export function AppShell({ now }: { now: Date }) {
             )}
             {screen === 'calendar' && <Calendar now={now} />}
             {screen === 'routines' && (
-              <Routines done={done} onToggle={toggle} initialPart={routinePart} steps={steps} />
+              <Routines
+                done={done}
+                onToggle={toggle}
+                initialPart={routinePart}
+                steps={steps}
+                onOpenReminders={() => go('reminders')}
+              />
             )}
             {screen === 'reminders' && <Reminders onBack={() => go('today')} />}
             {screen === 'lounge' && (
-              <Lounge onOpenMembership={() => go('membership')} onLater={() => go('today')} />
+              <Lounge
+                onOpenMembership={() => go('membership')}
+                onLater={() => go('today')}
+                onOpenMe={() => go('me')}
+              />
             )}
             {screen === 'me' && (
               <Me

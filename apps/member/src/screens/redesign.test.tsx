@@ -48,7 +48,9 @@ describe('Me (task 1.1b)', () => {
     const onEditAnswers = vi.fn();
     render(<Me onOpenMembership={onOpenMembership} onEditAnswers={onEditAnswers} />);
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Amara');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Me');
+    expect(screen.getByTestId('page-header')).toHaveTextContent('Member');
+    expect(screen.getByRole('heading', { level: 2, name: /Amara/ })).toBeInTheDocument();
     // Stat counters expose the final value to screen readers immediately.
     expect(screen.getByText('12', { selector: '.sr-only' })).toBeInTheDocument();
     expect(screen.getByText('48', { selector: '.sr-only' })).toBeInTheDocument();

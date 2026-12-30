@@ -100,7 +100,7 @@ describe('Community Lounge gate', () => {
 describe('Care inside the Lounge', () => {
   it('is part of Pro for Member plans', async () => {
     open(LOUNGE_PRESETS.member!);
-    await heading('Community Lounge');
+    await screen.findByRole('tab', { name: /Care/ });
     expect(careTab()).toHaveTextContent('Pro');
     fireEvent.click(careTab());
     expect(await heading('Care is part of Pro')).toBeInTheDocument();
@@ -110,7 +110,7 @@ describe('Care inside the Lounge', () => {
 
   it('asks Pro members for explicit consent before first use', async () => {
     const { lounge } = open(LOUNGE_PRESETS.consent!);
-    await heading('Community Lounge');
+    await screen.findByRole('tab', { name: /Care/ });
     fireEvent.click(careTab());
     expect(await heading('Your health details stay yours')).toBeInTheDocument();
     const turnOn = screen.getByRole('button', { name: 'Turn on Care' });
@@ -124,7 +124,7 @@ describe('Care inside the Lounge', () => {
 
   it('"Not now" leaves consent untouched', async () => {
     const { lounge } = open(LOUNGE_PRESETS.consent!);
-    await heading('Community Lounge');
+    await screen.findByRole('tab', { name: /Care/ });
     fireEvent.click(careTab());
     fireEvent.click(await screen.findByRole('button', { name: 'Not now' }));
     expect(await screen.findByText(/Your circles are on their way/)).toBeInTheDocument();
@@ -133,7 +133,7 @@ describe('Care inside the Lounge', () => {
 
   it('opens straight in for Pro with consent', async () => {
     open(LOUNGE_PRESETS.pro!);
-    await heading('Community Lounge');
+    await screen.findByRole('tab', { name: /Care/ });
     expect(careTab()).not.toHaveTextContent('Pro');
     fireEvent.click(careTab());
     expect(await heading('Your Care appointments will live here')).toBeInTheDocument();
@@ -141,7 +141,7 @@ describe('Care inside the Lounge', () => {
 
   it('says Care is coming soon while the care flag is off', async () => {
     open({ ...LOUNGE_PRESETS.pro!, careFlag: false, canAddCare: false });
-    await heading('Community Lounge');
+    await screen.findByRole('tab', { name: /Care/ });
     fireEvent.click(careTab());
     expect(await heading('Care is coming soon')).toBeInTheDocument();
   });

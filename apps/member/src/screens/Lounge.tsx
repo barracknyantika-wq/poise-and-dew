@@ -1,10 +1,12 @@
-import { InlineAlert, Segmented, Skeleton } from '@poise/ui';
+import { HeaderAvatar, InlineAlert, PageHeader, Segmented, Skeleton } from '@poise/ui';
 import { useState } from 'react';
 import { initialLoungeTab } from '../app/devParams';
 import { useLoungeAccess } from '../lounge/LoungeProvider';
 import { CareConsent, CareLocked, LoungeComingSoon, LoungeLocked } from './lounge/Gates';
 import { JoinLounge } from './lounge/JoinLounge';
-import { Eyebrow, Screen, ScreenTitle } from './parts';
+import { SAMPLE_MEMBER } from '../sample/data';
+import sampleAvatar from '../assets/photos/avatar.webp';
+import { Screen } from './parts';
 
 type LoungeTab = 'circles' | 'care';
 
@@ -17,18 +19,31 @@ type LoungeTab = 'circles' | 'care';
 export function Lounge({
   onOpenMembership,
   onLater,
+  onOpenMe = () => {},
+  topic = null,
 }: {
   onOpenMembership: () => void;
   onLater: () => void;
+  onOpenMe?: () => void;
+  /** Tonight's topic, once the Lounge has topics (none yet, so the quiet line shows). */
+  topic?: string | null;
 }) {
   const { state, reload, api } = useLoungeAccess();
+  const header = (
+    <PageHeader
+      title="Community Lounge"
+      subtitle={topic ? "Tonight's conversation" : 'Together, privately'}
+      actions={<HeaderAvatar name={SAMPLE_MEMBER.name} photo={sampleAvatar} onPress={onOpenMe} />}
+    />
+  );
   const [tab, setTab] = useState<LoungeTab>(initialLoungeTab);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (state.status === 'loading') {
     return (
-      <Screen>
+      <Screen withHeader>
+        {header}
         <div role="status" aria-label="Loading the Lounge" className="space-y-4">
           <Skeleton className="h-10 w-2/3" />
           <Skeleton className="h-64 w-full" />
@@ -38,9 +53,9 @@ export function Lounge({
   }
   if (state.status === 'error') {
     return (
-      <Screen>
-        <ScreenTitle>Community Lounge</ScreenTitle>
-        <InlineAlert tone="info" className="mt-6">
+      <Screen withHeader>
+        {header}
+        <InlineAlert tone="info" className="mt-4">
           {state.message}
         </InlineAlert>
       </Screen>
@@ -50,23 +65,24 @@ export function Lounge({
   const access = state.access;
   if (!access.circlesFlag) {
     return (
-      <Screen>
+      <Screen withHeader>
+        {header}
         <LoungeComingSoon />
       </Screen>
     );
   }
   if (!access.canUseCircles) {
     return (
-      <Screen>
-        <Eyebrow>Members</Eyebrow>
-        <p className="type-title mb-6 text-burgundy">Community Lounge</p>
+      <Screen withHeader>
+        {header}
         <LoungeLocked onUnlock={onOpenMembership} onLater={onLater} />
       </Screen>
     );
   }
   if (!access.nickname || !access.rulesAccepted) {
     return (
-      <Screen>
+      <Screen withHeader>
+        {header}
         <JoinLounge
           onJoin={async (nickname) => {
             await api.joinLounge(nickname);
@@ -93,11 +109,10 @@ export function Lounge({
   }
 
   return (
-    <Screen>
-      <Eyebrow>Members</Eyebrow>
-      <ScreenTitle>Community Lounge</ScreenTitle>
+    <Screen withHeader>
+      {header}
       <Segmented<LoungeTab>
-        className="mt-4"
+        className="mt-2"
         label="Lounge section"
         value={tab}
         onChange={setTab}

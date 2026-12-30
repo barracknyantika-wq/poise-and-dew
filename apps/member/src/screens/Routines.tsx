@@ -4,6 +4,9 @@ import {
   Card,
   Chip,
   DewdropWeek,
+  HeaderBell,
+  PageHeader,
+  ProgressRing,
   Segmented,
   Sheet,
   Stagger,
@@ -13,8 +16,14 @@ import {
 } from '@poise/ui';
 import { AnimatePresence, m } from 'motion/react';
 import { useState } from 'react';
-import { SAMPLE_STEPS, type RoutinePart, type SampleStep } from '../sample/data';
-import { Eyebrow, Screen, ScreenTitle, TextField } from './parts';
+import {
+  SAMPLE_REMINDERS,
+  SAMPLE_STEPS,
+  hasReminderDueToday,
+  type RoutinePart,
+  type SampleStep,
+} from '../sample/data';
+import { Eyebrow, Screen, TextField } from './parts';
 
 const PARTS: { value: RoutinePart; label: string }[] = [
   { value: 'morning', label: 'Morning' },
@@ -23,6 +32,14 @@ const PARTS: { value: RoutinePart; label: string }[] = [
 ];
 const ORDER: RoutinePart[] = ['morning', 'evening', 'weekly'];
 const SCHEDULES = ['Every day', 'Every other day', 'Chosen days'] as const;
+/** "3 of 4 done this morning": the header line for the selected part. */
+const WHEN: Record<RoutinePart, string> = {
+  morning: 'this morning',
+  evening: 'this evening',
+  weekly: 'this week',
+};
+const routineSummary = (done: number, total: number, part: RoutinePart) =>
+  total === 0 ? `No steps ${WHEN[part]} yet` : `${done} of ${total} done ${WHEN[part]}`;
 
 export interface RoutinesProps {
   done: Record<string, boolean>;
@@ -30,6 +47,10 @@ export interface RoutinesProps {
   initialPart?: RoutinePart;
   /** Her steps (sample steps plus any added from For you, until Phase 3). */
   steps?: SampleStep[];
+  /** Opens Reminders (the bell). */
+  onOpenReminders?: () => void;
+  /** Shows the bell's dot. */
+  reminderDue?: boolean;
 }
 
 export function Routines({
@@ -37,6 +58,8 @@ export function Routines({
   onToggle,
   initialPart = 'morning',
   steps: allSteps = SAMPLE_STEPS,
+  onOpenReminders = () => {},
+  reminderDue = hasReminderDueToday(SAMPLE_REMINDERS),
 }: RoutinesProps) {
   const reduced = useReducedMotionSafe();
   const [part, setPart] = useState<RoutinePart>(initialPart);
@@ -66,14 +89,27 @@ export function Routines({
   }
 
   return (
-    <Screen>
-      <ScreenTitle>Routines</ScreenTitle>
+    <Screen withHeader>
+      <PageHeader
+        title="Routines"
+        subtitle={routineSummary(progress.done, progress.total, part)}
+        actions={
+          <>
+            <ProgressRing
+              done={progress.done}
+              total={progress.total}
+              label={routineSummary(progress.done, progress.total, part)}
+            />
+            <HeaderBell due={reminderDue} onPress={onOpenReminders} />
+          </>
+        }
+      />
       <Segmented
         label="Routine time"
         options={PARTS}
         value={part}
         onChange={choosePart}
-        className="mt-5"
+        className="mt-2"
       />
 
       <Card className="mt-4 px-5 pt-4 pb-3">

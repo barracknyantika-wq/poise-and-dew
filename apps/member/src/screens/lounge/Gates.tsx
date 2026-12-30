@@ -10,7 +10,7 @@ export function LoungeComingSoon() {
       <span className="flex h-24 w-24 items-center justify-center rounded-[28px] border border-line bg-surface text-burgundy shadow-card">
         <NavIcon src={CLIENT_ICONS.community} size={56} />
       </span>
-      <h1 className="type-title mt-6 text-burgundy">Community Lounge is coming soon</h1>
+      <h2 className="type-title mt-6 text-burgundy">Community Lounge is coming soon</h2>
       <p className="type-body mt-2 max-w-xs text-muted">
         A kind place to talk with women who share your skin, hair and nails.
       </p>
@@ -23,9 +23,9 @@ export function LoungeLocked({ onUnlock, onLater }: { onUnlock: () => void; onLa
   return (
     <section className="rounded-[28px] border border-line bg-surface px-[22px] pt-[26px] pb-[22px] text-center shadow-[0_24px_60px_rgba(59,34,48,0.18)]">
       <CommunityBadge />
-      <h1 className="type-title mt-4 text-[30px] leading-[1.05] text-burgundy">
+      <h2 className="type-title mt-4 text-[30px] leading-[1.05] text-burgundy">
         Community Lounge is for Members
-      </h1>
+      </h2>
       <p className="mt-2 text-[14px] text-muted">
         Talk with women who share your skin, hair and nails. Swap what works.
       </p>

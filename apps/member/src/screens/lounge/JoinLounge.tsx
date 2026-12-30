@@ -61,7 +61,7 @@ export function JoinLounge({
 
   return (
     <form onSubmit={submit}>
-      <h1 className="type-title text-[34px] leading-[1.05] text-burgundy">Join the Lounge</h1>
+      <h2 className="type-title text-[34px] leading-[1.05] text-burgundy">Join the Lounge</h2>
       <p className="mt-1.5 text-[14px] text-muted">
         Pick a nickname. Other members only ever see this, never your name or photo.
       </p>

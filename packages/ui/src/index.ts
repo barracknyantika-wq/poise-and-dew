@@ -29,3 +29,10 @@ export {
   type TextFieldProps,
   type CodeInputProps,
 } from './Field';
+export {
+  PageHeader,
+  HeaderBell,
+  HeaderAvatar,
+  ProgressRing,
+  type PageHeaderProps,
+} from './PageHeader';

@@ -32,9 +32,10 @@ describe('Today header', () => {
   it('greets her by name with her photo', () => {
     renderToday({ photo: '/avatar.webp' });
     const heading = screen.getByRole('heading', { level: 1 });
-    expect(heading).toHaveTextContent('Good morning,');
-    expect(heading).toHaveTextContent('Amara');
-    expect(screen.getByTestId('today-avatar').querySelector('img')).toHaveAttribute(
+    expect(heading).toHaveTextContent('Good morning, Amara');
+    // Subtitle: today's date in Nairobi time, no comma.
+    expect(screen.getByTestId('page-header')).toHaveTextContent(/Tuesday 22 December/);
+    expect(screen.getByTestId('header-avatar').querySelector('img')).toHaveAttribute(
       'src',
       '/avatar.webp',
     );
@@ -42,10 +43,10 @@ describe('Today header', () => {
 
   it('shows her initial on soft rose when she has no photo', () => {
     renderToday({ photo: null, name: 'Wanjiru' });
-    const avatar = screen.getByTestId('today-avatar');
+    const avatar = screen.getByTestId('header-avatar');
     expect(avatar.querySelector('img')).toBeNull();
     expect(avatar).toHaveTextContent('W');
-    expect(avatar).toHaveClass('bg-pale-rose');
+    expect(avatar.firstElementChild).toHaveClass('bg-pale-rose');
   });
 
   it('marks the bell when something is due', () => {
@@ -53,6 +54,13 @@ describe('Today header', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reminders, something is due today' }));
     expect(onOpenReminders).toHaveBeenCalled();
     expect(screen.getByTestId('reminder-dot')).toBeInTheDocument();
+  });
+
+  it('opens Me from the avatar', () => {
+    const onOpenMe = vi.fn();
+    renderToday({ onOpenMe });
+    fireEvent.click(screen.getByRole('button', { name: 'Open Me' }));
+    expect(onOpenMe).toHaveBeenCalled();
   });
 });
 

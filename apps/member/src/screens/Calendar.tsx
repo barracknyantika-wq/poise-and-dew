@@ -4,6 +4,7 @@ import {
   DROP_PATH,
   EventMark,
   IconBadge,
+  PageHeader,
   Sheet,
   Stagger,
   StaggerItem,
@@ -29,6 +30,7 @@ import {
   formatMinutes,
   sampleAgendaForDay,
   sampleKindsForDay,
+  sampleVisitCount,
   type AgendaItem,
 } from '../sample/data';
 import { Screen, TextField } from './parts';
@@ -96,19 +98,23 @@ export function Calendar({ now }: { now: Date }) {
   };
 
   return (
-    <Screen>
-      {/* Editorial month header */}
-      <p className="type-eyebrow text-muted">Your month</p>
-      <div className="mt-1 flex items-end justify-between gap-3">
-        <h1 className="type-title text-burgundy" aria-live="polite">
-          {MONTHS[view.month]}{' '}
-          <span className="type-accent text-[0.62em] text-gold-ink">{view.year}</span>
-        </h1>
-        <div className="flex gap-2 pb-1">
-          <MonthArrow label="Previous month" dir={-1} onPress={() => shiftMonth(-1)} />
-          <MonthArrow label="Next month" dir={1} onPress={() => shiftMonth(1)} />
-        </div>
-      </div>
+    <Screen withHeader>
+      <PageHeader
+        titleLive
+        title={
+          <>
+            {MONTHS[view.month]}{' '}
+            <span className="type-accent text-[0.62em] text-gold-ink">{view.year}</span>
+          </>
+        }
+        subtitle={visitsLabel(sampleVisitCount(view.year, view.month))}
+        actions={
+          <>
+            <MonthArrow label="Previous month" dir={-1} onPress={() => shiftMonth(-1)} />
+            <MonthArrow label="Next month" dir={1} onPress={() => shiftMonth(1)} />
+          </>
+        }
+      />
 
       {/* Bordered month grid: hairlines come from a 1 px gap over a line-coloured base */}
       <div className="mt-4 overflow-hidden rounded-[24px] border border-line bg-line/70 shadow-card">
@@ -297,6 +303,9 @@ export function Calendar({ now }: { now: Date }) {
     </Screen>
   );
 }
+
+const visitsLabel = (n: number) =>
+  n === 0 ? 'No visits this month' : n === 1 ? '1 visit this month' : `${n} visits this month`;
 
 function MonthArrow({ label, dir, onPress }: { label: string; dir: -1 | 1; onPress: () => void }) {
   return (

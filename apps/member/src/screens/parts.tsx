@@ -12,13 +12,24 @@ export function ScreenTitle({ children, className }: { children: ReactNode; clas
   return <h1 className={cn('type-title text-burgundy', className)}>{children}</h1>;
 }
 
-/** Page padding that clears the bottom navigation and the safe areas. */
-export function Screen({ children, className }: { children: ReactNode; className?: string }) {
+/**
+ * Page padding that clears the bottom navigation and the safe areas. Tabs pass `withHeader`:
+ * their PageHeader starts at the safe area itself, so the page adds no top padding.
+ */
+export function Screen({
+  children,
+  className,
+  withHeader = false,
+}: {
+  children: ReactNode;
+  className?: string;
+  withHeader?: boolean;
+}) {
   return (
     <div
       className={cn('mx-auto w-full max-w-md px-6', className)}
       style={{
-        paddingTop: 'calc(env(safe-area-inset-top) + 3.25rem)',
+        paddingTop: withHeader ? undefined : 'calc(env(safe-area-inset-top) + 3.25rem)',
         paddingBottom: 'calc(env(safe-area-inset-bottom) + 7.5rem)',
       }}
     >

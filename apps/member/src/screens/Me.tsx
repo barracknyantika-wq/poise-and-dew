@@ -8,6 +8,7 @@ import {
   IconBadge,
   ListGroup,
   ListRow,
+  PageHeader,
   Stagger,
   StaggerItem,
   Switch,
@@ -62,10 +63,20 @@ export function Me({
       className="mx-auto w-full max-w-md"
       style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 7.5rem)' }}
     >
+      <PageHeader
+        bleed={false}
+        title="Me"
+        subtitle={
+          <span className="inline-flex items-center rounded-full bg-pale-rose px-2.5 py-0.5 text-[12px] font-semibold text-burgundy">
+            {SAMPLE_MEMBER.plan}
+          </span>
+        }
+      />
       {/* Hero */}
-      <header
-        className="relative overflow-hidden rounded-b-[40px] bg-[radial-gradient(120%_70%_at_85%_0%,color-mix(in_srgb,var(--color-gold)_22%,transparent),transparent_60%),linear-gradient(180deg,var(--color-rose)_0%,var(--color-blush)_100%)] px-6 pb-16 text-center"
-        style={{ paddingTop: 'calc(env(safe-area-inset-top) + 2.75rem)' }}
+      <section
+        aria-label="Your profile"
+        className="relative overflow-hidden rounded-b-[40px] bg-[radial-gradient(120%_70%_at_85%_0%,color-mix(in_srgb,var(--color-gold)_22%,transparent),transparent_60%),linear-gradient(180deg,var(--color-blush)_0%,var(--color-rose)_40%,var(--color-blush)_100%)] px-6 pb-16 text-center"
+        style={{ paddingTop: '0.75rem' }}
       >
         <div
           aria-hidden="true"
@@ -83,17 +94,17 @@ export function Me({
         >
           <AvatarRing name={SAMPLE_MEMBER.name} size={104} />
         </m.div>
-        <h1 className="type-title relative mt-4 text-plum">
+        <h2 className="type-title relative mt-4 text-plum">
           <span className="type-accent text-burgundy">{first}</span>
           {rest.length > 0 && ` ${rest.join(' ')}`}
-        </h1>
+        </h2>
         <p className="type-meta relative mt-1 text-muted">{SAMPLE_MEMBER.email}</p>
         <p className="type-eyebrow relative mt-3 inline-flex items-center gap-2 text-plum/70">
           <span aria-hidden="true" className="h-px w-4 bg-gold" />
           Member since {SAMPLE_ME.memberSince}
           <span aria-hidden="true" className="h-px w-4 bg-gold" />
         </p>
-      </header>
+      </section>
 
       <div className="relative -mt-10 px-6">
         <MembershipCard onManage={onOpenMembership} />

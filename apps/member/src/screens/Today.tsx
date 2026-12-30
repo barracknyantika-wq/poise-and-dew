@@ -1,7 +1,8 @@
 import {
   dayProgress,
   glowScore,
-  greetingParts,
+  greeting,
+  longDate,
   recommendedProducts,
   timeUntil,
   toDateKeyInZone,
@@ -11,6 +12,9 @@ import {
 import {
   Card,
   DewdropProgress,
+  HeaderAvatar,
+  HeaderBell,
+  PageHeader,
   Segmented,
   Stagger,
   StaggerItem,
@@ -19,7 +23,7 @@ import {
   cn,
   useReducedMotionSafe,
 } from '@poise/ui';
-import { Bell, Clock } from 'lucide-react';
+import { Clock } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import { useMemo, useState } from 'react';
 import { initialTodayTab, type TodayTab } from '../app/devParams';
@@ -53,6 +57,8 @@ export interface TodayProps {
   onOpenCalendar: () => void;
   onOpenEvening: () => void;
   onOpenReminders: () => void;
+  /** The avatar in the header opens Me. */
+  onOpenMe?: () => void;
   /** Whether a reminder falls due today (dot on the bell). */
   reminderDue?: boolean;
   /** Her steps (sample steps plus any added from Recommended, until Phase 3). */
@@ -80,6 +86,7 @@ export function Today({
   onOpenCalendar,
   onOpenEvening,
   onOpenReminders,
+  onOpenMe = () => undefined,
   reminderDue = hasReminderDueToday(SAMPLE_REMINDERS),
   steps = SAMPLE_STEPS,
   onAddSuggestion = () => undefined,
@@ -107,17 +114,21 @@ export function Today({
   return (
     <div
       className="mx-auto w-full max-w-md px-6"
-      style={{
-        paddingTop: 'calc(env(safe-area-inset-top) + 3.25rem)',
-        paddingBottom: 'calc(env(safe-area-inset-bottom) + 7.5rem)',
-      }}
+      style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 7.5rem)' }}
     >
-      <div className="flex items-center justify-between gap-3">
-        <Greeting now={now} name={name} photo={photo} />
-        <ReminderBell due={reminderDue} onPress={onOpenReminders} />
-      </div>
+      <PageHeader
+        fitTitle
+        title={greeting(now, name)}
+        subtitle={longDate(now).replace(',', '')}
+        actions={
+          <>
+            <HeaderBell due={reminderDue} onPress={onOpenReminders} />
+            <HeaderAvatar name={name} photo={photo} onPress={onOpenMe} />
+          </>
+        }
+      />
 
-      <Stagger className="mt-4 space-y-3">
+      <Stagger className="mt-1 space-y-3">
         <StaggerItem>
           <GlowCard glow={glow} />
         </StaggerItem>
@@ -277,59 +288,5 @@ function RoutineChecklist({
         </ul>
       </Card>
     </>
-  );
-}
-
-/** Reminders live behind this bell; a small dot shows when something is due today. */
-function ReminderBell({ due, onPress }: { due: boolean; onPress: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onPress}
-      aria-label={due ? 'Reminders, something is due today' : 'Reminders'}
-      className="relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-surface text-plum focus:outline-none focus-visible:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-burgundy)_18%,transparent)]"
-    >
-      <Bell className="h-[20px] w-[20px]" strokeWidth={2} aria-hidden="true" />
-      {due && (
-        <span
-          data-testid="reminder-dot"
-          aria-hidden="true"
-          className="absolute end-[11px] top-[10px] h-[9px] w-[9px] rounded-full border-2 border-surface bg-gold"
-        />
-      )}
-    </button>
-  );
-}
-
-/** Round avatar (her photo, else her initial on soft rose), "Good morning," and her name. */
-function Greeting({ now, name, photo }: { now: Date; name: string | null; photo: string | null }) {
-  const parts = greetingParts(now, name);
-  const initial = parts.name?.charAt(0).toUpperCase();
-  return (
-    <header className="flex min-w-0 items-center gap-3">
-      <span
-        data-testid="today-avatar"
-        className="flex h-[46px] w-[46px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-pale-rose shadow-[0_0_0_2px_#fff,0_0_0_3px_var(--color-line)]"
-      >
-        {photo ? (
-          <img src={photo} alt="" className="h-full w-full object-cover" />
-        ) : (
-          <span aria-hidden="true" className="type-headline text-[22px] text-burgundy">
-            {initial ?? ''}
-          </span>
-        )}
-      </span>
-      <h1 className="min-w-0">
-        <span className="block font-sans text-[12.5px] text-muted">
-          {parts.salutation}
-          {parts.name ? ',' : ''}
-        </span>
-        {parts.name && (
-          <span className="type-headline block truncate text-[26px] leading-[1.05] text-plum">
-            {parts.name}
-          </span>
-        )}
-      </h1>
-    </header>
   );
 }
