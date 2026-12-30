@@ -5,8 +5,8 @@ create extension if not exists pgtap with schema extensions;
 select plan(14);
 
 insert into auth.users (id, email) values
-  ('00000000-0000-0000-0000-00000000000a', 'a@example.test'),
-  ('00000000-0000-0000-0000-00000000000b', 'b@example.test');
+  ('00000000-0000-0000-0000-00000000000a', 'money.a@example.test'),
+  ('00000000-0000-0000-0000-00000000000b', 'money.b@example.test');
 
 -- As the service role would after a verified webhook: A has a Member plan and a payment.
 insert into public.subscriptions (member_id, plan_key, status, channel, current_period_end)

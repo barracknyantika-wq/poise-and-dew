@@ -5,9 +5,9 @@ create extension if not exists pgtap with schema extensions;
 select plan(15);
 
 insert into auth.users (id, email) values
-  ('00000000-0000-0000-0000-0000000000e0', 'essential@example.test'),
-  ('00000000-0000-0000-0000-0000000000e4', 'member@example.test'),
-  ('00000000-0000-0000-0000-0000000000e5', 'pro@example.test');
+  ('00000000-0000-0000-0000-0000000000e0', 'trivia.essential@example.test'),
+  ('00000000-0000-0000-0000-0000000000e4', 'trivia.member@example.test'),
+  ('00000000-0000-0000-0000-0000000000e5', 'trivia.pro@example.test');
 insert into public.subscriptions (member_id, plan_key, status, current_period_end) values
   ('00000000-0000-0000-0000-0000000000e4', 'member', 'active', now() + interval '30 days'),
   ('00000000-0000-0000-0000-0000000000e5', 'pro', 'active', now() + interval '30 days');

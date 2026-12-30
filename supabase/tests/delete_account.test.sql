@@ -60,9 +60,9 @@ $$;
 
 -- ---- Seed A (to delete) and B (to keep) in every member table ------------------------------------
 insert into auth.users (id, email, raw_user_meta_data) values
-  ('00000000-0000-0000-0000-00000000000a', 'a@example.test', '{"display_name":"Amara"}'),
-  ('00000000-0000-0000-0000-00000000000b', 'b@example.test', '{"display_name":"Wanjiru"}'),
-  ('00000000-0000-0000-0000-0000000000ad', 'admin@example.test', '{}');
+  ('00000000-0000-0000-0000-00000000000a', 'delete_account.a@example.test', '{"display_name":"Amara"}'),
+  ('00000000-0000-0000-0000-00000000000b', 'delete_account.b@example.test', '{"display_name":"Wanjiru"}'),
+  ('00000000-0000-0000-0000-0000000000ad', 'delete_account.admin@example.test', '{}');
 insert into public.admin_users (user_id, role) values ('00000000-0000-0000-0000-0000000000ad', 'owner');
 
 insert into public.survey_answers (member_id, skin_type) values

@@ -7,8 +7,8 @@ select plan(8);
 
 -- Fixtures (run as the postgres superuser, before switching role)
 insert into auth.users (id, email) values
-  ('11111111-1111-1111-1111-111111111111', 'admin@example.test'),
-  ('22222222-2222-2222-2222-222222222222', 'member@example.test');
+  ('11111111-1111-1111-1111-111111111111', 'admin_users_rls.admin@example.test'),
+  ('22222222-2222-2222-2222-222222222222', 'admin_users_rls.member@example.test');
 insert into public.admin_users (user_id, role) values
   ('11111111-1111-1111-1111-111111111111', 'owner');
 

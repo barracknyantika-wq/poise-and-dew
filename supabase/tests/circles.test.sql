@@ -10,18 +10,18 @@ select plan(57);
 -- R1 R2 R3 (Hair, reporters), F (free plan), G (paid, new, no nickname yet),
 -- L (Hair, plan ended 4 days ago), Q (Hair, plan ended 2 days ago), admin.
 insert into auth.users (id, email, raw_user_meta_data) values
-  ('00000000-0000-0000-0000-00000000000a', 'a@example.test', '{"display_name":"Amara"}'),
-  ('00000000-0000-0000-0000-00000000000b', 'b@example.test', '{}'),
-  ('00000000-0000-0000-0000-00000000000c', 'c@example.test', '{}'),
-  ('00000000-0000-0000-0000-00000000000d', 'd@example.test', '{}'),
-  ('00000000-0000-0000-0000-0000000000e1', 'r1@example.test', '{}'),
-  ('00000000-0000-0000-0000-0000000000e2', 'r2@example.test', '{}'),
-  ('00000000-0000-0000-0000-0000000000e3', 'r3@example.test', '{}'),
-  ('00000000-0000-0000-0000-00000000000f', 'f@example.test', '{}'),
-  ('00000000-0000-0000-0000-000000000009', 'g@example.test', '{"display_name":"Grace Wanjiru"}'),
-  ('00000000-0000-0000-0000-000000000011', 'l@example.test', '{}'),
-  ('00000000-0000-0000-0000-000000000012', 'q@example.test', '{}'),
-  ('00000000-0000-0000-0000-0000000000ad', 'admin@example.test', '{}');
+  ('00000000-0000-0000-0000-00000000000a', 'circles.a@example.test', '{"display_name":"Amara"}'),
+  ('00000000-0000-0000-0000-00000000000b', 'circles.b@example.test', '{}'),
+  ('00000000-0000-0000-0000-00000000000c', 'circles.c@example.test', '{}'),
+  ('00000000-0000-0000-0000-00000000000d', 'circles.d@example.test', '{}'),
+  ('00000000-0000-0000-0000-0000000000e1', 'circles.r1@example.test', '{}'),
+  ('00000000-0000-0000-0000-0000000000e2', 'circles.r2@example.test', '{}'),
+  ('00000000-0000-0000-0000-0000000000e3', 'circles.r3@example.test', '{}'),
+  ('00000000-0000-0000-0000-00000000000f', 'circles.f@example.test', '{}'),
+  ('00000000-0000-0000-0000-000000000009', 'circles.g@example.test', '{"display_name":"Grace Wanjiru"}'),
+  ('00000000-0000-0000-0000-000000000011', 'circles.l@example.test', '{}'),
+  ('00000000-0000-0000-0000-000000000012', 'circles.q@example.test', '{}'),
+  ('00000000-0000-0000-0000-0000000000ad', 'circles.admin@example.test', '{}');
 insert into public.admin_users (user_id, role) values ('00000000-0000-0000-0000-0000000000ad', 'owner');
 
 -- Paid plans (as the webhook would write them); F stays on Essential.
@@ -39,13 +39,18 @@ insert into public.subscriptions (member_id, plan_key, status, current_period_en
 
 -- Nicknames, rules accepted, memberships and content (set up as the database owner).
 insert into public.nicknames (member_id, nickname) values
-  ('00000000-0000-0000-0000-00000000000a', 'GlowGirl'), ('00000000-0000-0000-0000-00000000000b', 'NailedIt'),
-  ('00000000-0000-0000-0000-00000000000c', 'CurlyC'), ('00000000-0000-0000-0000-00000000000d', 'DewDrop'),
-  ('00000000-0000-0000-0000-0000000000e1', 'Rep1'), ('00000000-0000-0000-0000-0000000000e2', 'Rep2'),
-  ('00000000-0000-0000-0000-0000000000e3', 'Rep3'), ('00000000-0000-0000-0000-000000000011', 'LapsedL'),
-  ('00000000-0000-0000-0000-000000000012', 'GraceQ');
+  ('00000000-0000-0000-0000-00000000000a', 'CirGlow'), ('00000000-0000-0000-0000-00000000000b', 'CirNails'),
+  ('00000000-0000-0000-0000-00000000000c', 'CirCurly'), ('00000000-0000-0000-0000-00000000000d', 'CirDew'),
+  ('00000000-0000-0000-0000-0000000000e1', 'CirRep1'), ('00000000-0000-0000-0000-0000000000e2', 'CirRep2'),
+  ('00000000-0000-0000-0000-0000000000e3', 'CirRep3'), ('00000000-0000-0000-0000-000000000011', 'CirLapsed'),
+  ('00000000-0000-0000-0000-000000000012', 'CirGrace');
 insert into public.consents (member_id, kind, granted, wording_version)
-select member_id, 'community_rules', true, 'v1' from public.nicknames;
+select member_id, 'community_rules', true, 'v1' from public.nicknames
+where member_id::text like '00000000-0000-0000-0000-%';
+-- Members the database already had in Hair (the dev seed adds some), so counts below are this file's own.
+create temp table hair_before on commit drop as
+select count(*)::int as n from public.circle_members where circle_id = (select id from public.circles where slug = 'hair');
+grant select on hair_before to authenticated;
 insert into public.circle_members (circle_id, member_id)
 select (select id from public.circles where slug = 'hair'), m
 from unnest(array[
@@ -89,15 +94,15 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 set local role authenticated;
 select is((select count(*)::int from public.circles), 5, 'a paid member sees the five system circles');
 select is((select count(*)::int from public.circle_members), 1, 'she sees only her own membership');
-select is(public.circle_member_count((select id from public.circles where slug = 'hair')), 8, 'member counts come from the function');
+select is(public.circle_member_count((select id from public.circles where slug = 'hair')) - (select n from hair_before), 8, 'member counts come from the function');
 select is((select count(*)::int from public.posts where circle_id = (select id from public.circles where slug = 'nails')), 0, 'a Hair member cannot read posts in Nails');
 select is((select count(*)::int from public.comments where post_id = '40000000-0000-0000-0000-00000000000b'), 0, 'nor the comments in Nails');
 select throws_ok($$insert into public.posts (circle_id, body) values ((select id from public.circles where slug = 'nails'), 'hi nails')$$, '42501', null, 'she cannot post into a circle she has not joined');
 select throws_ok($$insert into public.comments (post_id, body) values ('40000000-0000-0000-0000-00000000000b', 'hi')$$, '42501', null, 'she cannot reply in a circle she has not joined');
 select lives_ok($$insert into public.posts (circle_id, body) values ((select id from public.circles where slug = 'hair'), 'Hello Hair circle')$$, 'she posts in her own circle');
-select is((select count(*)::int from public.posts where circle_id = (select id from public.circles where slug = 'hair')), 4, 'she reads the Hair feed');
+select is((select count(*)::int from public.posts where circle_id = (select id from public.circles where slug = 'hair') and author_id::text like '00000000-0000-0000-0000-%'), 4, 'she reads the Hair feed');
 select is((select count(*)::int from public.posts where circle_id <> (select id from public.circles where slug = 'hair')), 0, 'a feed filtered to her circle never returns rows from another circle');
-select is((select count(*)::int from public.comments), 1, 'she reads only comments in her circle');
+select is((select count(*)::int from public.comments where author_id::text like '00000000-0000-0000-0000-%'), 1, 'she reads only comments in her circle');
 select throws_ok($$update public.posts set circle_id = (select id from public.circles where slug = 'everyone') where author_id = auth.uid()$$, '42501', null, 'she cannot move her post to another circle');
 select lives_ok($$insert into public.reactions (target_type, target_id, kind) values ('post', '40000000-0000-0000-0000-000000000011', 'heart')$$, 'she reacts to a post in her circle');
 select throws_ok($$insert into public.posts (circle_id, body) values ((select id from public.circles where slug = 'hair'), 'this is a badword here')$$, 'PD006', null, 'the word filter stops a post before it is saved');
@@ -112,10 +117,10 @@ select throws_ok($$update public.posts set circle_id = (select id from public.ci
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000009"}', true);
 set local role authenticated;
 select throws_ok($$insert into public.circle_members (circle_id) values ((select id from public.circles where slug = 'skin'))$$, '42501', null, 'joining needs a nickname first');
-select throws_ok($$insert into public.nicknames (nickname) values ('glowgirl')$$, '23505', null, 'nicknames are unique in any letter case');
+select throws_ok($$insert into public.nicknames (nickname) values ('cirglow')$$, '23505', null, 'nicknames are unique in any letter case');
 select throws_ok($$insert into public.nicknames (nickname) values ('GraceW')$$, 'PD004', null, 'a nickname cannot contain her real name');
-select lives_ok($$insert into public.nicknames (nickname) values ('MorningDew')$$, 'she chooses a nickname');
-select throws_ok($$update public.nicknames set nickname = 'EveningDew'$$, 'PD003', null, 'she cannot change it again within 30 days');
+select lives_ok($$insert into public.nicknames (nickname) values ('CirMorningDew')$$, 'she chooses a nickname');
+select throws_ok($$update public.nicknames set nickname = 'CirEveningDew'$$, 'PD003', null, 'she cannot change it again within 30 days');
 select throws_ok($$insert into public.circle_members (circle_id) values ((select id from public.circles where slug = 'skin'))$$, '42501', null, 'joining needs the community rules accepted');
 select lives_ok($$insert into public.consents (kind, granted, wording_version) values ('community_rules', true, 'v1')$$, 'she accepts the community rules');
 select lives_ok($$insert into public.circle_members (circle_id) values ((select id from public.circles where slug = 'skin'))$$, 'now she can join');
@@ -124,7 +129,7 @@ select set_config('request.jwt.claims', '', true);
 update public.nicknames set changed_at = now() - interval '31 days' where member_id = '00000000-0000-0000-0000-000000000009';
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000009"}', true);
 set local role authenticated;
-select lives_ok($$update public.nicknames set nickname = 'EveningDew'$$, 'after 30 days she can change it');
+select lives_ok($$update public.nicknames set nickname = 'CirEveningDew'$$, 'after 30 days she can change it');
 reset role;
 
 -- ---- Blocks work both ways -------------------------------------------------------------------
@@ -173,7 +178,7 @@ select is((select status from public.posts where id = '40000000-0000-0000-0000-0
 select lives_ok($$select public.moderate('post', '40000000-0000-0000-0000-00000000000d', 'restore', 'Not spam')$$, 'the admin restores it');
 select is((select count(*)::int from public.reports where target_id = '40000000-0000-0000-0000-00000000000d' and status = 'open'), 0, 'its reports are resolved');
 select lives_ok($$select public.moderate('member', '00000000-0000-0000-0000-0000000000e3', 'suspend', 'Testing', 7)$$, 'the admin suspends R3');
-select is((select count(*)::int from public.moderation_actions), 2, 'every action is logged');
+select is((select count(*)::int from public.moderation_actions where target_id in ('40000000-0000-0000-0000-00000000000d', '00000000-0000-0000-0000-0000000000e3')), 2, 'every action is logged');
 reset role;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a"}', true);
 set local role authenticated;

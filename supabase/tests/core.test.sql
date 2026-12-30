@@ -6,14 +6,14 @@ select plan(31);
 
 -- Members: A (Amara), B, and an admin.
 insert into auth.users (id, email, raw_user_meta_data) values
-  ('00000000-0000-0000-0000-00000000000a', 'a@example.test', '{"display_name": "Amara"}'),
-  ('00000000-0000-0000-0000-00000000000b', 'b@example.test', '{}'),
-  ('00000000-0000-0000-0000-0000000000ad', 'admin@example.test', '{}');
+  ('00000000-0000-0000-0000-00000000000a', 'core.a@example.test', '{"display_name": "Amara"}'),
+  ('00000000-0000-0000-0000-00000000000b', 'core.b@example.test', '{}'),
+  ('00000000-0000-0000-0000-0000000000ad', 'core.admin@example.test', '{}');
 insert into public.admin_users (user_id, role) values ('00000000-0000-0000-0000-0000000000ad', 'owner');
 
-select is((select count(*)::int from public.profiles), 3, 'sign up creates one profile per user (trigger)');
+select is((select count(*)::int from public.profiles where id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000000ad')), 3, 'sign up creates one profile per user (trigger)');
 select is((select display_name from public.profiles where id = '00000000-0000-0000-0000-00000000000a'), 'Amara', 'display name comes from sign up metadata');
-select is((select count(*)::int from public.notification_prefs), 3, 'notification prefs are created with the profile');
+select is((select count(*)::int from public.notification_prefs where member_id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000000ad')), 3, 'notification prefs are created with the profile');
 
 -- Anonymous visitors get nothing but the feature flags.
 set local role anon;
@@ -53,7 +53,7 @@ reset role;
 -- The admin reads survey answers but never health answers.
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000ad"}', true);
 set local role authenticated;
-select is((select count(*)::int from public.survey_answers), 1, 'admin reads survey answers');
+select is((select count(*)::int from public.survey_answers where member_id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b')), 1, 'admin reads survey answers');
 select is((select count(*)::int from public.health_answers), 0, 'admin cannot read health answers');
 reset role;
 

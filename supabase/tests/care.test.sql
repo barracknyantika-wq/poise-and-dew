@@ -7,12 +7,12 @@ select plan(45);
 
 -- A and B on Pro, M on Member, E on Essential; an owner admin and a staff admin (moderators).
 insert into auth.users (id, email) values
-  ('00000000-0000-0000-0000-00000000000a', 'a@example.test'),
-  ('00000000-0000-0000-0000-00000000000b', 'b@example.test'),
-  ('00000000-0000-0000-0000-00000000000e', 'e@example.test'),
-  ('00000000-0000-0000-0000-0000000000cc', 'm@example.test'),
-  ('00000000-0000-0000-0000-0000000000ad', 'owner@example.test'),
-  ('00000000-0000-0000-0000-0000000000ae', 'staff@example.test');
+  ('00000000-0000-0000-0000-00000000000a', 'care.a@example.test'),
+  ('00000000-0000-0000-0000-00000000000b', 'care.b@example.test'),
+  ('00000000-0000-0000-0000-00000000000e', 'care.e@example.test'),
+  ('00000000-0000-0000-0000-0000000000cc', 'care.m@example.test'),
+  ('00000000-0000-0000-0000-0000000000ad', 'care.owner@example.test'),
+  ('00000000-0000-0000-0000-0000000000ae', 'care.staff@example.test');
 insert into public.admin_users (user_id, role) values
   ('00000000-0000-0000-0000-0000000000ad', 'owner'),
   ('00000000-0000-0000-0000-0000000000ae', 'staff');

@@ -5,9 +5,9 @@ create extension if not exists pgtap with schema extensions;
 select plan(28);
 
 insert into auth.users (id, email) values
-  ('00000000-0000-0000-0000-00000000000a', 'a@example.test'),
-  ('00000000-0000-0000-0000-00000000000b', 'b@example.test'),
-  ('00000000-0000-0000-0000-0000000000ad', 'admin@example.test');
+  ('00000000-0000-0000-0000-00000000000a', 'planner.a@example.test'),
+  ('00000000-0000-0000-0000-00000000000b', 'planner.b@example.test'),
+  ('00000000-0000-0000-0000-0000000000ad', 'planner.admin@example.test');
 insert into public.admin_users (user_id, role) values ('00000000-0000-0000-0000-0000000000ad', 'owner');
 
 -- ---- A on Essential --------------------------------------------------------------------------
@@ -60,7 +60,7 @@ reset role;
 
 select set_config('request.jwt.claims', '', true);
 select is((select count(*)::int from public.visits where service = 'Hacked'), 0, 'A''s visits are unchanged');
-select is((select count(*)::int from public.routines), 1, 'A''s routine still exists');
+select is((select count(*)::int from public.routines where member_id = '00000000-0000-0000-0000-00000000000a'), 1, 'A''s routine still exists');
 
 -- ---- Admin edits rebooking intervals ----------------------------------------------------------
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000ad"}', true);

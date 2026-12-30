@@ -89,9 +89,9 @@ select is(
 
 -- ---- As callers ---------------------------------------------------------------------------------
 insert into auth.users (id, email) values
-  ('00000000-0000-0000-0000-00000000000a', 'a@example.test'),
-  ('00000000-0000-0000-0000-00000000000b', 'b@example.test'),
-  ('00000000-0000-0000-0000-0000000000ad', 'admin@example.test');
+  ('00000000-0000-0000-0000-00000000000a', 'function_exposure.a@example.test'),
+  ('00000000-0000-0000-0000-00000000000b', 'function_exposure.b@example.test'),
+  ('00000000-0000-0000-0000-0000000000ad', 'function_exposure.admin@example.test');
 insert into public.admin_users (user_id, role) values ('00000000-0000-0000-0000-0000000000ad', 'owner');
 insert into public.subscriptions (member_id, plan_key, status, channel, current_period_end) values
   ('00000000-0000-0000-0000-00000000000a', 'member', 'active', 'mpesa', now() + interval '30 days');

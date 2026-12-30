@@ -6,9 +6,9 @@ select plan(14);
 
 -- E on Essential, M on Member, P on Pro.
 insert into auth.users (id, email) values
-  ('00000000-0000-0000-0000-0000000000e1', 'e@example.test'),
-  ('00000000-0000-0000-0000-0000000000a1', 'm@example.test'),
-  ('00000000-0000-0000-0000-0000000000b1', 'p@example.test');
+  ('00000000-0000-0000-0000-0000000000e1', 'my_access.e@example.test'),
+  ('00000000-0000-0000-0000-0000000000a1', 'my_access.m@example.test'),
+  ('00000000-0000-0000-0000-0000000000b1', 'my_access.p@example.test');
 insert into public.subscriptions (member_id, plan_key, status, channel, current_period_end) values
   ('00000000-0000-0000-0000-0000000000a1', 'member', 'active', 'mpesa', now() + interval '30 days'),
   ('00000000-0000-0000-0000-0000000000b1', 'pro', 'active', 'card', now() + interval '30 days');
