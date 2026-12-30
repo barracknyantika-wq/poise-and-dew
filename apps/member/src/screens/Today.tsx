@@ -1,4 +1,12 @@
-import { dayProgress, greetingParts, longDate, timeUntil, toDateKeyInZone } from '@poise/shared';
+import {
+  dayProgress,
+  forYouCards,
+  greetingParts,
+  longDate,
+  timeUntil,
+  toDateKeyInZone,
+  type ForYouCard,
+} from '@poise/shared';
 import {
   Card,
   DewdropProgress,
@@ -17,9 +25,11 @@ import {
   SAMPLE_NEXT_VISIT,
   SAMPLE_REMINDERS,
   SAMPLE_STEPS,
-  SAMPLE_SUGGESTION,
+  SAMPLE_SURVEY_ANSWERS,
   hasReminderDueToday,
+  type SampleStep,
 } from '../sample/data';
+import { ForYouCards } from './ForYouCards';
 import { Chevron, Eyebrow } from './parts';
 
 export interface TodayProps {
@@ -31,9 +41,11 @@ export interface TodayProps {
   onOpenReminders: () => void;
   /** Whether a reminder falls due today (gold dot on the bell). */
   reminderDue?: boolean;
+  /** Her steps (sample steps plus any added from For you, until Phase 3). */
+  steps?: SampleStep[];
+  /** Adds the step from a For you card to her routine. */
+  onAddSuggestion?: (card: ForYouCard) => void;
 }
-
-const MORNING = SAMPLE_STEPS.filter((s) => s.part === 'morning');
 
 export function Today({
   now,
@@ -43,7 +55,13 @@ export function Today({
   onOpenEvening,
   onOpenReminders,
   reminderDue = hasReminderDueToday(SAMPLE_REMINDERS),
+  steps = SAMPLE_STEPS,
+  onAddSuggestion = () => undefined,
 }: TodayProps) {
+  const MORNING = steps.filter((s) => s.part === 'morning');
+  // Chosen when Today opens: a card she adds now stays, marked Added, and is gone next time.
+  const [cards] = useState(() => forYouCards(SAMPLE_SURVEY_ANSWERS, steps));
+  const addedIds = steps.flatMap((s) => (s.suggestionId ? [s.suggestionId] : []));
   const doneCount = MORNING.filter((s) => done[s.id]).length;
   const progress = dayProgress(doneCount, MORNING.length);
   // "What is left": the steps still open when the screen opened. Ticked ones stay, softly dimmed.
@@ -184,15 +202,17 @@ export function Today({
             </Card>
           </StaggerItem>
 
-          <StaggerItem>
-            <Card tone="rose" className="px-[18px] py-4">
+          {cards.length > 0 && (
+            <StaggerItem>
               <Eyebrow>For you</Eyebrow>
-              <p className="type-headline mt-0.5 text-[calc(1.5rem*var(--heading-scale))] text-burgundy">
-                {SAMPLE_SUGGESTION.title}
-              </p>
-              <p className="mt-1 text-[13.5px] text-muted">{SAMPLE_SUGGESTION.body}</p>
-            </Card>
-          </StaggerItem>
+              <ForYouCards
+                className="mt-2.5"
+                cards={cards}
+                addedIds={addedIds}
+                onAdd={onAddSuggestion}
+              />
+            </StaggerItem>
+          )}
         </Stagger>
       </div>
     </div>

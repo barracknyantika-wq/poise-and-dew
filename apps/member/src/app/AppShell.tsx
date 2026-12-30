@@ -10,7 +10,13 @@ import {
 import { AnimatePresence } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
-import { SAMPLE_INITIAL_DONE, SAMPLE_STEPS, type RoutinePart } from '../sample/data';
+import type { ForYouCard } from '@poise/shared';
+import {
+  SAMPLE_INITIAL_DONE,
+  SAMPLE_STEPS,
+  type RoutinePart,
+  type SampleStep,
+} from '../sample/data';
 import { Account } from '../screens/Account';
 import { Calendar } from '../screens/Calendar';
 import { DeleteAccount } from '../screens/DeleteAccount';
@@ -61,6 +67,25 @@ export function AppShell({ now }: { now: Date }) {
   const [routinePart, setRoutinePart] = useState<RoutinePart>('morning');
   // Shared tick state: Today, the dewdrop and the week drops update together.
   const [done, setDone] = useState<Record<string, boolean>>(startingDone);
+  // Her steps. Local until the Phase 3 data layer writes routine_steps.
+  const [steps, setSteps] = useState<SampleStep[]>(SAMPLE_STEPS);
+
+  const addSuggestion = (card: ForYouCard) =>
+    setSteps((current) =>
+      current.some((s) => s.suggestionId === card.id)
+        ? current
+        : [
+            ...current,
+            {
+              id: `fy-${card.id}`,
+              name: card.step.name,
+              detail: card.step.detail,
+              time: card.step.time,
+              part: card.step.part,
+              suggestionId: card.id,
+            },
+          ],
+    );
 
   const toggle = (id: string, next: boolean) => setDone((d) => ({ ...d, [id]: next }));
   const go = (next: ScreenId) => setScreen(next);
@@ -84,6 +109,8 @@ export function AppShell({ now }: { now: Date }) {
                 onToggle={toggle}
                 onOpenCalendar={() => go('calendar')}
                 onOpenReminders={() => go('reminders')}
+                steps={steps}
+                onAddSuggestion={addSuggestion}
                 onOpenEvening={() => {
                   setRoutinePart('evening');
                   go('routines');
@@ -92,7 +119,7 @@ export function AppShell({ now }: { now: Date }) {
             )}
             {screen === 'calendar' && <Calendar now={now} />}
             {screen === 'routines' && (
-              <Routines done={done} onToggle={toggle} initialPart={routinePart} />
+              <Routines done={done} onToggle={toggle} initialPart={routinePart} steps={steps} />
             )}
             {screen === 'reminders' && <Reminders onBack={() => go('today')} />}
             {screen === 'lounge' && (

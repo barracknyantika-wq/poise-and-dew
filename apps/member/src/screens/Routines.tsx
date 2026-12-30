@@ -13,7 +13,7 @@ import {
 } from '@poise/ui';
 import { AnimatePresence, m } from 'motion/react';
 import { useState } from 'react';
-import { SAMPLE_STEPS, type RoutinePart } from '../sample/data';
+import { SAMPLE_STEPS, type RoutinePart, type SampleStep } from '../sample/data';
 import { Eyebrow, Screen, ScreenTitle, TextField } from './parts';
 
 const PARTS: { value: RoutinePart; label: string }[] = [
@@ -28,18 +28,25 @@ export interface RoutinesProps {
   done: Record<string, boolean>;
   onToggle: (id: string, next: boolean) => void;
   initialPart?: RoutinePart;
+  /** Her steps (sample steps plus any added from For you, until Phase 3). */
+  steps?: SampleStep[];
 }
 
-export function Routines({ done, onToggle, initialPart = 'morning' }: RoutinesProps) {
+export function Routines({
+  done,
+  onToggle,
+  initialPart = 'morning',
+  steps: allSteps = SAMPLE_STEPS,
+}: RoutinesProps) {
   const reduced = useReducedMotionSafe();
   const [part, setPart] = useState<RoutinePart>(initialPart);
   const [direction, setDirection] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [schedule, setSchedule] = useState<(typeof SCHEDULES)[number]>('Every day');
 
-  const steps = SAMPLE_STEPS.filter((s) => s.part === part);
+  const steps = allSteps.filter((s) => s.part === part);
   const progress = dayProgress(steps.filter((s) => done[s.id]).length, steps.length);
-  const morning = SAMPLE_STEPS.filter((s) => s.part === 'morning');
+  const morning = allSteps.filter((s) => s.part === 'morning');
   const todayFill = dayProgress(morning.filter((s) => done[s.id]).length, morning.length).fraction;
 
   // Sample week: Monday complete, today (Tuesday) follows the morning ticks.

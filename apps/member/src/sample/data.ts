@@ -9,7 +9,17 @@ export interface SampleStep {
   detail: string;
   time: string;
   part: RoutinePart;
+  /** Set when the step was added from a For you card. */
+  suggestionId?: string;
 }
+
+/** Amara's survey answers (prototype option keys) until the survey is wired in task 3.1. */
+export const SAMPLE_SURVEY_ANSWERS = {
+  skinType: 'combination',
+  hairType: '4c',
+  hairPorosity: 'high',
+  nailType: 'enhanced',
+} as const;
 
 export const SAMPLE_MEMBER = {
   name: 'Amara',
@@ -39,7 +49,7 @@ export const SAMPLE_STEPS: SampleStep[] = [
   },
   { id: 'e2', name: 'Night serum', detail: 'Niacinamide', time: '9:05 PM', part: 'evening' },
   { id: 'e3', name: 'Moisturiser', detail: 'Rich night cream', time: '9:10 PM', part: 'evening' },
-  { id: 'w1', name: 'Deep moisture mask', detail: 'Sundays', time: '6:00 PM', part: 'weekly' },
+  { id: 'w1', name: 'Hot oil treatment', detail: 'Saturdays', time: '5:00 PM', part: 'weekly' },
   { id: 'w2', name: 'Gentle exfoliation', detail: 'Wednesdays', time: '8:30 PM', part: 'weekly' },
 ];
 
@@ -53,11 +63,6 @@ export const SAMPLE_NEXT_VISIT = {
   time: '14:30',
   timeLabel: '2:30 PM',
   price: 'KSh [PRICE]',
-} as const;
-
-export const SAMPLE_SUGGESTION = {
-  title: 'Weekly deep moisture mask',
-  body: 'Your hair type benefits from a Sunday treatment.',
 } as const;
 
 export type CalendarKind = 'visit' | 'routine' | 'me';
@@ -153,8 +158,8 @@ export const SAMPLE_REMINDERS: SampleReminder[] = [
   {
     id: 'r3',
     kind: 'routine',
-    title: 'Deep moisture mask',
-    when: 'Sundays, 6:00 PM',
+    title: 'Hot oil treatment',
+    when: 'Saturdays, 5:00 PM',
     on: true,
     dueToday: false,
   },
