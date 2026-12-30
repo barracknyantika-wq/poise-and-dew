@@ -3,6 +3,21 @@
 Locked product decisions. Newest first. Change one only with the client's agreement, and record the change here.
 Working decisions about tooling and setup live in docs/PROGRESS.md.
 
+## 30 Dec 2026: Today home and photo Welcome (task 1.7 part B)
+- **Welcome (signed out)** is a full-bleed portrait with three swipeable intro slides (planner; routines and reminders; Community Lounge), page dots that follow the swipe, a white "Get started" pill and "I already have an account. Sign in". Sign in and sign up keep the 1.4c photo hero. The page dots are indicators: 44 px tap targets would break the design's tight dots, and swiping (or arrow keys on the focused slides) moves between slides. Every white text line is measured against the photo in the capture; the lowest is 5.66:1.
+- **Glow score** (`packages/shared/src/rules/glowScore.ts`) is a friendly summary of planner activity over the last 30 days. **It is not skin analysis and makes no medical or cosmetic claim**; the "How is this worked out?" sheet says so.
+  - Routine = steps ticked ÷ steps due (no steps yet: 60).
+  - Skin, Hair, Nails = the same for that area's steps (no steps: 65 if she answered that survey section, else 50).
+  - Streak = full days in a row ending today (an unfinished today does not break it) ÷ 14, capped at 100.
+  - Visits = kept ÷ (kept + missed); upcoming visits do not count (no visits: 70).
+  - Score = 0.35 Routine + 0.35 mean(Skin, Hair, Nails) + 0.15 Streak + 0.15 Visits, rounded and clamped to 0 to 100. A new member starts at about 50 to 55; never NaN.
+  - Change = (score − score of the 30 days before) ÷ that score, as a percent; hidden ("Your first month") when the earlier 30 days have no data.
+- **Today's insights** (`rules/insights.ts`): routine on track (half or more of today's steps), a step missed yesterday, a rebooking due within 3 days of her usual interval, and SPF when her morning has no SPF step. **No UV card**: the app has no weather source and never shows made-up conditions; a real source would become one more rule.
+- **Recommended for you** replaces the 1.6 For you row (merged, not both): the same rules engine, its first two picks shown as product cards with a short reason from her answers, a heart (saved locally for now) and a plus that adds the step. Product photos are local placeholders until the admin app can upload them.
+- **Tabs on Today:** Overview (default: next visit, insights, recommended), Routine (the checklist and dewdrop), Progress (30 day chart), Visits.
+- **Photos** are AI-generated stand-ins, to be replaced with licensed photography before release (docs/design/CREDITS.md).
+- Until Phase 3, Today reads sample history (`apps/member/src/sample/planner.ts`).
+
 ## 30 Dec 2026: Android pipeline and round tick boxes (task 2.1, 1.7 part A)
 - **Builds run only in GitHub Actions.** `android.yml` makes a debug APK (14 day artifact) on every push to main, and a release AAB signed with the upload key. Without all four signing secrets, the release job is skipped with a notice and the run stays green.
 - **Versions:** versionCode = GitHub run number + 100 (`VERSION_CODE_OFFSET`); versionName = `apps/member/package.json` version.

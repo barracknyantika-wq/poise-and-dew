@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 30 Dec 2026 (task 2.1)
+Last updated: 30 Dec 2026 (tasks 2.1 and 1.7)
 
 ## Done
 
@@ -76,6 +76,13 @@ Last updated: 30 Dec 2026 (task 2.1)
   - `docs/ANDROID_BUILD.md`: secrets, upload key, installing the APK, Firebase fingerprints, Play internal testing.
   - Tests: Vitest 252 (Android and workflow guards 11, ticks 3).
 
+- Task 1.7 Today home and photo Welcome (Part B):
+  - Welcome: full-bleed portrait, three swipeable slides with page dots, Get started and Sign in; reduced motion keeps the photo still. Text contrast measured on the photo (lowest 5.66:1).
+  - Today: avatar header with the bell; glow score card (pure function in packages/shared, documented in DECISIONS); pill tabs Overview, Routine, Progress, Visits; burgundy next visit strip; Today's insights from the rules engine (no UV card); Recommended for you (two product cards, merged from For you).
+  - Photos: five AI stand-ins as WebP under 150 KB, bundled; listed in docs/design/CREDITS.md for replacement before release.
+  - Screens: `docs/design/built/screens/03` to `03e` (Today tabs) and `15_welcome_slide_1` to `3`, with `15_welcome_contrast.json`.
+  - Tests: Vitest glow score (11), insights (5), recommended (9), Today (13), Welcome (7).
+
 ## In progress
 
 - Waiting on your font choice; then remove the switcher (`apps/member/src/app/fontSwitcher.ts`, `fontParam`, `packages/ui/src/fonts/`) and the unused @fontsource packages.
@@ -125,7 +132,9 @@ Last updated: 30 Dec 2026 (task 2.1)
 
 ## Open questions (before Phase 1)
 
-For you: Paula to review the draft suggestion wording (`packages/shared/src/rules/forYou.ts`), and the Lounge and Care prices for the [PRICE] placeholders.
+For you and Recommended: Paula to review the draft suggestion wording (`packages/shared/src/rules/forYou.ts`, short reasons in `recommended.ts`), the glow score weights (DECISIONS, task 1.7), the default rebooking intervals, and the Lounge and Care prices for the [PRICE] placeholders.
+
+Photos: the five AI stand-ins (welcome, avatar, serum, cream, petals) need licensed replacements before release (docs/design/CREDITS.md).
 
 Delete account: Paula's support email for the `/delete-account` page (placeholder now), and her accountant's confirmation that deleting in-app payment rows is fine while Paystack keeps its records (docs/DECISIONS.md, 30 Dec 2026).
 

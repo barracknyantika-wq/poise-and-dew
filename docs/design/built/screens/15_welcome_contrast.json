@@ -1,0 +1,128 @@
+{
+  "slide_1": [
+    {
+      "text": "Poise and Dew",
+      "alpha": 1,
+      "worst": 9.1
+    },
+    {
+      "text": "Your personal beauty planner",
+      "alpha": 0.8509803921568627,
+      "worst": 5.67
+    },
+    {
+      "text": "Your beauty, beautifully planned",
+      "alpha": 1,
+      "worst": 9.29
+    },
+    {
+      "text": "Routines, visits and reminders in one ca",
+      "alpha": 0.9019607843137255,
+      "worst": 10.26
+    },
+    {
+      "text": "I already have an accountSign in",
+      "alpha": 0.9019607843137255,
+      "worst": 12.73
+    },
+    {
+      "text": "Sign in",
+      "alpha": 1,
+      "worst": 18.12
+    },
+    {
+      "text": "Privacy",
+      "alpha": 0.7490196078431373,
+      "worst": 10.31
+    },
+    {
+      "text": "Terms",
+      "alpha": 0.7490196078431373,
+      "worst": 10.33
+    }
+  ],
+  "slide_2": [
+    {
+      "text": "Poise and Dew",
+      "alpha": 1,
+      "worst": 9.09
+    },
+    {
+      "text": "Routines and reminders",
+      "alpha": 0.8509803921568627,
+      "worst": 5.66
+    },
+    {
+      "text": "Little rituals, kept",
+      "alpha": 1,
+      "worst": 8.89
+    },
+    {
+      "text": "Morning and evening steps, and reminders",
+      "alpha": 0.9019607843137255,
+      "worst": 9
+    },
+    {
+      "text": "I already have an accountSign in",
+      "alpha": 0.9019607843137255,
+      "worst": 12.73
+    },
+    {
+      "text": "Sign in",
+      "alpha": 1,
+      "worst": 18.12
+    },
+    {
+      "text": "Privacy",
+      "alpha": 0.7490196078431373,
+      "worst": 10.31
+    },
+    {
+      "text": "Terms",
+      "alpha": 0.7490196078431373,
+      "worst": 10.33
+    }
+  ],
+  "slide_3": [
+    {
+      "text": "Poise and Dew",
+      "alpha": 1,
+      "worst": 9.09
+    },
+    {
+      "text": "Community Lounge",
+      "alpha": 0.8509803921568627,
+      "worst": 5.66
+    },
+    {
+      "text": "Swap what works",
+      "alpha": 1,
+      "worst": 8.9
+    },
+    {
+      "text": "Talk with women who share your skin, hai",
+      "alpha": 0.9019607843137255,
+      "worst": 8.95
+    },
+    {
+      "text": "I already have an accountSign in",
+      "alpha": 0.9019607843137255,
+      "worst": 12.73
+    },
+    {
+      "text": "Sign in",
+      "alpha": 1,
+      "worst": 18.12
+    },
+    {
+      "text": "Privacy",
+      "alpha": 0.7490196078431373,
+      "worst": 10.31
+    },
+    {
+      "text": "Terms",
+      "alpha": 0.7490196078431373,
+      "worst": 10.33
+    }
+  ]
+}

@@ -285,14 +285,6 @@ try {
   }
 
   if (want('lounge')) {
-    // Today scrolled to the For you cards (task 1.6).
-    await navigate(`screen=today&now=${NOW}`);
-    await evaluate(
-      `(() => { const el = document.querySelector('[aria-label="For you"]'); window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 320 }); return true; })()`,
-    );
-    await sleep(500);
-    await screenshot(join(outDir, 'screens', '03b_today_for_you.png'));
-    console.log('screen 03b today_for_you');
     // ---- 3b. Community Lounge and Care gates (task 1.6), from the fake access presets ----
     ensure(join(outDir, 'screens'));
     const LOUNGE = [
@@ -308,6 +300,132 @@ try {
       await screenshot(join(outDir, 'screens', `${num}_${name}.png`));
       console.log(`screen ${num} ${name}`);
     }
+  }
+
+  if (want('today')) {
+    // ---- 3c. Today tabs (task 1.7): Overview (top and scrolled), Routine, Progress, Visits ----
+    ensure(join(outDir, 'screens'));
+    for (const f of ['03b_today_for_you.png']) rmSync(join(outDir, 'screens', f), { force: true });
+    const TODAY = [
+      ['03', 'today', 'overview'],
+      ['03b', 'today_routine', 'routine'],
+      ['03c', 'today_progress', 'progress'],
+      ['03d', 'today_visits', 'visits'],
+    ];
+    for (const [num, name, tab] of TODAY) {
+      await navigate(`screen=today&today_tab=${tab}&now=${NOW}`);
+      await screenshot(join(outDir, 'screens', `${num}_${name}.png`));
+      console.log(`screen ${num} ${name}`);
+    }
+    await navigate(`screen=today&now=${NOW}`);
+    await evaluate(
+      `(() => { window.scrollTo({ top: document.body.scrollHeight }); return true; })()`,
+    );
+    await sleep(500);
+    await screenshot(join(outDir, 'screens', '03e_today_overview_scrolled.png'));
+    console.log('screen 03e today_overview_scrolled');
+  }
+
+  if (want('welcome')) {
+    // ---- 3d. Photo Welcome (task 1.7): three slides, plus a pixel contrast check ----
+    ensure(join(outDir, 'screens'));
+    const goToSlide = (i) =>
+      evaluate(
+        `(() => { const t = document.querySelector('[aria-label="About Poise and Dew"]'); t.scrollTo({ left: ${i} * t.clientWidth, behavior: 'instant' }); return true; })()`,
+      );
+    // White text over the photo: hide the words, screenshot, then find the lightest background
+    // pixel under each line and compute WCAG contrast for the text colour (alpha included).
+    const contrastCheck = async (label) => {
+      const boxes = await evaluate(`(() => {
+        const root = document.querySelector('[data-testid="welcome-photo"]');
+        const vw = window.innerWidth;
+        const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+        const rgba = (c) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data]; };
+        const els = [...root.querySelectorAll('p, h1, h2, nav button, p > button')].filter((el) => {
+          const r = el.getBoundingClientRect();
+          const [cr, cg, cb] = rgba(getComputedStyle(el).color);
+          return r.width > 0 && r.left >= 0 && r.right <= vw && cr > 245 && cg > 245 && cb > 245 && !el.closest('[role="alert"], [role="status"]');
+        });
+        const out = els.map((el) => {
+          const r = el.getBoundingClientRect();
+          return { text: el.textContent.trim().slice(0, 40), x: r.x, y: r.y, w: r.width, h: r.height, alpha: rgba(getComputedStyle(el).color)[3] / 255 };
+        });
+        els.forEach((el) => (el.dataset.c = el.style.color, el.style.color = 'transparent'));
+        return out;
+      })()`);
+      await sleep(150);
+      const raw = join(tmpdir(), `welcome-contrast-${label}.png`);
+      await screenshot(raw);
+      await evaluate(
+        `(() => { document.querySelectorAll('[data-c]').forEach((el) => { el.style.color = el.dataset.c; delete el.dataset.c; }); return true; })()`,
+      );
+      const lin = (c) => {
+        const v = c / 255;
+        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      };
+      const lum = (r, g, b) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+      const results = [];
+      for (const b of boxes) {
+        const [x, y, w, h] = [b.x, b.y, b.w, b.h].map((n) => Math.max(0, Math.round(n * 2)));
+        const r = spawnSync(
+          FFMPEG,
+          [
+            '-v',
+            'error',
+            '-i',
+            raw,
+            '-vf',
+            `crop=${w}:${h}:${x}:${y}`,
+            '-f',
+            'rawvideo',
+            '-pix_fmt',
+            'rgb24',
+            '-',
+          ],
+          { maxBuffer: 64 * 1024 * 1024 },
+        );
+        if (r.status !== 0) throw new Error(`contrast crop failed for ${b.text}`);
+        const px = r.stdout;
+        const ratios = [];
+        for (let i = 0; i + 2 < px.length; i += 3) {
+          const bg = [px[i], px[i + 1], px[i + 2]];
+          const fg = bg.map((c) => b.alpha * 255 + (1 - b.alpha) * c);
+          const lf = lum(...fg);
+          const lb = lum(...bg);
+          ratios.push((Math.max(lf, lb) + 0.05) / (Math.min(lf, lb) + 0.05));
+        }
+        ratios.sort((p, q) => p - q);
+        // Worst case, ignoring the lightest 0.5% of pixels (anti-aliased edges, sensor noise).
+        const worst = ratios[Math.floor(ratios.length * 0.005)] ?? 21;
+        results.push({ text: b.text, alpha: b.alpha, worst: Math.round(worst * 100) / 100 });
+      }
+      return results;
+    };
+
+    const contrast = {};
+    for (const i of [0, 1, 2]) {
+      await navigate(`auth=signed_out&splash=0&now=${NOW}`, 2200);
+      await goToSlide(i);
+      await sleep(7000 * (i === 0 ? 1 : 0) + 600); // first slide: let the photo drift settle
+      await screenshot(join(outDir, 'screens', `15_welcome_slide_${i + 1}.png`));
+      console.log(`screen 15 welcome slide ${i + 1}`);
+      contrast[`slide_${i + 1}`] = await contrastCheck(`slide${i + 1}`);
+    }
+    writeFileSync(
+      join(outDir, 'screens', '15_welcome_contrast.json'),
+      JSON.stringify(contrast, null, 2) + '\n',
+    );
+    const failing = Object.values(contrast)
+      .flat()
+      .filter((r) => r.text !== 'Poise and Dew' && r.worst < 4.5);
+    console.log(
+      `welcome contrast: lowest ${Math.min(
+        ...Object.values(contrast)
+          .flat()
+          .map((r) => r.worst),
+      )}:1`,
+    );
+    if (failing.length) throw new Error(`welcome text under 4.5:1 ${JSON.stringify(failing)}`);
   }
 
   if (want('reduced')) {
@@ -548,7 +666,6 @@ try {
     await navigate(`auth=signed_out&splash=0&now=${NOW}`, 2200);
     await screenshot(join(authDir, '1-welcome.png'));
     await auditTargets('welcome');
-    contrast.welcome = await heroContrastSample(join(sampleDir, 'welcome.png'));
 
     await click('Sign in');
     await sleep(1200);
@@ -614,7 +731,7 @@ try {
 
     // On through sign up to the analytics consent screen.
     await navigate(`auth=signed_out&splash=0&now=${NOW}`, 1400);
-    await click('Create an account');
+    await click('Get started');
     await sleep(1200);
     await typeInto('First name', 'Wanjiru');
     await typeInto('Email', 'wanjiru@example.test');
