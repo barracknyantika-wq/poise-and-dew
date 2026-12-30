@@ -25,7 +25,9 @@ photographer and licence here.
 - Product photos come from the admin app later; until then these are placeholders only and
   name no real brand.
 
-### Welcome hero: pink camellia
+### Welcome hero: pink camellia (retired in task 1.8, no longer shipped)
+
+Sign up and sign in now use the Welcome portrait (below). The derived files listed here were removed from the app.
 
 - Source file: `docs/design/assets/welcome-flower.jpg` (4000 x 6000 JPG, not shipped)
 - Source / photographer: **to confirm**

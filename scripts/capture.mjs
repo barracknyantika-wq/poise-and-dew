@@ -19,6 +19,13 @@ const CDP_PORT = 9333;
 const BASE = `http://127.0.0.1:${PORT}/`;
 const NOW = encodeURIComponent('2026-12-22T11:30:00+03:00'); // the design's Tuesday, 3 h before the visit
 const FFMPEG = process.env.FFMPEG ?? 'ffmpeg';
+/** Task 1.8 sizes: a common phone and the narrowest supported one. */
+const SIZES = [
+  [390, 844],
+  [360, 740],
+];
+/** A typical Android keyboard height (CSS px), for the keyboard-open captures. */
+const KEYBOARD_PX = 290;
 const CHROME =
   process.env.CHROME_PATH ??
   [
@@ -260,6 +267,34 @@ try {
   });
   await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
 
+  const click = (label) =>
+    evaluate(
+      `(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === ${JSON.stringify(label)}); b.click(); return true; })()`,
+    );
+  const typeInto = async (label, text) => {
+    await evaluate(
+      `(() => { const l = [...document.querySelectorAll('label')].find((x) => x.textContent.trim() === ${JSON.stringify(label)}); document.getElementById(l.htmlFor).focus(); return true; })()`,
+    );
+    await send('Input.insertText', { text });
+  };
+  const metrics = (width, height) =>
+    send('Emulation.setDeviceMetricsOverride', {
+      width,
+      height,
+      deviceScaleFactor: 2,
+      mobile: true,
+    });
+  // Every visible control must be at least 44 x 44 px; fail the capture otherwise.
+  const auditTargets = async (screenName) => {
+    const small =
+      await evaluate(`(() => [...document.querySelectorAll('button, input, a, [role="switch"]')]
+      .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; })
+      .map((el) => { const r = el.getBoundingClientRect(); return { name: (el.getAttribute('aria-label') || el.textContent || el.type || '').trim().slice(0, 40), w: Math.round(r.width), h: Math.round(r.height) }; })
+      .filter((t) => t.w < 44 || t.h < 44))()`);
+    if (small.length)
+      throw new Error(`${screenName}: targets under 44 px ${JSON.stringify(small)}`);
+  };
+
   if (want('screens')) {
     // ---- 3. Screens, then side-by-side comparisons ----
     for (const sub of ['screens', 'screens-reduced', 'compare']) ensure(join(outDir, sub));
@@ -329,10 +364,21 @@ try {
   if (want('welcome')) {
     // ---- 3d. Photo Welcome (task 1.7): three slides, plus a pixel contrast check ----
     ensure(join(outDir, 'screens'));
+    // Slides autoplay (task 1.8): swipe left i times with synthetic pointer events, then shoot
+    // while the progress bar is part way through.
     const goToSlide = (i) =>
-      evaluate(
-        `(() => { const t = document.querySelector('[aria-label="About Poise and Dew"]'); t.scrollTo({ left: ${i} * t.clientWidth, behavior: 'instant' }); return true; })()`,
-      );
+      evaluate(`(() => {
+        const el = document.querySelector('[data-testid="welcome-photo"]');
+        const fire = (type, x) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: 300, pointerId: 1 }));
+        for (let k = 0; k < ${i}; k++) { fire('pointerdown', 300); fire('pointerup', 80); }
+        return true;
+      })()`);
+    const holdSlide = (type) =>
+      evaluate(`(() => {
+        const el = document.querySelector('[data-testid="welcome-photo"]');
+        el.dispatchEvent(new PointerEvent('${type}', { bubbles: true, clientX: 200, clientY: 300, pointerId: 2 }));
+        return true;
+      })()`);
     // White text over the photo: hide the words, screenshot, then find the lightest background
     // pixel under each line and compute WCAG contrast for the text colour (alpha included).
     const contrastCheck = async (label) => {
@@ -403,14 +449,21 @@ try {
     };
 
     const contrast = {};
-    for (const i of [0, 1, 2]) {
-      await navigate(`auth=signed_out&splash=0&now=${NOW}`, 2200);
-      await goToSlide(i);
-      await sleep(7000 * (i === 0 ? 1 : 0) + 600); // first slide: let the photo drift settle
-      await screenshot(join(outDir, 'screens', `15_welcome_slide_${i + 1}.png`));
-      console.log(`screen 15 welcome slide ${i + 1}`);
-      contrast[`slide_${i + 1}`] = await contrastCheck(`slide${i + 1}`);
+    for (const [w, h] of SIZES) {
+      await metrics(w, h);
+      for (const i of [0, 1, 2]) {
+        await navigate(`auth=signed_out&splash=0&now=${NOW}`, 1200);
+        await goToSlide(i);
+        await sleep(2600);
+        // Press and hold pauses autoplay, so the slide cannot change under the shot or the check.
+        await holdSlide('pointerdown');
+        await screenshot(join(outDir, 'screens', `15_welcome_slide_${i + 1}_${w}.png`));
+        console.log(`screen 15 welcome slide ${i + 1} at ${w}`);
+        if (w === 390) contrast[`slide_${i + 1}`] = await contrastCheck(`slide${i + 1}`);
+        await holdSlide('pointerup');
+      }
     }
+    await metrics(390, 844);
     writeFileSync(
       join(outDir, 'screens', '15_welcome_contrast.json'),
       JSON.stringify(contrast, null, 2) + '\n',
@@ -426,6 +479,92 @@ try {
       )}:1`,
     );
     if (failing.length) throw new Error(`welcome text under 4.5:1 ${JSON.stringify(failing)}`);
+  }
+
+  if (want('task18')) {
+    // ---- 3e. Task 1.8: sign up and sign in (idle and keyboard open), the five tab headers ----
+    ensure(join(outDir, 'screens'));
+    const shots = join(outDir, 'screens');
+    const blur = () => evaluate('(() => { document.activeElement.blur(); return true; })()');
+    // With the keyboard open, everything named must sit fully inside the visible area at once.
+    const assertVisible = async (label) => {
+      const rows = await evaluate(`(() => {
+        const vh = window.innerHeight;
+        const els = [document.querySelector('[aria-label="Account"] h2'), ...document.querySelectorAll('[aria-label="Account"] form input'), document.querySelector('[data-testid="pinned-action"] button')];
+        return els.map((e) => { const r = e.getBoundingClientRect(); return { n: (e.getAttribute('autocomplete') || e.textContent).trim().slice(0, 24), top: Math.round(r.top), bottom: Math.round(r.bottom), vh, ok: r.top >= 0 && r.bottom <= vh + 0.5 }; });
+      })()`);
+      // Fields must also end above the pinned button, not slip under it.
+      const pinTop = await evaluate(
+        `(() => document.querySelector('[data-testid="pinned-action"]').getBoundingClientRect().top)()`,
+      );
+      const bad = rows.filter(
+        (r, i) => !r.ok || (i > 0 && i < rows.length - 1 && r.bottom > pinTop + 0.5),
+      );
+      if (bad.length)
+        throw new Error(
+          `${label}: not all visible with the keyboard open ${JSON.stringify({ pinTop, rows })}`,
+        );
+      console.log(`${label}: heading, fields and button all visible (${rows.length} checked)`);
+    };
+    // Keyboard open: shrink the viewport by a keyboard's height, focus a field, then frame the
+    // shot at full height with a grey block where the keyboard would be.
+    const keyboardShot = async (w, h, field, text, name) => {
+      await metrics(w, h - KEYBOARD_PX);
+      await sleep(200);
+      await typeInto(field, text);
+      await sleep(1100);
+      await assertVisible(name);
+      const raw = join(tmpdir(), `${name}-raw.png`);
+      await screenshot(raw);
+      const r = spawnSync(
+        FFMPEG,
+        [
+          '-v',
+          'error',
+          '-y',
+          '-i',
+          raw,
+          '-vf',
+          `pad=${w * 2}:${h * 2}:0:0:color=0xD8CFD2`,
+          join(shots, `${name}.png`),
+        ],
+        { stdio: 'inherit' },
+      );
+      if (r.status !== 0) throw new Error(`keyboard frame failed for ${name}`);
+      await blur();
+      await metrics(w, h);
+      await sleep(500);
+    };
+
+    for (const [w, h] of SIZES) {
+      await metrics(w, h);
+      await navigate(`auth=signed_out&splash=0&now=${NOW}`, 1200);
+      await click('Get started');
+      await sleep(1300);
+      await screenshot(join(shots, `16_sign_up_idle_${w}.png`));
+      await auditTargets(`sign up ${w}`);
+      await keyboardShot(w, h, 'Email', 'wanjiru@', `16_sign_up_keyboard_${w}`);
+
+      await navigate(`auth=signed_out&splash=0&now=${NOW}`, 1200);
+      await click('Sign in');
+      await sleep(1300);
+      await screenshot(join(shots, `17_sign_in_idle_${w}.png`));
+      await auditTargets(`sign in ${w}`);
+      await keyboardShot(w, h, 'Password', 'glow', `17_sign_in_keyboard_${w}`);
+
+      for (const [num, screen, query] of [
+        ['18', 'today', ''],
+        ['19', 'calendar', ''],
+        ['20', 'routines', ''],
+        ['21', 'lounge', '&lounge=member'],
+        ['22', 'me', ''],
+      ]) {
+        await navigate(`screen=${screen}${query}&now=${NOW}`, 1400);
+        await screenshot(join(shots, `${num}_${screen}_header_${w}.png`));
+        console.log(`screen ${num} ${screen} header at ${w}`);
+      }
+    }
+    await metrics(390, 844);
   }
 
   if (want('reduced')) {
@@ -614,53 +753,6 @@ try {
   if (want('auth')) {
     const authDir = join(outDir, 'auth');
     ensure(authDir);
-    const click = (label) =>
-      evaluate(
-        `(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === ${JSON.stringify(label)}); b.click(); return true; })()`,
-      );
-    const typeInto = async (label, text) => {
-      await evaluate(
-        `(() => { const l = [...document.querySelectorAll('label')].find((x) => x.textContent.trim() === ${JSON.stringify(label)}); document.getElementById(l.htmlFor).focus(); return true; })()`,
-      );
-      await send('Input.insertText', { text });
-    };
-    const metrics = (width, height) =>
-      send('Emulation.setDeviceMetricsOverride', {
-        width,
-        height,
-        deviceScaleFactor: 2,
-        mobile: true,
-      });
-    // Every visible control must be at least 44 x 44 px; fail the capture otherwise.
-    const auditTargets = async (screenName) => {
-      const small =
-        await evaluate(`(() => [...document.querySelectorAll('button, input, a, [role="switch"]')]
-        .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; })
-        .map((el) => { const r = el.getBoundingClientRect(); return { name: (el.getAttribute('aria-label') || el.textContent || el.type || '').trim().slice(0, 40), w: Math.round(r.width), h: Math.round(r.height) }; })
-        .filter((t) => t.w < 44 || t.h < 44))()`);
-      if (small.length)
-        throw new Error(`${screenName}: targets under 44 px ${JSON.stringify(small)}`);
-    };
-    // Contrast check input: the hero with its words hidden, plus where the words sit.
-    const heroContrastSample = async (file) => {
-      const boxes = await evaluate(`(() => {
-        const hero = document.querySelector('[data-testid="auth-hero"]');
-        const words = [...hero.querySelectorAll('p, h1')];
-        const out = words.map((el) => { const r = el.getBoundingClientRect(); return { text: el.textContent, x: r.x, y: r.y, w: r.width, h: r.height }; });
-        words.forEach((el) => (el.style.color = 'transparent', el.style.textShadow = 'none'));
-        return out;
-      })()`);
-      await sleep(100);
-      await screenshot(file);
-      await evaluate(
-        `(() => { document.querySelectorAll('[data-testid="auth-hero"] p, [data-testid="auth-hero"] h1').forEach((el) => (el.style.color = '', el.style.textShadow = '')); return true; })()`,
-      );
-      return boxes;
-    };
-    const contrast = {};
-    const sampleDir = join(root, 'node_modules', '.cache', 'capture-contrast');
-    ensure(sampleDir);
-
     for (const f of readdirSync(authDir)) if (f.endsWith('.png')) rmSync(join(authDir, f));
 
     await navigate(`auth=signed_out&splash=0&now=${NOW}`, 2200);
@@ -671,35 +763,6 @@ try {
     await sleep(1200);
     await screenshot(join(authDir, '2-sign-in.png'));
     await auditTargets('sign in');
-    contrast.sign_in = await heroContrastSample(join(sampleDir, 'sign_in.png'));
-
-    // Keyboard open: focus the password field and shrink the viewport as the keyboard does.
-    await metrics(390, 520);
-    await sleep(300);
-    await evaluate(
-      `(() => { const l = [...document.querySelectorAll('label')].find((x) => x.textContent.trim() === 'Password'); document.getElementById(l.htmlFor).focus(); return true; })()`,
-    );
-    await send('Input.insertText', { text: 'glow' });
-    await sleep(1100);
-    await screenshot(join(sampleDir, 'keyboard-raw.png'));
-    const kb = spawnSync(
-      FFMPEG,
-      [
-        '-v',
-        'error',
-        '-y',
-        '-i',
-        join(sampleDir, 'keyboard-raw.png'),
-        '-vf',
-        'pad=780:1688:0:0:color=0xD8CFD2',
-        join(authDir, '6-sign-in-keyboard-open.png'),
-      ],
-      { stdio: 'inherit' },
-    );
-    if (kb.status !== 0) throw new Error('keyboard frame failed');
-    await evaluate('(() => { document.activeElement.blur(); return true; })()');
-    await metrics(390, 844);
-    await sleep(900);
 
     await click('Create an account');
     await sleep(1200);
@@ -718,7 +781,6 @@ try {
     await sleep(1400);
     await screenshot(join(authDir, '5-check-your-email.png'));
     await auditTargets('check your email');
-    contrast.verify = await heroContrastSample(join(sampleDir, 'verify.png'));
 
     // Narrowest supported phone.
     await metrics(360, 740);
@@ -747,8 +809,6 @@ try {
     await click('Confirm my email');
     await sleep(1400);
     await screenshot(join(authDir, '8-analytics-consent.png'));
-    writeFileSync(join(sampleDir, 'boxes.json'), JSON.stringify(contrast, null, 2));
-    console.log(`contrast samples in ${sampleDir}`);
     console.log('auth screens captured');
   }
 } finally {

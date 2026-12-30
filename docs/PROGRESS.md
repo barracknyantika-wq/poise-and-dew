@@ -83,6 +83,14 @@ Last updated: 30 Dec 2026 (tasks 2.1 and 1.7)
   - Screens: `docs/design/built/screens/03` to `03e` (Today tabs) and `15_welcome_slide_1` to `3`, with `15_welcome_contrast.json`.
   - Tests: Vitest glow score (11), insights (5), recommended (9), Today (13), Welcome (7).
 
+- Task 1.8 Welcome autoplay, sign in sheet, page headers (after the build 103 phone test):
+  - Welcome slides play by themselves (5 s each, looping) with a segmented progress bar, crossfade and slow zoom; swipe restarts, press and hold pauses, background and leaving pause, reduced motion shows static dots. Timer rules in `auth/welcomeTimer.ts`.
+  - Sign up and sign in: Welcome portrait under a plum gradient with a frosted sheet; Email, Password (strength bar), First name; burgundy pill pinned above the keyboard; one-line legal note; plain errors under the field. Camellia hero removed.
+  - `@capacitor/keyboard` 9.0.0 added (resizeOnFullScreen on Android).
+  - PageHeader on Today, Calendar, Routines, Lounge and Me; the empty band above the titles is gone.
+  - Screens: `docs/design/built/screens/15_welcome_slide_{1..3}_{390,360}`, `16_sign_up_{idle,keyboard}_*`, `17_sign_in_{idle,keyboard}_*`, `18` to `22` tab headers at both sizes.
+  - Tests: Vitest 329 (welcome timer 8, Welcome 11, sign in sheet and keyboard 8, PageHeader 9, tab headers 3, password strength 4, filled field 2).
+
 ## In progress
 
 - Waiting on your font choice; then remove the switcher (`apps/member/src/app/fontSwitcher.ts`, `fontParam`, `packages/ui/src/fonts/`) and the unused @fontsource packages.
@@ -91,7 +99,7 @@ Last updated: 30 Dec 2026 (tasks 2.1 and 1.7)
 
 - You push migrations `20261230000100_care_and_venue.sql`, `20261231000100_private_functions.sql`, `20261231000200_delete_account.sql` and `20261231000300_my_access.sql` (`npx supabase db push --remote --dry-run`, then without `--dry-run`), rerun `npx supabase db advisors --remote`, set `PAYSTACK_SECRET_KEY` and deploy `delete-account` (docs/SUPABASE_SETUP.md section 9).
 
-- Your review of task 1.4c. Real keyboard behaviour needs the first APK (Phase 2).
+- Your phone test of task 1.8: keyboard on sign up and sign in, Welcome autoplay, the tab headers.
 
 - Community Lounge home, circle feed, Care and visit venue screens, as designed in the canvas (later tasks).
 - You create the GitHub secrets and run Create upload key (docs/ANDROID_BUILD.md, steps 1 to 3), then install the first debug APK.
@@ -120,6 +128,7 @@ Last updated: 30 Dec 2026 (tasks 2.1 and 1.7)
 - No router dependency yet: a small in-house navigator (tab + pushed screen). Revisit if deep links are needed.
 - `?screen=`, `?now=` and `?ticks=` URL overrides work only in dev and the capture build (`VITE_CAPTURE=true`), never in release.
 - Raw screencast frames are git-ignored (86 MB); GIF/MP4 and screenshots are committed.
+- 30 Dec 2026: on this laptop the full Vitest run can lose workers at start-up when the machine is busy ("Timeout waiting for worker to respond"); `npx vitest run --maxWorkers=4` runs everything green. CI is unaffected.
 
 ## Known debt
 
