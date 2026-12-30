@@ -21,6 +21,12 @@ Circles lets members publish text that other members see, so the app falls under
 - [ ] Content rating questionnaire answered with "users can interact / share content".
 - [ ] If Circles ships switched off at launch (feature_flags), the listing and forms are updated to declare it before the flag is switched on.
 
+## Database function exposure
+- [x] No function in `public` is executable by signed-out visitors; RLS helpers live in `private`, which the API does not expose. (task 1.4b, `function_exposure` test)
+- [x] Every security definer function sets `search_path = ''`. (same test)
+- [ ] Supabase Security Advisor shows no "function executable by anon/authenticated" warnings on the linked project after the push.
+- Rule for new functions: `private` unless the app calls it; public RPCs check the caller inside (docs/DECISIONS.md, 31 Dec 2026).
+
 ## Privacy (Kenya Data Protection Act)
 - [ ] Health answers optional, behind explicit consent, never shown in Circles or sent to third parties (docs/DECISIONS.md).
 - [ ] Circles show nicknames only; no name, email or photo.

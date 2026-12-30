@@ -3,6 +3,15 @@
 Locked product decisions. Newest first. Change one only with the client's agreement, and record the change here.
 Working decisions about tooling and setup live in docs/PROGRESS.md.
 
+## 31 Dec 2026: Database function exposure (task 1.4b, part A)
+
+- Every function in `public` can be called over the API (`/rest/v1/rpc`) by anyone holding EXECUTE on it.
+- **Rule:** a new security definer function goes in the `private` schema unless the app calls it as an RPC. `private` is not exposed by the API; members get USAGE on it only so RLS policies can evaluate.
+- An RPC that stays in `public` must: revoke EXECUTE from `public` and `anon`, grant only the roles that call it (`authenticated`, or `service_role` for server-only work), check the caller inside the function, and set `search_path = ''` with fully qualified names.
+- Today's public RPCs: `answer_trivia`, `moderate` (admins only, checked inside), `circle_member_count` (a count, or null without access), and the pure rule `reminder_respects_quiet_hours`. Everything else, including `plan_allows`, `active_plan` and `is_admin`, is in `private`. The app reads plan limits from `plans`; the server enforces them with triggers.
+- Default privileges grant no EXECUTE on new functions in `public` or `private`.
+- Enforced by `supabase/tests/function_exposure.test.sql`.
+
 ## 30 Dec 2026: Community Lounge, visit venues and Care (task 1.5)
 
 Requested by the client (Paula). Database built and tested locally (not pushed yet); no UI.
