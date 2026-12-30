@@ -1,0 +1,70 @@
+# Creates the Play upload keystore once (task 2.1). Manual only. The keystore is uploaded as an
+# artifact kept for 1 day: download it, back it up twice, then store it as the secret
+# ANDROID_KEYSTORE_BASE64 (docs/ANDROID_BUILD.md). Only the certificate fingerprints are printed.
+name: Create upload key
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  create:
+    name: Create upload-keystore.jks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Check the secrets (presence only)
+        run: |
+          set +x
+          for name in ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret $name is missing. Create it first (docs/ANDROID_BUILD.md)."
+              exit 1
+            fi
+          done
+
+      - name: Create the keystore (passwords passed through the environment)
+        run: |
+          set +x
+          keytool -genkeypair -noprompt \
+            -keystore upload-keystore.jks -storetype PKCS12 \
+            -alias "$ANDROID_KEY_ALIAS" -keyalg RSA -keysize 4096 -validity 10000 \
+            -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEY_PASSWORD \
+            -dname "CN=Poise and Dew, O=Poise and Dew, C=KE" > /dev/null 2>&1
+
+      - name: Certificate fingerprints (not secret; add them in Firebase)
+        run: |
+          set +x
+          keytool -list -v -keystore upload-keystore.jks -alias "$ANDROID_KEY_ALIAS" \
+            -storepass:env ANDROID_KEYSTORE_PASSWORD 2>/dev/null \
+            | grep -E '^[[:space:]]*SHA(1|256):' | sed 's/^[[:space:]]*//' | tee fingerprints.txt
+          {
+            echo "### Upload key fingerprints"
+            echo '```'
+            cat fingerprints.txt
+            echo '```'
+            echo "Download the keystore artifact now: it is deleted after 1 day."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: upload-keystore
+          path: upload-keystore.jks
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Remove the keystore from the runner
+        if: always()
+        run: rm -f upload-keystore.jks

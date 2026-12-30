@@ -1,3 +1,4 @@
+# Checks and the database (pgTAP). Android builds live in android.yml.
 name: CI
 
 on:
@@ -16,9 +17,11 @@ jobs:
   checks:
     name: Format, lint, typecheck, test, build
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -28,9 +31,11 @@ jobs:
   database:
     name: Migrations and RLS tests (pgTAP, source of truth)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v5
-      - uses: supabase/setup-cli@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
         with:
           version: 3.8.0
       - run: supabase start
@@ -38,27 +43,3 @@ jobs:
       - run: supabase test db
       - if: always()
         run: supabase stop --no-backup
-
-  android:
-    name: Android debug APK
-    needs: checks
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: gradle
-      - run: npm ci
-      - run: npm run android:sync
-      - run: npm run android:build
-      - uses: actions/upload-artifact@v5
-        with:
-          name: poise-and-dew-debug-apk
-          path: apps/member/android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
