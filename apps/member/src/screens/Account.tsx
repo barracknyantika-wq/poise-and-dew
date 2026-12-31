@@ -18,6 +18,7 @@ import { AuthProblem } from '../auth/api';
 import { useAuth } from '../auth/AuthProvider';
 import { AnalyticsExplainer } from '../auth/screens/Consent';
 import { useHideNav } from '../app/NavChrome';
+import { DeleteAccountSheet } from './DeleteAccountSheet';
 import { useLoungeAccess } from '../lounge/LoungeProvider';
 import { SurveyProblem } from '../survey/api';
 import { useSurvey } from '../survey/SurveyProvider';
@@ -35,12 +36,10 @@ const messageOf = (e: unknown) =>
  */
 export function Account({
   onBack,
-  onDelete,
   onOpenTerms,
   onOpenPrivacyPolicy,
 }: {
   onBack: () => void;
-  onDelete: () => void;
   onOpenTerms?: () => void;
   onOpenPrivacyPolicy?: () => void;
 }) {
@@ -54,6 +53,7 @@ export function Account({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmHealthOff, setConfirmHealthOff] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   useHideNav(confirmHealthOff);
 
   useEffect(() => {
@@ -244,7 +244,7 @@ export function Account({
             label="Delete my account"
             detail="Removes your account and everything in it"
             tone="danger"
-            onPress={onDelete}
+            onPress={() => setDeleting(true)}
           />
         </ListGroup>
       </div>
@@ -274,6 +274,7 @@ export function Account({
           </Button>
         </div>
       </Sheet>
+      <DeleteAccountSheet open={deleting} onClose={() => setDeleting(false)} />
     </Screen>
   );
 }

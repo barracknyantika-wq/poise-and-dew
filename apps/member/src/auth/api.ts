@@ -252,6 +252,8 @@ export function createSupabaseAuthApi(client: PoiseClient): AuthApi {
           throw problem('stale_sign_in');
         }
         if (response.status === 401) throw problem('stale_sign_in');
+        // Not deployed yet (or gone): never show the platform's raw text.
+        if (response.status === 404) throw problem('delete_blocked');
         throw new AuthProblem('delete_blocked', body?.message ?? MESSAGES.delete_blocked);
       }
       throw problem('delete_blocked');

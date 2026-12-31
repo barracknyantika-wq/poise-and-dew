@@ -32,7 +32,8 @@ export interface FakeAuthApi extends AuthApi {
   /** Codes sent to confirm it's her before deleting. */
   confirmCodes: string[];
   /** Makes the next deletion fail the way the server would. */
-  failDeletion(reason: 'paystack' | null): void;
+  /** 'unavailable' mirrors the delete-account function not being deployed. */
+  failDeletion(reason: 'paystack' | 'unavailable' | null): void;
   /** Ids of members whose account was deleted. */
   deleted: string[];
 }
@@ -61,7 +62,7 @@ export function createFakeAuthApi({
   // A fresh sign-in (password or code just re-entered) allows one deletion, like the server's
   // 10 minute window.
   let fresh = false;
-  let deletionFailure: 'paystack' | null = null;
+  let deletionFailure: 'paystack' | 'unavailable' | null = null;
 
   const emit = (event: AuthEvent, member: FakeMember | null) => {
     const user = member ? { id: member.id, email: member.email } : null;
@@ -192,6 +193,7 @@ export function createFakeAuthApi({
     async deleteAccount() {
       online();
       if (!current || !fresh) throw problem('stale_sign_in');
+      if (deletionFailure === 'unavailable') throw problem('delete_blocked');
       if (deletionFailure === 'paystack') {
         throw new AuthProblem('delete_blocked', FAKE_PAYSTACK_MESSAGE);
       }

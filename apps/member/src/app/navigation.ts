@@ -1,14 +1,6 @@
 export type TabId = 'today' | 'calendar' | 'routines' | 'lounge' | 'me';
 export type PushedId =
-  | 'membership'
-  | 'survey'
-  | 'splash'
-  | 'help'
-  | 'account'
-  | 'delete_account'
-  | 'reminders'
-  | 'terms'
-  | 'privacy';
+  'membership' | 'survey' | 'splash' | 'help' | 'account' | 'reminders' | 'terms' | 'privacy';
 export type ScreenId = TabId | PushedId;
 
 export const TABS: TabId[] = ['today', 'calendar', 'routines', 'lounge', 'me'];
@@ -20,7 +12,6 @@ const SCREENS: ScreenId[] = [
   'splash',
   'help',
   'account',
-  'delete_account',
   'reminders',
   'terms',
   'privacy',
@@ -32,7 +23,6 @@ export function tabFor(screen: ScreenId): TabId | null {
     screen === 'membership' ||
     screen === 'help' ||
     screen === 'account' ||
-    screen === 'delete_account' ||
     screen === 'terms' ||
     screen === 'privacy'
   )

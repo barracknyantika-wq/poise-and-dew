@@ -21,7 +21,6 @@ import {
 } from '../sample/data';
 import { Account } from '../screens/Account';
 import { Calendar } from '../screens/Calendar';
-import { DeleteAccount } from '../screens/DeleteAccount';
 import { Help } from '../screens/Help';
 import { Legal } from '../screens/Legal';
 import { Lounge } from '../screens/Lounge';
@@ -177,12 +176,10 @@ function Shell({ now }: { now: Date }) {
             {screen === 'account' && (
               <Account
                 onBack={() => go('me')}
-                onDelete={() => go('delete_account')}
                 onOpenTerms={() => go('terms')}
                 onOpenPrivacyPolicy={() => go('privacy')}
               />
             )}
-            {screen === 'delete_account' && <DeleteAccount onCancel={() => go('account')} />}
             {screen === 'survey' && (
               <WelcomeSurvey onClose={() => go('me')} onDone={() => go('me')} />
             )}
