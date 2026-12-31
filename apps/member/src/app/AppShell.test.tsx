@@ -74,7 +74,7 @@ describe('member app shell (task 1.1)', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Manage/ }));
 
     expect(await screen.findByRole('heading', { name: 'Membership' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /Member/ })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('tab', { name: 'Member' })).toHaveAttribute('aria-selected', 'true');
     // Payment happens through Paystack, never in this screen.
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByLabelText(/card number|cvc|expiry/i)).toBeNull();

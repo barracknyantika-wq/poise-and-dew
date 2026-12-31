@@ -233,28 +233,6 @@ export const SAMPLE_REMINDER_PREFS = [
   { id: 'quiet', title: 'Quiet hours', detail: '10:00 PM to 7:00 AM', on: true },
 ] as const;
 
-export const SAMPLE_PLANS = [
-  {
-    id: 'essential',
-    name: 'Essential',
-    price: 'Free',
-    detail: '6 products and 4 visits a month, to try the app.',
-  },
-  {
-    id: 'member',
-    name: 'Member',
-    price: 'KSh [PRICE] a month',
-    detail: 'More routines and visits, plus member extras.',
-    popular: true,
-  },
-  {
-    id: 'pro',
-    name: 'Pro',
-    price: 'KSh [PRICE] a month',
-    detail: 'Everything, for the most dedicated members.',
-  },
-] as const;
-
 // ---- Calendar redesign (task 1.1b) -------------------------------------------------------------
 
 export interface AgendaItem {

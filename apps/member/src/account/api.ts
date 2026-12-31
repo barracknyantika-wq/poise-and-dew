@@ -154,3 +154,43 @@ export function periodProgress(endIso: string, now: Date) {
   const used = Math.min(total, Math.max(0, Math.ceil((now.getTime() - start.getTime()) / DAY_MS)));
   return { used, total, left: total - used };
 }
+
+/**
+ * The seeded plans (migration 20261227000200 plus care_access), prices null until Paula confirms
+ * them. Membership falls back to these while the table loads or if it cannot be read.
+ */
+export const SEEDED_PLANS: Plan[] = [
+  {
+    key: 'essential',
+    name: 'Essential',
+    priceKesMonthly: null,
+    maxRoutineSteps: 6,
+    maxVisitsPerMonth: 4,
+    triviaTier: 'free',
+    circlesAccess: false,
+    careAccess: false,
+    rank: 0,
+  },
+  {
+    key: 'member',
+    name: 'Member',
+    priceKesMonthly: null,
+    maxRoutineSteps: null,
+    maxVisitsPerMonth: null,
+    triviaTier: 'member',
+    circlesAccess: true,
+    careAccess: false,
+    rank: 1,
+  },
+  {
+    key: 'pro',
+    name: 'Pro',
+    priceKesMonthly: null,
+    maxRoutineSteps: null,
+    maxVisitsPerMonth: null,
+    triviaTier: 'pro',
+    circlesAccess: true,
+    careAccess: true,
+    rank: 2,
+  },
+];

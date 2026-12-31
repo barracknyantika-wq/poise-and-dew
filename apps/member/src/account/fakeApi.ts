@@ -1,42 +1,14 @@
 import { SurveyProblem } from '../survey/api';
-import type { AccountApi, AccountConsentKind, ConsentKind, Plan, Subscription } from './api';
+import {
+  SEEDED_PLANS,
+  type AccountApi,
+  type AccountConsentKind,
+  type ConsentKind,
+  type Plan,
+  type Subscription,
+} from './api';
 
-/** The seeded plans (prices null until Paula confirms them). */
-export const SEEDED_PLANS: Plan[] = [
-  {
-    key: 'essential',
-    name: 'Essential',
-    priceKesMonthly: null,
-    maxRoutineSteps: 6,
-    maxVisitsPerMonth: 4,
-    triviaTier: 'free',
-    circlesAccess: false,
-    careAccess: false,
-    rank: 0,
-  },
-  {
-    key: 'member',
-    name: 'Member',
-    priceKesMonthly: null,
-    maxRoutineSteps: null,
-    maxVisitsPerMonth: null,
-    triviaTier: 'member',
-    circlesAccess: true,
-    careAccess: false,
-    rank: 1,
-  },
-  {
-    key: 'pro',
-    name: 'Pro',
-    priceKesMonthly: null,
-    maxRoutineSteps: null,
-    maxVisitsPerMonth: null,
-    triviaTier: 'pro',
-    circlesAccess: true,
-    careAccess: true,
-    rank: 2,
-  },
-];
+export { SEEDED_PLANS };
 
 /** Amara's Member plan, as in the design (renews 22 January). */
 export const DEMO_SUBSCRIPTION: Subscription = {

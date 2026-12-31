@@ -171,7 +171,7 @@ function Shell({ now }: { now: Date }) {
                 onLogOut={() => void auth.signOut()}
               />
             )}
-            {screen === 'membership' && <Membership onBack={() => go('me')} />}
+            {screen === 'membership' && <Membership onBack={() => go('me')} now={now} />}
             {screen === 'help' && <Help onBack={() => go('me')} />}
             {screen === 'account' && (
               <Account

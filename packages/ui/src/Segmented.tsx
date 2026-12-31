@@ -16,6 +16,8 @@ export interface SegmentedProps<T extends string> {
   className?: string;
   /** `solid` (default): burgundy pill. `soft`: white pill on a pale rose track (Today tabs). */
   variant?: 'solid' | 'soft';
+  /** `lg`: 48 px segments (task 1.10 screens). Default `md` keeps 44 px. */
+  size?: 'md' | 'lg';
 }
 
 /** Tabs-like segmented control with a burgundy pill that glides to the selection. */
@@ -26,6 +28,7 @@ export function Segmented<T extends string>({
   label,
   className,
   variant = 'solid',
+  size = 'md',
 }: SegmentedProps<T>) {
   const pillId = useId();
   const soft = variant === 'soft';
@@ -49,7 +52,8 @@ export function Segmented<T extends string>({
             aria-selected={active}
             onClick={() => onChange(opt.value)}
             className={cn(
-              'relative flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-full font-semibold transition-colors duration-200',
+              'relative flex flex-1 cursor-pointer items-center justify-center rounded-full font-semibold transition-colors duration-200',
+              size === 'lg' ? 'min-h-12' : 'min-h-11',
               soft ? 'text-[13.5px]' : 'text-[15px]',
               active ? (soft ? 'text-plum' : 'text-surface') : soft ? 'text-muted' : 'text-plum',
             )}

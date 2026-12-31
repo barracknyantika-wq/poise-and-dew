@@ -1,19 +1,41 @@
-import { cn, Stagger, StaggerItem } from '@poise/ui';
-import { m } from 'motion/react';
+import { Button, cn, NAV_CLEARANCE, Segmented } from '@poise/ui';
+import type { PaidPlanKey } from '@poise/shared';
+import { Check, Lock } from 'lucide-react';
 import { useState } from 'react';
-import { SAMPLE_PLANS } from '../sample/data';
-import { Eyebrow, Screen, ScreenTitle, BackButton } from './parts';
+import { useLoad } from '../account/AccountProvider';
+import {
+  currentPlan,
+  loadPlans,
+  loadSubscription,
+  SEEDED_PLANS,
+  type PlanKey,
+} from '../account/api';
+import { CheckoutSheet } from './membership/CheckoutSheet';
+import { planFeatures, priceLine } from './membership/plans';
+import { BackButton, Screen, ScreenTitle } from './parts';
 
-type PlanId = (typeof SAMPLE_PLANS)[number]['id'];
-type PayWith = 'mpesa' | 'card';
+const PLAN_ORDER: PlanKey[] = ['essential', 'member', 'pro'];
 
 /**
- * Static shell. No payment fields and no payment action here: payment happens through
- * Paystack (hosted form / M-Pesa prompt) and is confirmed only by the server webhook (task 4.3).
+ * Me > Membership (task 1.10). Plans and prices come from the plans table; a null price reads
+ * "Price to be confirmed". Choosing a paid plan opens the Checkout sheet. Payment is confirmed
+ * only by the server webhook (Phase 4), never here.
  */
-export function Membership({ onBack }: { onBack: () => void }) {
-  const [plan, setPlan] = useState<PlanId>('member');
-  const [payWith, setPayWith] = useState<PayWith>('mpesa');
+export function Membership({ onBack, now }: { onBack: () => void; now: Date }) {
+  const plansState = useLoad(loadPlans);
+  const subState = useLoad(loadSubscription);
+  const plans =
+    plansState.status === 'ready' && plansState.value.length > 0 ? plansState.value : SEEDED_PLANS;
+  const current: PlanKey =
+    subState.status === 'ready' ? currentPlan(subState.value, now) : 'essential';
+  const [picked, setPicked] = useState<PlanKey | null>(null);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+
+  // Open on the next plan up from hers, so the first view shows something to choose.
+  const selected = picked ?? (current === 'essential' ? 'member' : current);
+  const plan = plans.find((p) => p.key === selected) ?? SEEDED_PLANS[1];
+  const isCurrent = plan.key === current;
+  const canChoose = !isCurrent && plan.key !== 'essential';
 
   return (
     <Screen>
@@ -21,106 +43,102 @@ export function Membership({ onBack }: { onBack: () => void }) {
       <ScreenTitle>Membership</ScreenTitle>
       <p className="mt-1.5 text-[14.5px] text-muted">Choose the plan that fits your routine.</p>
 
-      <div role="radiogroup" aria-label="Plan" className="mt-5">
-        <Stagger className="space-y-3">
-          {SAMPLE_PLANS.map((p) => {
-            const selected = plan === p.id;
-            return (
-              <StaggerItem key={p.id}>
-                <m.button
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => setPlan(p.id)}
-                  whileTap={{ scale: 0.98 }}
-                  className="relative block w-full cursor-pointer overflow-hidden rounded-[var(--radius-card)] border border-line bg-[image:var(--gradient-card)] px-[18px] py-4 text-start shadow-card"
-                >
-                  <m.span
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-burgundy"
-                    initial={false}
-                    animate={{ opacity: selected ? 1 : 0 }}
-                    transition={{ duration: 0.25 }}
-                  />
-                  <span className="relative flex items-start justify-between gap-3">
-                    <span
-                      className={cn(
-                        'font-serif text-[26px] leading-tight',
-                        selected ? 'text-surface' : 'text-plum',
-                      )}
-                    >
-                      {p.name}
-                    </span>
-                    {'popular' in p && (
-                      <span
-                        className={cn(
-                          'mt-1 rounded-full px-3 py-1 text-[12px] font-semibold',
-                          selected ? 'bg-surface text-burgundy' : 'bg-pale-rose text-burgundy',
-                        )}
-                      >
-                        Most popular
-                      </span>
-                    )}
-                  </span>
-                  <span
-                    className={cn(
-                      'relative mt-0.5 block text-[15px] font-semibold',
-                      selected ? 'text-surface' : 'text-plum',
-                    )}
-                  >
-                    {p.price}
-                  </span>
-                  <span
-                    className={cn(
-                      'relative mt-0.5 block text-[13.5px]',
-                      selected ? 'text-surface/90' : 'text-muted',
-                    )}
-                  >
-                    {p.detail}
-                  </span>
-                </m.button>
-              </StaggerItem>
-            );
-          })}
-        </Stagger>
-      </div>
+      <Segmented
+        className="mt-5"
+        label="Plan"
+        size="lg"
+        value={plan.key}
+        onChange={setPicked}
+        options={PLAN_ORDER.map((key) => ({
+          value: key,
+          label: plans.find((p) => p.key === key)?.name ?? key,
+        }))}
+      />
 
-      <Eyebrow className="mt-6 mb-2">Pay with</Eyebrow>
-      <div role="radiogroup" aria-label="Pay with" className="grid grid-cols-2 gap-3">
-        {(
-          [
-            { id: 'mpesa', label: 'M-Pesa' },
-            { id: 'card', label: 'Card' },
-          ] as const
-        ).map((opt) => {
-          const selected = payWith === opt.id;
-          return (
-            <m.button
-              key={opt.id}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              onClick={() => setPayWith(opt.id)}
-              whileTap={{ scale: 0.97 }}
-              className="relative min-h-12 cursor-pointer overflow-hidden rounded-[var(--radius-field)] border border-burgundy bg-surface text-[16px] font-semibold"
-            >
-              <m.span
-                aria-hidden="true"
-                className="absolute inset-0 bg-burgundy"
-                initial={false}
-                animate={{ opacity: selected ? 1 : 0 }}
-                transition={{ duration: 0.2 }}
-              />
-              <span className={cn('relative', selected ? 'text-surface' : 'text-burgundy')}>
-                {opt.label}
+      <section
+        aria-label={`${plan.name} plan`}
+        className="mt-5 overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface shadow-card"
+      >
+        {/* TODO(paula): licensed stock photo per plan goes here. No AI images. */}
+        <div
+          data-todo="stock-photo"
+          aria-hidden="true"
+          className="aspect-[16/9] w-full bg-[linear-gradient(135deg,var(--color-rose)_0%,var(--color-pale-rose)_55%,var(--color-blush)_100%)]"
+        />
+        <div className="px-5 pt-4 pb-5">
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="font-serif text-[30px] leading-tight font-semibold text-plum">
+              {plan.name}
+            </h2>
+            {isCurrent && (
+              <span className="mt-1.5 rounded-full bg-pale-rose px-3 py-1 text-[12px] font-semibold text-burgundy">
+                Your plan
               </span>
-            </m.button>
-          );
-        })}
+            )}
+          </div>
+          <p data-testid="plan-price" className="mt-0.5 text-[16px] font-semibold text-burgundy">
+            {priceLine(plan)}
+          </p>
+          <ul aria-label="What you get" className="mt-4 space-y-2.5">
+            {planFeatures(plan).map((f) => (
+              <li
+                key={f.label}
+                data-locked={f.locked ? 'true' : undefined}
+                className={cn(
+                  'flex items-center gap-3 text-[15px]',
+                  f.locked ? 'text-muted opacity-60' : 'text-plum',
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'flex h-6 w-6 shrink-0 items-center justify-center rounded-full',
+                    f.locked ? 'bg-line text-muted' : 'bg-burgundy text-surface',
+                  )}
+                >
+                  {f.locked ? (
+                    <Lock className="h-3.5 w-3.5" strokeWidth={2} />
+                  ) : (
+                    <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
+                  )}
+                </span>
+                {f.label}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <div
+        className="sticky mt-5 rounded-[var(--radius-card)] bg-blush/95 pt-2 pb-1"
+        style={{ bottom: `calc(${NAV_CLEARANCE} - 8px)` }}
+      >
+        {canChoose ? (
+          <>
+            <p className="type-meta text-center text-muted">Pay with M-Pesa or Card</p>
+            <Button className="mt-2 min-h-12 w-full" onClick={() => setCheckoutOpen(true)}>
+              Choose {plan.name}
+            </Button>
+          </>
+        ) : (
+          <p className="type-meta text-center text-muted">
+            {isCurrent ? 'This is your plan.' : 'Essential is free, nothing to pay.'}
+          </p>
+        )}
       </div>
-      <p className="mt-3 text-[13px] leading-relaxed text-muted">
-        Cards renew automatically. M-Pesa members get a renewal prompt on their phone.
+      <p className="type-meta mt-3 text-center text-muted">
+        Monthly, stop any time. We remind you 5, 3 and 0 days before it ends.
       </p>
+
+      {canChoose && (
+        <CheckoutSheet
+          open={checkoutOpen}
+          onClose={() => setCheckoutOpen(false)}
+          plan={plan.key as PaidPlanKey}
+          planName={plan.name}
+          price={plan.priceKesMonthly}
+        />
+      )}
     </Screen>
   );
 }
