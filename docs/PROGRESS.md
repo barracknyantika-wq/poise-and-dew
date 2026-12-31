@@ -93,6 +93,14 @@ Last updated: 30 Dec 2026 (tasks 2.1 and 1.7)
 
 - Task 1.8b Today keeps the build 103 header (Barrack's choice): avatar, "Good morning," over her name, bell with the gold dot. No date line, wash or collapse; the safe area plus 12 px top padding stays. Everything below the header unchanged. Screens `03_today*` and `18_today_{390,360}`. Tests: Today header 6.
 
+- Task 1.9 The survey is real: 7 steps ("Step n of 7") with Paula's questions and options from the prototype, word for word. Name, Skin, Hair & Nails, Frequency, Conditions, Goals, then a summary with Finish.
+  - Tappable cards and chips (burgundy fill with a check, at least 48 px), Back keeps every choice, Skip on every question clears that step, nothing blocks.
+  - Health questions only after a consent card (I agree / Not now), saved to `consents` as `health_answers` (`health-v1`). Without consent nothing health related is sent or kept.
+  - Finish keeps a local copy of the non-health answers, upserts `survey_answers`, writes `health_answers` only with consent, sets the profile name and `survey_completed_at`. No migration needed.
+  - Today's Recommended for you, the glow score's survey part (`surveyCoverage` in packages/shared) and Me's beauty profile follow the real answers.
+  - Screens: `docs/design/built/screens/23_survey_step1` to `step7` at 390, plus `step5_consent` and `_full` for the long steps.
+  - Tests: survey screen 13, survey API 7, surveyCoverage 9, Today follows answers 3. Vitest total 41 files, 398 tests.
+
 ## In progress
 
 - Waiting on your font choice; then remove the switcher (`apps/member/src/app/fontSwitcher.ts`, `fontParam`, `packages/ui/src/fonts/`) and the unused @fontsource packages.
@@ -102,6 +110,8 @@ Last updated: 30 Dec 2026 (tasks 2.1 and 1.7)
 - You push migrations `20261230000100_care_and_venue.sql`, `20261231000100_private_functions.sql`, `20261231000200_delete_account.sql` and `20261231000300_my_access.sql` (`npx supabase db push --remote --dry-run`, then without `--dry-run`), rerun `npx supabase db advisors --remote`, set `PAYSTACK_SECRET_KEY` and deploy `delete-account` (docs/SUPABASE_SETUP.md section 9).
 
 - Your phone test of task 1.8: keyboard on sign up and sign in, Welcome autoplay, the tab headers.
+- Your phone test of task 1.9: fill the survey on a new account, check Supabase has the survey_answers row, a consents row and (only after I agree) a health_answers row.
+- Paula to confirm the summary text (the prototype's "Ready" paragraph mentioned $4/mo and Trivia tokens, so it is left out) and the consent card wording.
 
 - Community Lounge home, circle feed, Care and visit venue screens, as designed in the canvas (later tasks).
 - You create the GitHub secrets and run Create upload key (docs/ANDROID_BUILD.md, steps 1 to 3), then install the first debug APK.

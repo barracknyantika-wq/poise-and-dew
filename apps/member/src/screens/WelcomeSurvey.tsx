@@ -253,7 +253,9 @@ function Group({
 }) {
   return (
     <section className="mt-5">
-      <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</h2>
+      <h2 className="font-sans text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">
+        {label}
+      </h2>
       <div
         role={multi ? 'group' : 'radiogroup'}
         aria-label={label}
@@ -577,9 +579,12 @@ export function WelcomeSurvey({
           aria-labelledby="health-consent-title"
           className="mt-5 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-card"
         >
-          <div className="flex items-center gap-2 text-sage">
-            <ShieldCheck aria-hidden="true" className="h-5 w-5" strokeWidth={1.8} />
-            <h2 id="health-consent-title" className="font-serif text-[22px] text-plum">
+          <ShieldCheck aria-hidden="true" className="h-6 w-6 text-sage" strokeWidth={1.8} />
+          <div className="mt-2">
+            <h2
+              id="health-consent-title"
+              className="font-serif text-[24px] leading-[1.15] text-plum"
+            >
               {HEALTH_CONSENT.title}
             </h2>
           </div>

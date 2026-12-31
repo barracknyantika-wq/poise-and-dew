@@ -570,6 +570,70 @@ try {
     await metrics(390, 844);
   }
 
+  if (want('survey')) {
+    // ---- 3f. Task 1.9: every survey step at 390 x 844 (plus the full height of long steps) ----
+    ensure(join(outDir, 'screens'));
+    const shots = join(outDir, 'screens');
+    await metrics(390, 844);
+    // Options hold a label and a detail line, so match on the start of the text.
+    const pick = (text, nth = 0) =>
+      evaluate(
+        `(() => { const b = [...document.querySelectorAll('button')].filter((x) => x.textContent.trim().startsWith(${JSON.stringify(text)}))[${nth}]; b.click(); return true; })()`,
+      );
+    const fullHeight = async (file) => {
+      const height = await evaluate('document.documentElement.scrollHeight');
+      if (height <= 844) return;
+      const { data } = await send('Page.captureScreenshot', {
+        format: 'png',
+        captureBeyondViewport: true,
+        clip: { x: 0, y: 0, width: 390, height, scale: 1 },
+      });
+      writeFileSync(file, Buffer.from(data, 'base64'));
+    };
+    const shot = async (name) => {
+      await evaluate('(() => { window.scrollTo(0, 0); return true; })()');
+      await sleep(300);
+      await screenshot(join(shots, `23_survey_${name}_390.png`));
+      await fullHeight(join(shots, `23_survey_${name}_390_full.png`));
+      await auditTargets(`survey ${name}`);
+      console.log(`survey ${name}`);
+    };
+    const next = async () => {
+      await click('Continue');
+      await sleep(700);
+    };
+
+    await navigate(`screen=survey&survey=empty&now=${NOW}`, 1200);
+    await typeInto('What is your name?', 'Wanjiru');
+    await evaluate('(() => { document.activeElement.blur(); return true; })()');
+    await shot('step1');
+    await next();
+    await pick('Combination');
+    await shot('step2');
+    await next();
+    await pick('4C');
+    await pick('High Porosity');
+    await pick('Balanced Scalp');
+    await pick('Gel, Acrylic');
+    await shot('step3');
+    await next();
+    await pick('Once a week', 0);
+    await pick('Every 2 weeks', 1);
+    await shot('step4');
+    await next();
+    await shot('step5_consent');
+    await click('I agree');
+    await sleep(500);
+    await pick('Contact Allergies');
+    await shot('step5');
+    await next();
+    await pick('Have a personalized beauty calendar.');
+    await pick('Maintain consistency in beauty routines.');
+    await shot('step6');
+    await next();
+    await shot('step7');
+  }
+
   if (want('reduced')) {
     // ---- 4. Reduced motion pass ----
     await send('Emulation.setEmulatedMedia', {

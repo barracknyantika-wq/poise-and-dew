@@ -3,6 +3,16 @@
 Locked product decisions. Newest first. Change one only with the client's agreement, and record the change here.
 Working decisions about tooling and setup live in docs/PROGRESS.md.
 
+## 31 Dec 2026: The welcome survey saves (task 1.9)
+- Seven steps: the prototype's six questions plus its "Ready" summary. Questions, options and their order are Paula's, word for word. The prototype's per-step "Next: ..." buttons become one Continue, and "Complete Welcome" becomes Finish, as the task asked.
+- The summary leaves out the prototype's "Ready" paragraph: it quotes old prices ($4/mo, $39/yr) and Trivia tokens that no longer exist. For Paula to confirm.
+- Nothing is preselected (the prototype preselects combination skin, 3B hair and two goals). An unanswered step stays empty, so suggestions and the glow score's survey part only use what she chose.
+- Skip clears that step's answers and moves on; Continue never blocks. Tapping a chosen option again clears it.
+- Health consent is recorded when she taps: I agree writes `granted = true`, Not now writes `granted = false` (which also deletes any earlier health answers through the existing trigger). Skip on that step writes nothing. When she already agreed, the card is not shown again.
+- At most 12 conditions (the `health_answers` limit); the 16 options stay, a note appears at 12.
+- The phone keeps a local copy of the non-health answers only (`pnd.survey.<member id>`), so Today reacts offline. Health answers are never stored on the phone. If Finish cannot reach the server, her answers stay on the phone and Finish later lets her into the app; the survey is asked again on the next online start, prefilled.
+- Glow score survey coverage: skin counts the skin type; hair counts any hair question (pattern, porosity, scalp, wash-day frequency); nails count type or frequency. The formula is unchanged.
+
 ## 31 Dec 2026: Today keeps the avatar header (task 1.8b)
 - **Today uses its own header, not PageHeader.** Barrack preferred the build 103 layout: a 40 px round avatar with a thin cream ring, a small muted "Good morning," (afternoon, evening) over her first name in Cormorant at 30 px, and the 44 px white bell with the gold dot on the right. No date line, no rose wash, glow or droplet, and it does not stick or shrink on scroll. Top padding stays at safe area plus 12 px, so there is no empty band. The avatar still opens Me. Code: `apps/member/src/screens/today/TodayHeader.tsx`.
 - **Calendar, Routines, Lounge and Me keep PageHeader** with its API unchanged.
