@@ -2,6 +2,8 @@ import {
   dayProgress,
   glowScore,
   recommendedProducts,
+  surveyCoverage,
+  type SurveyAnswers,
   timeUntil,
   toDateKeyInZone,
   todaysInsights,
@@ -66,6 +68,8 @@ export interface TodayProps {
   /** Her own photo, if she added one; otherwise her initial shows. */
   photo?: string | null;
   initialTab?: TodayTab;
+  /** Her survey answers (drive the product picks and the glow score's survey part). */
+  survey?: SurveyAnswers | null;
 }
 
 const TABS: { value: TodayTab; label: string }[] = [
@@ -89,22 +93,32 @@ export function Today({
   name = SAMPLE_MEMBER.name,
   photo = sampleAvatar,
   initialTab = initialTodayTab(),
+  survey = SAMPLE_SURVEY_ANSWERS,
 }: TodayProps) {
   const reduced = useReducedMotionSafe();
   const [tab, setTab] = useState<TodayTab>(initialTab);
   const today = toDateKeyInZone(now);
 
   const glow = useMemo(
-    () => glowScore(sampleGlowInput(now, steps, done), today),
-    [now, steps, done, today],
+    () => glowScore(sampleGlowInput(now, steps, done, surveyCoverage(survey)), today),
+    [now, steps, done, today, survey],
   );
   const history = useMemo(() => sampleHistory(now, steps, done), [now, steps, done]);
   const insights = useMemo(
     () => todaysInsights(sampleInsightInput(now, steps, done)),
     [now, steps, done],
   );
-  // Chosen when Today opens: a product she adds stays, marked Added, and is gone next time.
-  const [products] = useState(() => recommendedProducts(SAMPLE_SURVEY_ANSWERS, steps));
+  // Chosen when Today opens or her answers change: a product she adds stays, marked Added, and
+  // is gone next time.
+  const surveyKey = JSON.stringify(survey ?? null);
+  const [picked, setPicked] = useState(() => ({
+    key: surveyKey,
+    products: recommendedProducts(survey, steps),
+  }));
+  if (picked.key !== surveyKey) {
+    setPicked({ key: surveyKey, products: recommendedProducts(survey, steps) });
+  }
+  const products = picked.products;
   const addedIds = steps.flatMap((s) => (s.suggestionId ? [s.suggestionId] : []));
 
   return (

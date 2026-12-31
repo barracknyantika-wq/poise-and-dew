@@ -1,4 +1,4 @@
-import { glowScore, toDateKeyInZone } from '@poise/shared';
+import { glowScore, surveyCoverage, toDateKeyInZone } from '@poise/shared';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { SAMPLE_INITIAL_DONE, SAMPLE_STEPS } from '../sample/data';
 import { sampleGlowInput } from '../sample/planner';
@@ -200,5 +200,60 @@ describe('Recommended for you', () => {
     expect(heart).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(heart);
     expect(heart).toHaveAttribute('aria-pressed', 'false');
+  });
+});
+
+describe('Today follows her survey answers', () => {
+  it('picks products from her own answers and re-picks when they change', () => {
+    const { rerender } = render(
+      <Today
+        now={NOW}
+        done={SAMPLE_INITIAL_DONE}
+        steps={SAMPLE_STEPS}
+        initialTab="overview"
+        onToggle={vi.fn()}
+        onOpenCalendar={vi.fn()}
+        onOpenEvening={vi.fn()}
+        onOpenReminders={vi.fn()}
+        survey={{ skinType: 'dry' }}
+      />,
+    );
+    const section = () => screen.getByRole('region', { name: 'Recommended for you' });
+    expect(within(section()).getByText('For dry skin')).toBeInTheDocument();
+    rerender(
+      <Today
+        now={NOW}
+        done={SAMPLE_INITIAL_DONE}
+        steps={SAMPLE_STEPS}
+        initialTab="overview"
+        onToggle={vi.fn()}
+        onOpenCalendar={vi.fn()}
+        onOpenEvening={vi.fn()}
+        onOpenReminders={vi.fn()}
+        survey={{ skinType: 'oily', nailType: 'brittle' }}
+      />,
+    );
+    expect(within(section()).getByText('For oily skin')).toBeInTheDocument();
+    expect(within(section()).queryByText('For dry skin')).toBeNull();
+  });
+
+  it('shows no products when she skipped the survey', () => {
+    renderToday({ survey: null });
+    expect(screen.queryByRole('region', { name: 'Recommended for you' })).toBeNull();
+  });
+
+  it('uses her answered areas for the glow score survey part', () => {
+    // With no steps yet, the area parts rest on whether she answered that part of the survey.
+    const score = (survey: Parameters<typeof surveyCoverage>[0]) =>
+      glowScore(sampleGlowInput(NOW, [], {}, surveyCoverage(survey)), toDateKeyInZone(NOW));
+    const skipped = score({});
+    const answered = score({ skinType: 'dry', hairType: '4c', nailFrequency: 'weekly' });
+    expect(answered.parts.skin).toBeGreaterThan(skipped.parts.skin);
+    expect(answered.parts.hair).toBeGreaterThan(skipped.parts.hair);
+    expect(answered.parts.nails).toBeGreaterThan(skipped.parts.nails);
+
+    renderToday({ steps: [], done: {}, survey: {} });
+    const card = screen.getByRole('region', { name: 'Your glow score' });
+    expect(within(card).getByText(String(skipped.score))).toBeInTheDocument();
   });
 });

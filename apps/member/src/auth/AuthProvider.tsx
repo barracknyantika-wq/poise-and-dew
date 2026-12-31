@@ -37,6 +37,8 @@ export interface AuthContextValue {
   finishPasswordReset(password: string): Promise<void>;
   signInWithGoogle(): Promise<void>;
   chooseAnalytics(granted: boolean): Promise<void>;
+  /** Records that she finished the welcome survey (after the answers are saved). */
+  markSurveyCompleted(): Promise<void>;
   signOut(): Promise<void>;
   /** Fresh sign-in before deleting: her password, or a code emailed to her. */
   confirmWithPassword(password: string): Promise<void>;
@@ -214,6 +216,10 @@ export function AuthProvider({
           setAnalyticsChoice(granted);
           analytics.setConsent(granted);
         }),
+      markSurveyCompleted: async () => {
+        setSurveyCompleted(true);
+        if (user) await store.setItem(surveyKey(user.id), '1');
+      },
       signOut: async () => {
         signingOut.current = true;
         await api.signOut();
@@ -240,7 +246,10 @@ export function AuthProvider({
           const reference = await api.deleteAccount();
           signingOut.current = true;
           await api.signOut();
-          if (deletedId) await store.removeItem(surveyKey(deletedId));
+          if (deletedId) {
+            await store.removeItem(surveyKey(deletedId));
+            await store.removeItem(`pnd.survey.${deletedId}`);
+          }
           leave(accountDeletedNotice(reference));
         }),
       clearNotice: () => setNotice(null),

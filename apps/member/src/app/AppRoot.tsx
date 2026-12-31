@@ -21,11 +21,6 @@ export function AppRoot() {
   const fontsReady = useAppReady();
   const [splash, setSplash] = useState(shouldShowSplash);
   const [revealed, setRevealed] = useState(() => !splash);
-  // The survey shell does not save yet (task 3.1): skipping it lasts for this member's session,
-  // and resets on sign out because it is keyed to her id.
-  const [deferredFor, setDeferredFor] = useState<string | null>(null);
-  const surveyDeferred = auth.user !== null && deferredFor === auth.user.id;
-  const deferSurvey = () => setDeferredFor(auth.user?.id ?? null);
   useEffect(() => {
     if (splash) markSplashShown();
   }, [splash]);
@@ -41,10 +36,11 @@ export function AppRoot() {
       content = <AuthNavigator />;
     } else if (auth.recovering) {
       content = <NewPassword />;
-    } else if (auth.surveyCompleted === false && !surveyDeferred && auth.analyticsChoice === null) {
+    } else if (auth.surveyCompleted === false && auth.analyticsChoice === null) {
       content = <AnalyticsConsent />;
-    } else if (auth.surveyCompleted === false && !surveyDeferred) {
-      content = <WelcomeSurvey onSkip={deferSurvey} onContinue={deferSurvey} />;
+    } else if (auth.surveyCompleted === false) {
+      // Finishing saves her answers and marks the survey done, which opens Today.
+      content = <WelcomeSurvey />;
     } else {
       content = <AppShell now={now} />;
     }

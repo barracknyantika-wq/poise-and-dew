@@ -15,7 +15,7 @@ export interface SampleStep {
   suggestionId?: string;
 }
 
-/** Amara's survey answers (prototype option keys) until the survey is wired in task 3.1. */
+/** Amara's survey answers (prototype option keys): the default for screens rendered on their own. */
 export const SAMPLE_SURVEY_ANSWERS = {
   skinType: 'combination',
   hairType: '4c',
@@ -253,24 +253,6 @@ export const SAMPLE_PLANS = [
     price: 'KSh [PRICE] a month',
     detail: 'Everything, for the most dedicated members.',
   },
-] as const;
-
-export const SURVEY_STEPS = [
-  'Welcome',
-  'Name',
-  'Skin',
-  'Hair & Nails',
-  'Frequency',
-  'Conditions',
-  'Goals',
-] as const;
-
-export const SKIN_OPTIONS = [
-  { value: 'dry', label: 'Dry', detail: 'Tight or flaky, especially after washing' },
-  { value: 'normal', label: 'Normal', detail: 'Balanced, rarely troublesome' },
-  { value: 'combination', label: 'Combination', detail: 'Oily T-zone, drier cheeks' },
-  { value: 'oily', label: 'Oily', detail: 'Shiny within a few hours' },
-  { value: 'sensitive', label: 'Sensitive', detail: 'Reacts easily to products' },
 ] as const;
 
 // ---- Calendar redesign (task 1.1b) -------------------------------------------------------------

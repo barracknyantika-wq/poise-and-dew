@@ -5,6 +5,7 @@ import type { ServicesResult } from './app/services';
 import { AuthProvider } from './auth/AuthProvider';
 import { NotConfigured } from './auth/screens/Consent';
 import { LoungeProvider } from './lounge/LoungeProvider';
+import { SurveyProvider } from './survey/SurveyProvider';
 
 export default function App({ services }: { services: ServicesResult }) {
   return (
@@ -16,9 +17,11 @@ export default function App({ services }: { services: ServicesResult }) {
             store={services.services.store}
             googleSignIn={services.services.googleSignIn}
           >
-            <LoungeProvider api={services.services.lounge}>
-              <AppRoot />
-            </LoungeProvider>
+            <SurveyProvider api={services.services.survey} store={services.services.store}>
+              <LoungeProvider api={services.services.lounge}>
+                <AppRoot />
+              </LoungeProvider>
+            </SurveyProvider>
           </AuthProvider>
         ) : (
           <NotConfigured variable={services.missingVariable} />

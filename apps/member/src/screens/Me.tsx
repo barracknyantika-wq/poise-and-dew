@@ -47,6 +47,7 @@ export function Me({
   onOpenHelp,
   onOpenAccount,
   onLogOut,
+  profile = SAMPLE_ME.profile,
 }: {
   onOpenMembership: () => void;
   onEditAnswers: () => void;
@@ -54,6 +55,8 @@ export function Me({
   onOpenHelp?: () => void;
   onOpenAccount?: () => void;
   onLogOut?: () => void;
+  /** Her beauty profile chips (from her survey answers). */
+  profile?: ReadonlyArray<{ group: string; label: string; chips: readonly string[] }>;
 }) {
   const [notifications, setNotifications] = useState(true);
   const [first, ...rest] = SAMPLE_MEMBER.name.split(' ');
@@ -138,7 +141,7 @@ export function Me({
             </button>
           </div>
           <Card className="divide-y divide-line/70 px-4 py-1">
-            {SAMPLE_ME.profile.map((group) => (
+            {profile.map((group) => (
               <div key={group.group} className="flex items-start gap-3 py-3">
                 <IconBadge tone="rose" size={34}>
                   {PROFILE_ICONS[group.group]}

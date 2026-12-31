@@ -30,6 +30,8 @@ import { Routines } from '../screens/Routines';
 import { Splash } from '../screens/Splash';
 import { Today } from '../screens/Today';
 import { WelcomeSurvey } from '../screens/WelcomeSurvey';
+import { beautyProfile } from '../survey/profile';
+import { useSurvey } from '../survey/SurveyProvider';
 import { initialScreen, initialTicks } from './devParams';
 import { tabFor, type ScreenId, type TabId } from './navigation';
 
@@ -63,6 +65,7 @@ function startingDone(): Record<string, boolean> {
 /** The signed-in app: five tabs and the screens pushed from them. Rendered only with a session. */
 export function AppShell({ now }: { now: Date }) {
   const auth = useAuth();
+  const survey = useSurvey();
   const [screen, setScreen] = useState<ScreenId>(initialScreen);
   const [routinePart, setRoutinePart] = useState<RoutinePart>('morning');
   // Shared tick state: Today, the dewdrop and the week drops update together.
@@ -112,6 +115,8 @@ export function AppShell({ now }: { now: Date }) {
                 onOpenReminders={() => go('reminders')}
                 onOpenMe={() => go('me')}
                 steps={steps}
+                survey={survey.answers}
+                {...(survey.answers?.displayName ? { name: survey.answers.displayName } : {})}
                 onAddSuggestion={addSuggestion}
                 onOpenEvening={() => {
                   setRoutinePart('evening');
@@ -141,6 +146,7 @@ export function AppShell({ now }: { now: Date }) {
               <Me
                 onOpenMembership={() => go('membership')}
                 onEditAnswers={() => go('survey')}
+                profile={beautyProfile(survey.answers)}
                 onOpenPrivacy={() => go('privacy_consent')}
                 onOpenHelp={() => go('help')}
                 onOpenAccount={() => go('account')}
@@ -155,7 +161,7 @@ export function AppShell({ now }: { now: Date }) {
             )}
             {screen === 'delete_account' && <DeleteAccount onCancel={() => go('account')} />}
             {screen === 'survey' && (
-              <WelcomeSurvey onSkip={() => go('today')} onContinue={() => go('me')} />
+              <WelcomeSurvey onClose={() => go('me')} onDone={() => go('me')} />
             )}
             {screen === 'splash' && <Splash />}
           </PageTransition>

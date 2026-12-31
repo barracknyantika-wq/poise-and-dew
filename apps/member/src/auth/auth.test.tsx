@@ -6,6 +6,7 @@ import { AuthProvider, SESSION_ENDED_NOTICE } from './AuthProvider';
 import { HEADLINES } from './scene';
 import { RESEND_SECONDS, VerifyCode } from './screens/CodeAndPassword';
 import { memoryStore } from './storage';
+import { EMPTY_ANSWERS } from '../survey/api';
 import { testServices } from '../test/services';
 import { createFakeAuthApi } from './fakeApi';
 
@@ -88,7 +89,7 @@ describe('session flow', () => {
   });
 
   it('a new member signs up, confirms her code, chooses consent, then sees the survey', async () => {
-    const { services, api } = testServices();
+    const { services, api, survey } = testServices({ surveyAnswers: EMPTY_ANSWERS });
     render(<App services={services} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Get started' }));
     await screen.findByLabelText('First name'); // after the sign in screen's exit animation
@@ -111,13 +112,19 @@ describe('session flow', () => {
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
-    expect(
-      await screen.findByRole('heading', { name: 'How would you describe your skin?' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'What is your name?' })).toBeInTheDocument();
     expect(api.members.get('wanjiru@example.test')?.analytics).toBe(false);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    // Every question can be skipped; the summary's Finish saves and opens the app.
+    for (let step = 1; step < 7; step++) {
+      await screen.findByText(`Step ${step} of 7`);
+      fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    }
+    await screen.findByText('Step 7 of 7');
+    fireEvent.click(await screen.findByRole('button', { name: 'Finish' }));
     expect(await main()).toBeInTheDocument();
+    expect(survey.completed).toBe(true);
+    expect(survey.consents).toEqual([]);
   });
 
   it('password reset asks for a new password before entering the app', async () => {

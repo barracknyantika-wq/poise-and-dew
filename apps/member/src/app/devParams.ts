@@ -74,3 +74,8 @@ export function initialTodayTab(): TodayTab {
   const t = param('today_tab');
   return t === 'routine' || t === 'progress' || t === 'visits' ? t : 'overview';
 }
+
+/** Screenshot build only: ?survey=empty starts the fake survey with no answers (survey captures). */
+export function captureSurveyEmpty(): boolean {
+  return import.meta.env.VITE_CAPTURE === 'true' && param('survey') === 'empty';
+}

@@ -8,11 +8,13 @@ import {
 import { createSupabaseAuthApi, type AuthApi } from '../auth/api';
 import { deviceStore, memoryStore, type KeyValueStore } from '../auth/storage';
 import { createSupabaseLoungeApi, type LoungeApi } from '../lounge/api';
-import { captureLoungePreset, captureSignedOut } from './devParams';
+import { createSupabaseSurveyApi, type SurveyApi } from '../survey/api';
+import { captureLoungePreset, captureSignedOut, captureSurveyEmpty } from './devParams';
 
 export interface Services {
   api: AuthApi;
   lounge: LoungeApi;
+  survey: SurveyApi;
   store: KeyValueStore;
   googleSignIn: 'enabled' | 'pending';
 }
@@ -29,6 +31,7 @@ export async function loadServices(): Promise<ServicesResult> {
   if (import.meta.env.VITE_CAPTURE === 'true') {
     const { createFakeAuthApi, DEMO_MEMBER } = await import('../auth/fakeApi');
     const { createFakeLoungeApi, LOUNGE_PRESETS } = await import('../lounge/fakeApi');
+    const { createFakeSurveyApi, DEMO_ANSWERS } = await import('../survey/fakeApi');
     const preset = LOUNGE_PRESETS[captureLoungePreset() ?? 'essential'] ?? LOUNGE_PRESETS.essential;
     const store = memoryStore(captureSignedOut() ? {} : { 'pnd.fake.session': DEMO_MEMBER.id });
     return {
@@ -36,6 +39,7 @@ export async function loadServices(): Promise<ServicesResult> {
       services: {
         api: createFakeAuthApi({ store, members: [DEMO_MEMBER] }),
         lounge: createFakeLoungeApi(preset),
+        survey: createFakeSurveyApi(captureSurveyEmpty() ? undefined : DEMO_ANSWERS),
         store,
         googleSignIn: 'pending',
       },
@@ -52,6 +56,7 @@ export async function loadServices(): Promise<ServicesResult> {
       services: {
         api: createSupabaseAuthApi(client),
         lounge: createSupabaseLoungeApi(client),
+        survey: createSupabaseSurveyApi(client),
         store,
         googleSignIn: config.googleSignIn,
       },

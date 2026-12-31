@@ -155,15 +155,16 @@ export function sampleGlowInput(
   now: Date,
   steps: SampleStep[],
   done: Record<string, boolean>,
+  survey: GlowInput['survey'] = {
+    skin: Boolean(SAMPLE_SURVEY_ANSWERS.skinType),
+    hair: Boolean(SAMPLE_SURVEY_ANSWERS.hairType),
+    nails: Boolean(SAMPLE_SURVEY_ANSWERS.nailType),
+  },
 ): GlowInput {
   return {
     days: sampleHistory(now, steps, done).map((d) => ({ date: d.date, steps: d.steps })),
     visits: sampleVisits(now).map((v) => ({ date: v.date, status: v.status })),
-    survey: {
-      skin: Boolean(SAMPLE_SURVEY_ANSWERS.skinType),
-      hair: Boolean(SAMPLE_SURVEY_ANSWERS.hairType),
-      nails: Boolean(SAMPLE_SURVEY_ANSWERS.nailType),
-    },
+    survey,
   };
 }
 
