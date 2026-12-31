@@ -11,6 +11,8 @@ import {
 export interface AuthUser {
   id: string;
   email: string | null;
+  /** How she signs in (from the session's app metadata). */
+  provider?: 'email' | 'google';
 }
 
 export type AuthEvent =
@@ -113,8 +115,13 @@ export interface AuthApi {
 
 export const ANALYTICS_WORDING_VERSION = 'analytics-v1';
 
-function asUser(user: { id: string; email?: string | null } | null | undefined): AuthUser | null {
-  return user ? { id: user.id, email: user.email ?? null } : null;
+function asUser(
+  user:
+    { id: string; email?: string | null; app_metadata?: { provider?: string } } | null | undefined,
+): AuthUser | null {
+  if (!user) return null;
+  const provider = user.app_metadata?.provider === 'google' ? 'google' : 'email';
+  return { id: user.id, email: user.email ?? null, provider };
 }
 
 export function createSupabaseAuthApi(client: PoiseClient): AuthApi {

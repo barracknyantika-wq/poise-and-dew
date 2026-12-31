@@ -33,6 +33,8 @@ interface SurveyContextValue {
    * the survey done. Throws a SurveyProblem when the server save fails.
    */
   finish(answers: SurveyAnswers, health: HealthAnswers | null): Promise<void>;
+  /** Updates the first name in the local copy (after Account and privacy saves it). */
+  rename(displayName: string): Promise<void>;
 }
 
 const SurveyContext = createContext<SurveyContextValue | null>(null);
@@ -135,6 +137,9 @@ export function SurveyProvider({
           throw toSurveyProblem(error);
         }
         await markSurveyCompleted();
+      },
+      rename: async (displayName) => {
+        if (memberId) await keep(memberId, { ...(answers ?? EMPTY_ANSWERS), displayName });
       },
     }),
     [answers, api, memberId, keep, markSurveyCompleted],

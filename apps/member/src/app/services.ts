@@ -9,12 +9,14 @@ import { createSupabaseAuthApi, type AuthApi } from '../auth/api';
 import { deviceStore, memoryStore, type KeyValueStore } from '../auth/storage';
 import { createSupabaseLoungeApi, type LoungeApi } from '../lounge/api';
 import { createSupabaseSurveyApi, type SurveyApi } from '../survey/api';
+import { createSupabaseAccountApi, type AccountApi } from '../account/api';
 import { captureLoungePreset, captureSignedOut, captureSurveyEmpty } from './devParams';
 
 export interface Services {
   api: AuthApi;
   lounge: LoungeApi;
   survey: SurveyApi;
+  account: AccountApi;
   store: KeyValueStore;
   googleSignIn: 'enabled' | 'pending';
 }
@@ -32,6 +34,7 @@ export async function loadServices(): Promise<ServicesResult> {
     const { createFakeAuthApi, DEMO_MEMBER } = await import('../auth/fakeApi');
     const { createFakeLoungeApi, LOUNGE_PRESETS } = await import('../lounge/fakeApi');
     const { createFakeSurveyApi, DEMO_ANSWERS } = await import('../survey/fakeApi');
+    const { createFakeAccountApi } = await import('../account/fakeApi');
     const preset = LOUNGE_PRESETS[captureLoungePreset() ?? 'essential'] ?? LOUNGE_PRESETS.essential;
     const store = memoryStore(captureSignedOut() ? {} : { 'pnd.fake.session': DEMO_MEMBER.id });
     return {
@@ -40,6 +43,7 @@ export async function loadServices(): Promise<ServicesResult> {
         api: createFakeAuthApi({ store, members: [DEMO_MEMBER] }),
         lounge: createFakeLoungeApi(preset),
         survey: createFakeSurveyApi(captureSurveyEmpty() ? undefined : DEMO_ANSWERS),
+        account: createFakeAccountApi({ consents: { push_reminders: true } }),
         store,
         googleSignIn: 'pending',
       },
@@ -57,6 +61,7 @@ export async function loadServices(): Promise<ServicesResult> {
         api: createSupabaseAuthApi(client),
         lounge: createSupabaseLoungeApi(client),
         survey: createSupabaseSurveyApi(client),
+        account: createSupabaseAccountApi(client),
         store,
         googleSignIn: config.googleSignIn,
       },

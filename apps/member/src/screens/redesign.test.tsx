@@ -1,6 +1,8 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Calendar } from './Calendar';
-import { Me } from './Me';
+import { AccountProvider } from '../account/AccountProvider';
+import { createFakeAccountApi } from '../account/fakeApi';
+import { Me, type MeProps } from './Me';
 
 // Tuesday 22 December 2026, 11:30 in Nairobi: the morning routine is done, the visit is upcoming.
 const NOW = new Date('2026-12-22T11:30:00+03:00');
@@ -42,38 +44,95 @@ describe('Calendar (task 1.1b)', () => {
   });
 });
 
-describe('Me (task 1.1b)', () => {
-  it('shows the hero, membership card, stats, profile, settings and version', () => {
-    const onOpenMembership = vi.fn();
-    const onEditAnswers = vi.fn();
-    render(<Me onOpenMembership={onOpenMembership} onEditAnswers={onEditAnswers} />);
+describe('Me (task 1.10)', () => {
+  const NOW = new Date('2027-01-10T10:00:00+03:00');
 
+  function renderMe(account = createFakeAccountApi(), props: Partial<MeProps> = {}) {
+    const handlers = {
+      onOpenMembership: vi.fn(),
+      onEditAnswers: vi.fn(),
+      onOpenAccount: vi.fn(),
+      onOpenReminders: vi.fn(),
+      onOpenHelp: vi.fn(),
+      onOpenTerms: vi.fn(),
+      onOpenPrivacyPolicy: vi.fn(),
+      onLogOut: vi.fn(),
+    };
+    render(
+      <AccountProvider api={account}>
+        <Me
+          {...handlers}
+          name="Wanjiru"
+          email="wanjiru@example.test"
+          now={NOW}
+          stats={{ streak: 12, visitsKept: 3, stepsDone: 48 }}
+          {...props}
+        />
+      </AccountProvider>,
+    );
+    return handlers;
+  }
+
+  it('shows the monogram hero, her plan card with days used, and three stats', async () => {
+    renderMe();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Me');
-    expect(screen.getByTestId('page-header')).toHaveTextContent('Member');
-    expect(screen.getByRole('heading', { level: 2, name: /Amara/ })).toBeInTheDocument();
-    // Stat counters expose the final value to screen readers immediately.
-    expect(screen.getByText('12', { selector: '.sr-only' })).toBeInTheDocument();
-    expect(screen.getByText('48', { selector: '.sr-only' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: /Wanjiru/ })).toBeInTheDocument();
+    expect(screen.getByText('wanjiru@example.test')).toBeInTheDocument();
+    // No camera badge or any photo button.
+    expect(screen.queryByRole('button', { name: /photo|camera/i })).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Manage' }));
-    expect(onOpenMembership).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
-    expect(onEditAnswers).toHaveBeenCalled();
+    const card = await screen.findByRole('region', { name: 'Your plan' });
+    expect(await within(card).findByText('Member')).toBeInTheDocument();
+    expect(within(card).getByTestId('plan-status')).toHaveTextContent('Active');
+    expect(within(card).getByText('22 January')).toBeInTheDocument();
+    const bar = within(card).getByRole('progressbar', { name: 'Days used this period' });
+    expect(bar).toHaveAttribute('aria-valuenow', '20');
+    expect(bar).toHaveAttribute('aria-valuemax', '31');
+    expect(within(card).getByText('11 days left')).toBeInTheDocument();
 
-    const notifications = screen.getByRole('switch', { name: 'Notifications' });
-    expect(notifications).toHaveAttribute('aria-checked', 'true');
-    fireEvent.click(notifications);
-    expect(notifications).toHaveAttribute('aria-checked', 'false');
-
-    for (const label of [
-      'Payment history',
-      'Quiet hours',
-      'Privacy and consent',
-      'Help and support',
-      'Log out',
-    ]) {
+    for (const value of ['12', '3', '48']) {
+      expect(screen.getByText(value, { selector: '.sr-only' })).toBeInTheDocument();
+    }
+    for (const label of ['day streak', 'visits kept', 'steps done']) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
-    expect(screen.getByText(/Version 0\.1\.0/)).toBeInTheDocument();
+  });
+
+  it('shows Essential with no bar when she never paid', async () => {
+    renderMe(createFakeAccountApi({ subscription: null }));
+    const card = await screen.findByRole('region', { name: 'Your plan' });
+    await waitFor(() =>
+      expect(within(card).getByTestId('plan-status')).toHaveTextContent('Free plan'),
+    );
+    expect(within(card).getByText('Essential')).toBeInTheDocument();
+    expect(within(card).queryByRole('progressbar')).toBeNull();
+  });
+
+  it('opens Membership, the survey and every settings row; Language is information only', async () => {
+    const h = renderMe();
+    fireEvent.click(screen.getByRole('button', { name: 'Manage' }));
+    expect(h.onOpenMembership).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(h.onEditAnswers).toHaveBeenCalled();
+    const rows: [string, keyof typeof h][] = [
+      ['Account and privacy', 'onOpenAccount'],
+      ['Reminders and quiet hours', 'onOpenReminders'],
+      ['Help', 'onOpenHelp'],
+      ['Terms of Use', 'onOpenTerms'],
+      ['Privacy Policy', 'onOpenPrivacyPolicy'],
+      ['Log out', 'onLogOut'],
+    ];
+    for (const [label, handler] of rows) {
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${label}`) }));
+      expect(h[handler]).toHaveBeenCalled();
+    }
+    expect(screen.getByRole('button', { name: /^Membership/ })).toBeInTheDocument();
+    expect(screen.getByText('Language')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Language/ })).toBeNull();
+    // The dead rows are gone.
+    for (const gone of ['Payment history', 'Quiet hours', 'Notifications']) {
+      expect(screen.queryByText(gone)).toBeNull();
+    }
+    expect(screen.getByText(/version 0\.1\.0/)).toBeInTheDocument();
   });
 });

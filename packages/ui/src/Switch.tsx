@@ -24,7 +24,7 @@ export function Switch({ checked, onChange, label, className }: SwitchProps) {
       aria-label={label}
       onClick={() => onChange(!checked)}
       className={cn(
-        'relative inline-flex h-11 w-14 shrink-0 cursor-pointer items-center justify-center',
+        'relative inline-flex h-12 w-14 shrink-0 cursor-pointer items-center justify-center',
         className,
       )}
     >

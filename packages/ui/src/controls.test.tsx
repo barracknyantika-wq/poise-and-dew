@@ -23,9 +23,9 @@ describe('Switch', () => {
     expect(sw).toHaveAttribute('aria-checked', 'true');
   });
 
-  it('meets the 44 px touch target', () => {
+  it('meets the 48 px touch target', () => {
     render(<ControlledSwitch />);
-    expect(screen.getByRole('switch').className).toMatch(/h-11/);
+    expect(screen.getByRole('switch').className).toMatch(/h-12/);
   });
 });
 

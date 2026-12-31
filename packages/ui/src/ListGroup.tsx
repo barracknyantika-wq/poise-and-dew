@@ -32,7 +32,7 @@ export interface ListRowProps {
   /** Custom right side control (e.g. a Switch). Replaces the chevron. */
   trailing?: ReactNode;
   onPress?: () => void;
-  tone?: 'default' | 'accent';
+  tone?: 'default' | 'accent' | 'danger';
 }
 
 function Chevron() {
@@ -59,14 +59,23 @@ export function ListRow({
           aria-hidden="true"
           className={cn(
             'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl',
-            tone === 'accent' ? 'bg-burgundy/10 text-burgundy' : 'bg-pale-rose text-burgundy',
+            tone === 'danger'
+              ? 'bg-danger-soft text-danger'
+              : tone === 'accent'
+                ? 'bg-burgundy/10 text-burgundy'
+                : 'bg-pale-rose text-burgundy',
           )}
         >
           {icon}
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className={cn('type-label block', tone === 'accent' ? 'text-burgundy' : 'text-plum')}>
+        <span
+          className={cn(
+            'type-label block',
+            tone === 'danger' ? 'text-danger' : tone === 'accent' ? 'text-burgundy' : 'text-plum',
+          )}
+        >
           {label}
         </span>
         {detail && <span className="type-meta block text-muted">{detail}</span>}

@@ -6,6 +6,7 @@ import { AuthProvider } from './auth/AuthProvider';
 import { NotConfigured } from './auth/screens/Consent';
 import { LoungeProvider } from './lounge/LoungeProvider';
 import { SurveyProvider } from './survey/SurveyProvider';
+import { AccountProvider } from './account/AccountProvider';
 
 export default function App({ services }: { services: ServicesResult }) {
   return (
@@ -19,7 +20,9 @@ export default function App({ services }: { services: ServicesResult }) {
           >
             <SurveyProvider api={services.services.survey} store={services.services.store}>
               <LoungeProvider api={services.services.lounge}>
-                <AppRoot />
+                <AccountProvider api={services.services.account}>
+                  <AppRoot />
+                </AccountProvider>
               </LoungeProvider>
             </SurveyProvider>
           </AuthProvider>

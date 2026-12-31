@@ -2,6 +2,7 @@
 // glow score, Progress chart, Visits list and insights have something to show before Phase 3
 // reads her real logs from Supabase. Deterministic (no randomness), and relative to `now`.
 import {
+  glowScore,
   toDateKeyInZone,
   type GlowInput,
   type GlowStep,
@@ -203,4 +204,27 @@ export function sampleInsightInput(
     morningStepNames: steps.filter((s) => s.part === 'morning').map((s) => s.name),
     rebooking,
   };
+}
+
+export interface MeStats {
+  /** Full days in a row (the glow score's streak). */
+  streak: number;
+  /** Visits kept in the last 30 days. */
+  visitsKept: number;
+  /** Routine steps ticked in the last 30 days. */
+  stepsDone: number;
+}
+
+/** The three tiles on Me, from the same planner data Today uses (sample until Phase 3). */
+export function meStats(now: Date, steps: SampleStep[], done: Record<string, boolean>): MeStats {
+  const today = toDateKeyInZone(now);
+  const since = daysBefore(today, 29);
+  const streak = glowScore(sampleGlowInput(now, steps, done), today).streakDays;
+  const visitsKept = sampleVisits(now).filter(
+    (v) => v.status === 'kept' && v.date >= since && v.date <= today,
+  ).length;
+  const stepsDone = sampleHistory(now, steps, done)
+    .filter((d) => d.date >= since)
+    .reduce((sum, d) => sum + d.done, 0);
+  return { streak, visitsKept, stepsDone };
 }

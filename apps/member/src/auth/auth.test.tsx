@@ -43,7 +43,8 @@ describe('route guard', () => {
     'reminders',
     'me',
     'membership',
-    'privacy_consent',
+    'account',
+    'terms',
     'help',
     'survey',
   ])('a dev URL cannot open %s without a session', async (screenId) => {
@@ -196,11 +197,11 @@ describe('session flow', () => {
     expect(google).not.toHaveBeenCalled();
   });
 
-  it('lets her change her analytics choice in Me, saved to consents', async () => {
+  it('lets her change her analytics choice in Me, Account and privacy, saved to consents', async () => {
     const { services, api } = testServices({ signedInAs: DEMO_MEMBER });
     render(<App services={services} />);
     fireEvent.click(within(await main()).getByRole('button', { name: 'Me' }));
-    fireEvent.click(await screen.findByRole('button', { name: /Privacy and consent/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Account and privacy/ }));
     const toggle = await screen.findByRole('switch', { name: 'Share anonymous usage' });
     expect(toggle).toHaveAttribute('aria-checked', 'false');
     fireEvent.click(toggle);

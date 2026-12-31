@@ -23,10 +23,11 @@ import { Account } from '../screens/Account';
 import { Calendar } from '../screens/Calendar';
 import { DeleteAccount } from '../screens/DeleteAccount';
 import { Help } from '../screens/Help';
+import { Legal } from '../screens/Legal';
 import { Lounge } from '../screens/Lounge';
+import { meStats } from '../sample/planner';
 import { Me } from '../screens/Me';
 import { Membership } from '../screens/Membership';
-import { PrivacyConsent } from '../screens/PrivacyConsent';
 import { Reminders } from '../screens/Reminders';
 import { Routines } from '../screens/Routines';
 import { Splash } from '../screens/Splash';
@@ -158,23 +159,35 @@ function Shell({ now }: { now: Date }) {
               <Me
                 onOpenMembership={() => go('membership')}
                 onEditAnswers={() => go('survey')}
+                onOpenReminders={() => go('reminders')}
+                onOpenTerms={() => go('terms')}
+                onOpenPrivacyPolicy={() => go('privacy')}
                 profile={beautyProfile(survey.answers)}
-                onOpenPrivacy={() => go('privacy_consent')}
+                name={survey.answers?.displayName}
+                email={auth.user?.email}
+                now={now}
+                stats={meStats(now, steps, done)}
                 onOpenHelp={() => go('help')}
                 onOpenAccount={() => go('account')}
                 onLogOut={() => void auth.signOut()}
               />
             )}
             {screen === 'membership' && <Membership onBack={() => go('me')} />}
-            {screen === 'privacy_consent' && <PrivacyConsent onBack={() => go('me')} />}
             {screen === 'help' && <Help onBack={() => go('me')} />}
             {screen === 'account' && (
-              <Account onBack={() => go('me')} onDelete={() => go('delete_account')} />
+              <Account
+                onBack={() => go('me')}
+                onDelete={() => go('delete_account')}
+                onOpenTerms={() => go('terms')}
+                onOpenPrivacyPolicy={() => go('privacy')}
+              />
             )}
             {screen === 'delete_account' && <DeleteAccount onCancel={() => go('account')} />}
             {screen === 'survey' && (
               <WelcomeSurvey onClose={() => go('me')} onDone={() => go('me')} />
             )}
+            {screen === 'terms' && <Legal doc="terms" onBack={() => go('me')} />}
+            {screen === 'privacy' && <Legal doc="privacy" onBack={() => go('me')} />}
             {screen === 'splash' && <Splash />}
           </PageTransition>
         </AnimatePresence>

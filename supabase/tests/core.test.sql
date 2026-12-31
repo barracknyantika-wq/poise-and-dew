@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(31);
+select plan(33);
 
 -- Members: A (Amara), B, and an admin.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -62,6 +62,8 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 set local role authenticated;
 select lives_ok($$insert into public.consents (kind, granted, wording_version) values ('health_answers', false, 'v1')$$, 'A withdraws health consent');
 select throws_ok($$delete from public.consents$$, '42501', null, 'consents cannot be deleted');
+select lives_ok($$insert into public.consents (kind, granted, wording_version) values ('push_reminders', true, 'push-v1')$$, 'A saves her push reminders choice');
+select throws_ok($$insert into public.consents (kind, granted, wording_version) values ('marketing', true, 'v1')$$, '23514', null, 'an unknown consent kind is refused');
 reset role;
 select is((select count(*)::int from public.health_answers), 0, 'withdrawal deleted her health answers');
 select is((select display_name from public.profiles where id = '00000000-0000-0000-0000-00000000000a'), 'Amara', 'A''s profile is unchanged by B');

@@ -61,7 +61,7 @@ describe('delete account', () => {
     const { api } = open();
     await title();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(await screen.findByRole('heading', { name: 'Account' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Account and privacy' })).toBeInTheDocument();
     expect(api.deleted).toEqual([]);
   });
 

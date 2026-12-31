@@ -5,12 +5,15 @@ import type { LoungeAccess } from '../lounge/api';
 import { createFakeLoungeApi, type FakeLoungeApi } from '../lounge/fakeApi';
 import type { SurveyAnswers } from '../survey/api';
 import { DEMO_ANSWERS, createFakeSurveyApi, type FakeSurveyApi } from '../survey/fakeApi';
+import { createFakeAccountApi, type FakeAccountApi } from '../account/fakeApi';
+import type { ConsentKind, Subscription } from '../account/api';
 
 export interface TestServices {
   services: ServicesResult;
   api: FakeAuthApi;
   lounge: FakeLoungeApi;
   survey: FakeSurveyApi;
+  account: FakeAccountApi;
   store: KeyValueStore;
 }
 
@@ -21,6 +24,8 @@ export function testServices({
   googleSignIn = 'pending',
   loungeAccess,
   surveyAnswers = DEMO_ANSWERS,
+  subscription,
+  consents,
 }: {
   members?: FakeMember[];
   signedInAs?: FakeMember;
@@ -29,17 +34,25 @@ export function testServices({
   loungeAccess?: LoungeAccess;
   /** Her saved survey answers (default: Amara's). */
   surveyAnswers?: SurveyAnswers;
+  /** Her subscription (default: Amara's Member plan); null = never paid. */
+  subscription?: Subscription | null;
+  consents?: Partial<Record<ConsentKind, boolean>>;
 } = {}): TestServices {
   const store = memoryStore(signedInAs ? { 'pnd.fake.session': signedInAs.id } : {});
   // Copies, so one test cannot change another's members.
   const api = createFakeAuthApi({ store, members: members.map((m) => ({ ...m })) });
   const lounge = createFakeLoungeApi(loungeAccess);
   const survey = createFakeSurveyApi(surveyAnswers);
+  const account = createFakeAccountApi({
+    ...(subscription !== undefined ? { subscription } : {}),
+    consents,
+  });
   return {
-    services: { ok: true, services: { api, lounge, survey, store, googleSignIn } },
+    services: { ok: true, services: { api, lounge, survey, account, store, googleSignIn } },
     api,
     lounge,
     survey,
+    account,
     store,
   };
 }
