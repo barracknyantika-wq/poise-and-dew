@@ -10,6 +10,8 @@ import {
 import { AnimatePresence } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
+import { useKeyboardOpen } from '../auth/useKeyboardOpen';
+import { NavChromeProvider, useNavHidden } from './NavChrome';
 import type { ForYouCard } from '@poise/shared';
 import {
   SAMPLE_INITIAL_DONE,
@@ -64,7 +66,17 @@ function startingDone(): Record<string, boolean> {
 
 /** The signed-in app: five tabs and the screens pushed from them. Rendered only with a session. */
 export function AppShell({ now }: { now: Date }) {
+  return (
+    <NavChromeProvider>
+      <Shell now={now} />
+    </NavChromeProvider>
+  );
+}
+
+function Shell({ now }: { now: Date }) {
   const auth = useAuth();
+  const keyboardOpen = useKeyboardOpen();
+  const navHiddenByFlow = useNavHidden();
   const survey = useSurvey();
   const [screen, setScreen] = useState<ScreenId>(initialScreen);
   const [routinePart, setRoutinePart] = useState<RoutinePart>('morning');
@@ -171,6 +183,7 @@ export function AppShell({ now }: { now: Date }) {
         <BottomNav
           items={NAV_ITEMS}
           active={activeTab}
+          hidden={keyboardOpen || navHiddenByFlow}
           onSelect={(id) => {
             if (id === 'routines') setRoutinePart('morning');
             go(id);

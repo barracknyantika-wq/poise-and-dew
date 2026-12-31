@@ -10,6 +10,7 @@ import {
   type ForYouCard,
 } from '@poise/shared';
 import {
+  NAV_CLEARANCE,
   Card,
   DewdropProgress,
   Segmented,
@@ -126,7 +127,7 @@ export function Today({
       className="mx-auto w-full max-w-md px-6"
       style={{
         paddingTop: 'calc(env(safe-area-inset-top) + 0.75rem)',
-        paddingBottom: 'calc(env(safe-area-inset-bottom) + 7.5rem)',
+        paddingBottom: NAV_CLEARANCE,
       }}
     >
       <TodayHeader

@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { cn } from '@poise/ui';
+import { NAV_CLEARANCE, cn } from '@poise/ui';
 import type { ReactNode } from 'react';
 import type { CalendarKind } from '../sample/data';
 
@@ -30,7 +30,7 @@ export function Screen({
       className={cn('mx-auto w-full max-w-md px-6', className)}
       style={{
         paddingTop: withHeader ? undefined : 'calc(env(safe-area-inset-top) + 3.25rem)',
-        paddingBottom: 'calc(env(safe-area-inset-bottom) + 7.5rem)',
+        paddingBottom: NAV_CLEARANCE,
       }}
     >
       {children}

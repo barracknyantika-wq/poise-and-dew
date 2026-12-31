@@ -1,4 +1,5 @@
 import {
+  NAV_CLEARANCE,
   AvatarRing,
   DewdropMark,
   Card,
@@ -62,10 +63,7 @@ export function Me({
   const [first, ...rest] = SAMPLE_MEMBER.name.split(' ');
 
   return (
-    <div
-      className="mx-auto w-full max-w-md"
-      style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 7.5rem)' }}
-    >
+    <div className="mx-auto w-full max-w-md" style={{ paddingBottom: NAV_CLEARANCE }}>
       <PageHeader
         bleed={false}
         title="Me"
