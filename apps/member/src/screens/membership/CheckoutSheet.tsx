@@ -99,13 +99,9 @@ export function CheckoutSheet({
               setPhone(next);
               setPhoneError(null);
             }}
-            leading={
-              <span className="flex items-center gap-1.5 text-[15px] font-semibold text-plum">
-                <Smartphone className={ICON} strokeWidth={1.8} aria-hidden="true" />
-                +254
-              </span>
-            }
-            hint="We send the payment prompt to this phone."
+            placeholder="07XX XXX XXX or +254 7XX XXX XXX"
+            leading={<Smartphone className={ICON} strokeWidth={1.8} />}
+            hint="A Kenyan number (+254). We send the payment prompt to this phone."
             error={phoneError}
           />
           <Button type="submit" className="min-h-12 w-full" disabled={busy}>

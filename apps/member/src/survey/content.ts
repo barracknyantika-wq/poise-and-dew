@@ -133,7 +133,7 @@ export const CONDITIONS_STEP = {
   noteLabel: 'Additional Care Note (Optional)',
   notePlaceholder: 'e.g., Allergies, topical prescriptions, or areas needing extra care',
   limit: 'You can choose up to 12.',
-  declined: "That's fine. You can add these later from Me, Privacy and consent.",
+  declined: "That's fine. You can add these later from Me, Account and privacy.",
 };
 
 /** Our own wording (not the prototype's): the consent asked before any health question. */
@@ -142,7 +142,7 @@ export const HEALTH_CONSENT = {
   body: [
     'These questions are optional.',
     'We store your answers only with your consent. Only you can see them, and we never share them.',
-    'You can withdraw any time in Me, Privacy and consent, and we delete them straight away.',
+    'You can withdraw any time in Me, Account and privacy, and we delete them straight away.',
   ],
   agree: 'I agree',
   notNow: 'Not now',

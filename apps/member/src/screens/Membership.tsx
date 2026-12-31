@@ -63,7 +63,7 @@ export function Membership({ onBack, now }: { onBack: () => void; now: Date }) {
         <div
           data-todo="stock-photo"
           aria-hidden="true"
-          className="aspect-[16/9] w-full bg-[linear-gradient(135deg,var(--color-rose)_0%,var(--color-pale-rose)_55%,var(--color-blush)_100%)]"
+          className="aspect-[2/1] w-full bg-[linear-gradient(135deg,var(--color-rose)_0%,var(--color-pale-rose)_55%,var(--color-blush)_100%)]"
         />
         <div className="px-5 pt-4 pb-5">
           <div className="flex items-start justify-between gap-3">
@@ -109,10 +109,15 @@ export function Membership({ onBack, now }: { onBack: () => void; now: Date }) {
         </div>
       </section>
 
+      {/* Pinned above the floating nav; solid, with a short fade so the list slides under it. */}
       <div
-        className="sticky mt-5 rounded-[var(--radius-card)] bg-blush/95 pt-2 pb-1"
-        style={{ bottom: `calc(${NAV_CLEARANCE} - 8px)` }}
+        className="sticky -mx-6 mt-5 bg-blush px-6 pt-2 pb-2"
+        style={{ bottom: `calc(${NAV_CLEARANCE} - 16px)` }}
       >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-gradient-to-t from-blush to-transparent"
+        />
         {canChoose ? (
           <>
             <p className="type-meta text-center text-muted">Pay with M-Pesa or Card</p>
@@ -121,14 +126,14 @@ export function Membership({ onBack, now }: { onBack: () => void; now: Date }) {
             </Button>
           </>
         ) : (
-          <p className="type-meta text-center text-muted">
+          <p className="type-meta text-center font-semibold text-plum">
             {isCurrent ? 'This is your plan.' : 'Essential is free, nothing to pay.'}
           </p>
         )}
+        <p className="type-meta mt-2 text-center text-muted">
+          Monthly, stop any time. We remind you 5, 3 and 0 days before it ends.
+        </p>
       </div>
-      <p className="type-meta mt-3 text-center text-muted">
-        Monthly, stop any time. We remind you 5, 3 and 0 days before it ends.
-      </p>
 
       {canChoose && (
         <CheckoutSheet

@@ -6,13 +6,13 @@ import { useAuth } from '../AuthProvider';
 import { AuthLayout } from './AuthLayout';
 import { LinkButton } from './parts';
 
-/** What analytics would collect, in plain words. Shared with Me > Privacy and consent. */
+/** What analytics would collect, in plain words. Shared with Me > Account and privacy. */
 export function AnalyticsExplainer() {
   return (
     <ul className="type-body list-disc space-y-1.5 ps-5 text-plum">
       <li>Which screens you open and when you complete a routine step.</li>
       <li>Never your name, your email, your survey or health answers, or anything you write.</li>
-      <li>You can change your mind any time in Me, Privacy and consent.</li>
+      <li>You can change your mind any time in Me, Account and privacy.</li>
     </ul>
   );
 }

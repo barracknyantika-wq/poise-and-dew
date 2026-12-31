@@ -11,6 +11,13 @@ export function priceLine(plan: Plan): string {
     : `${formatKes(plan.priceKesMonthly)} a month`;
 }
 
+/** Beauty Trivia by plans.trivia_tier (tiers in docs/DECISIONS.md, 24 Dec 2026). */
+const TRIVIA: Record<string, string> = {
+  free: 'Beauty Trivia, the free set',
+  member: 'Beauty Trivia, the member set',
+  pro: 'All of Beauty Trivia',
+};
+
 export interface Feature {
   label: string;
   /** Not on this plan: shown dimmed, with the plan that has it. */
@@ -33,6 +40,7 @@ export function planFeatures(plan: Plan): Feature[] {
           : `Up to ${plan.maxVisitsPerMonth} salon visits a month`,
     },
     { label: 'Daily checklists and reminders' },
+    { label: TRIVIA[plan.triviaTier] ?? TRIVIA.free },
   ];
   if (plan.circlesAccess) features.push({ label: 'Community Lounge circles' });
   features.push(

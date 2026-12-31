@@ -70,10 +70,12 @@ describe('Membership (task 1.10)', () => {
     fireEvent.click(tab('Essential'));
     expect(screen.getByText('Up to 6 routine steps')).toBeInTheDocument();
     expect(screen.getByText('Up to 4 salon visits a month')).toBeInTheDocument();
+    expect(screen.getByText('Beauty Trivia, the free set')).toBeInTheDocument();
     expect(screen.getByText('Care appointments, Pro')).toHaveAttribute('data-locked', 'true');
 
     fireEvent.click(tab('Pro'));
     expect(screen.getByText('Care appointments')).not.toHaveAttribute('data-locked');
+    expect(screen.getByText('All of Beauty Trivia')).toBeInTheDocument();
   });
 
   it('hides Choose on her current plan', async () => {

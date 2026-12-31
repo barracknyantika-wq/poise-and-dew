@@ -1,5 +1,3 @@
-import { m } from 'motion/react';
-import { spring } from './motion';
 import { cn } from './cn';
 
 export interface SwitchProps {
@@ -11,9 +9,10 @@ export interface SwitchProps {
 }
 
 /**
- * iOS-style switch. The track colour cross-fades with an opacity layer and the
- * thumb springs with a transform, so nothing but transform/opacity animates.
- * The 44 px hit area is larger than the 52×32 visual.
+ * iOS-style switch. The track colour cross-fades with an opacity layer and the thumb slides with
+ * a transform, so nothing but transform/opacity animates. Plain CSS transitions (not motion) so
+ * the drawing always matches `checked`, even when the state arrives before motion's lazily loaded
+ * features (task 1.10). The 48 px hit area is larger than the 46 x 28 visual.
  */
 export function Switch({ checked, onChange, label, className }: SwitchProps) {
   return (
@@ -29,19 +28,20 @@ export function Switch({ checked, onChange, label, className }: SwitchProps) {
       )}
     >
       <span className="relative block h-7 w-[46px] overflow-hidden rounded-full bg-line">
-        <m.span
+        <span
           aria-hidden="true"
-          className="absolute inset-0 rounded-full bg-burgundy"
-          initial={false}
-          animate={{ opacity: checked ? 1 : 0 }}
-          transition={{ duration: 0.2 }}
+          data-track-on={checked ? 'true' : 'false'}
+          className={cn(
+            'absolute inset-0 rounded-full bg-burgundy transition-opacity duration-200 motion-reduce:transition-none',
+            checked ? 'opacity-100' : 'opacity-0',
+          )}
         />
-        <m.span
+        <span
           aria-hidden="true"
-          className="absolute top-[3px] left-[3px] block h-[22px] w-[22px] rounded-full bg-surface shadow-card"
-          initial={false}
-          animate={{ x: checked ? 18 : 0 }}
-          transition={spring}
+          className={cn(
+            'absolute top-[3px] left-[3px] block h-[22px] w-[22px] rounded-full bg-surface shadow-card transition-transform duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)] motion-reduce:transition-none',
+            checked ? 'translate-x-[18px]' : 'translate-x-0',
+          )}
         />
       </span>
     </button>

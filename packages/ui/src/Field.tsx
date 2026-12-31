@@ -172,7 +172,7 @@ export function PasswordField(props: Omit<TextFieldProps, 'type' | 'trailing'>) 
           aria-label={visible ? 'Hide password' : 'Show password'}
           aria-pressed={visible}
           onClick={() => setVisible((v) => !v)}
-          className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-muted transition-shadow focus:outline-none focus-visible:text-burgundy focus-visible:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-burgundy)_18%,transparent)]"
+          className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-full text-muted transition-shadow focus:outline-none focus-visible:text-burgundy focus-visible:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-burgundy)_18%,transparent)]"
         >
           {visible ? (
             <EyeOff className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />

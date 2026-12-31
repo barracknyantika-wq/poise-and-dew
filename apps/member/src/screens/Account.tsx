@@ -48,8 +48,11 @@ export function Account({
   const survey = useSurvey();
   const { state: lounge, reload: reloadLounge } = useLoungeAccess();
   const [consents, setConsents] = useState<Partial<Record<ConsentKind, boolean>>>({});
-  const [name, setName] = useState(survey.answers?.displayName ?? '');
+  const [name, setName] = useState('');
   const [nameSaved, setNameSaved] = useState(false);
+  const [nameTouched, setNameTouched] = useState(false);
+  // Her answers can load after this screen opens: show the saved name until she types.
+  const shownName = nameTouched ? name : (survey.answers?.displayName ?? '');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmHealthOff, setConfirmHealthOff] = useState(false);
@@ -102,7 +105,7 @@ export function Account({
 
   function saveName(e: FormEvent) {
     e.preventDefault();
-    const trimmed = name.trim();
+    const trimmed = shownName.trim();
     if (!trimmed) return;
     void attempt('name', async () => {
       await account.saveDisplayName(trimmed);
@@ -131,11 +134,12 @@ export function Account({
             <TextField
               className="flex-1"
               label="First name"
-              value={name}
+              value={shownName}
               autoComplete="given-name"
               maxLength={100}
               onChange={(next) => {
                 setName(next);
+                setNameTouched(true);
                 setNameSaved(false);
               }}
               leading={<UserRound className={ICON} strokeWidth={1.8} />}
@@ -144,7 +148,7 @@ export function Account({
               type="submit"
               variant="secondary"
               className="min-h-14 px-5"
-              disabled={busy !== null || !name.trim()}
+              disabled={busy !== null || !shownName.trim()}
             >
               Save
             </Button>

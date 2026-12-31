@@ -170,7 +170,7 @@ export function Me({
             <button
               type="button"
               onClick={onEditAnswers}
-              className="type-label min-h-12 cursor-pointer px-2 text-burgundy underline decoration-gold/60 underline-offset-4"
+              className="type-label min-h-12 min-w-12 cursor-pointer px-2 text-burgundy underline decoration-gold/60 underline-offset-4"
             >
               Edit
             </button>
