@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   GLOW_BASELINE,
   glowScore,
+  surveyCoverage,
   type GlowArea,
   type GlowDay,
   type GlowInput,
@@ -202,5 +203,52 @@ describe('glowScore', () => {
       }
       if (r.deltaPercent !== null) expect(Number.isFinite(r.deltaPercent)).toBe(true);
     }
+  });
+});
+
+describe('surveyCoverage', () => {
+  it('is all false with no answers', () => {
+    expect(surveyCoverage(null)).toEqual(NO_SURVEY);
+    expect(surveyCoverage({})).toEqual(NO_SURVEY);
+  });
+
+  it('counts skin from the skin type only', () => {
+    expect(surveyCoverage({ skinType: 'dry' })).toEqual({ skin: true, hair: false, nails: false });
+  });
+
+  it.each([
+    [{ hairType: '4c' }],
+    [{ hairPorosity: 'high' }],
+    [{ scalpType: 'flaky' }],
+    [{ hairFrequency: 'weekly' }],
+  ])('counts hair from any hair question: %o', (answers) => {
+    expect(surveyCoverage(answers).hair).toBe(true);
+  });
+
+  it('counts nails from type or frequency', () => {
+    expect(surveyCoverage({ nailType: 'soft' }).nails).toBe(true);
+    expect(surveyCoverage({ nailFrequency: 'monthly' }).nails).toBe(true);
+  });
+
+  it('ignores blank strings', () => {
+    expect(surveyCoverage({ skinType: ' ', hairType: '' })).toEqual(NO_SURVEY);
+  });
+
+  it('feeds the score: answering lifts the area baseline', () => {
+    const none = glowScore({ days: [], visits: [], survey: surveyCoverage({}) }, TODAY);
+    const all = glowScore(
+      {
+        days: [],
+        visits: [],
+        survey: surveyCoverage({ skinType: 'dry', hairType: '4c', nailType: 'soft' }),
+      },
+      TODAY,
+    );
+    expect(all.parts.skin).toBe(GLOW_BASELINE.areaAnswered);
+    expect(none.parts.skin).toBe(GLOW_BASELINE.areaNotAnswered);
+    expect(all.score).toBeGreaterThan(none.score);
+    expect(surveyCoverage({ skinType: 'dry', hairType: '4c', nailType: 'soft' })).toEqual(
+      ALL_SURVEY,
+    );
   });
 });

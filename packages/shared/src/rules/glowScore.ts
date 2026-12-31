@@ -3,6 +3,8 @@
 // answered). It is NOT skin analysis and makes no medical or cosmetic claim.
 // Pure function, no I/O. Formula documented in docs/DECISIONS.md (30 Dec 2026, task 1.7).
 
+import type { SurveyAnswers } from './forYou';
+
 export type GlowArea = 'skin' | 'hair' | 'nails';
 
 /** One routine step that was due on a day, and whether she ticked it. */
@@ -180,4 +182,25 @@ export function glowScore(input: GlowInput, today: string): GlowScore {
   const deltaPercent =
     before.hasData && previous > 0 ? Math.round(((score - previous) / previous) * 100) : null;
   return { score, parts: roundParts(now.parts), streakDays: now.streakDays, deltaPercent };
+}
+
+const answered = (v: string | null | undefined) => typeof v === 'string' && v.trim().length > 0;
+
+/**
+ * Which survey areas she answered (the glow score's survey coverage). Hair counts any hair
+ * question (pattern, porosity, scalp or wash-day frequency); nails count type or frequency.
+ */
+export function surveyCoverage(
+  answers: SurveyAnswers | null | undefined,
+): Record<GlowArea, boolean> {
+  if (!answers) return { skin: false, hair: false, nails: false };
+  return {
+    skin: answered(answers.skinType),
+    hair:
+      answered(answers.hairType) ||
+      answered(answers.hairPorosity) ||
+      answered(answers.scalpType) ||
+      answered(answers.hairFrequency),
+    nails: answered(answers.nailType) || answered(answers.nailFrequency),
+  };
 }

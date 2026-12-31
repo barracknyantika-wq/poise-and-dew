@@ -8,6 +8,10 @@ export interface SurveyAnswers {
   hairType?: string | null;
   hairPorosity?: string | null;
   nailType?: string | null;
+  scalpType?: string | null;
+  hairFrequency?: string | null;
+  nailFrequency?: string | null;
+  goals?: readonly string[];
 }
 
 export type ForYouArea = 'hair' | 'skin' | 'nails';
