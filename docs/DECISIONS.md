@@ -195,3 +195,22 @@ Requested by the client (Paula). Planned in docs/BUILD_PLAN.md as tasks 4.6 and 
 
 ### Still out of scope
 AI Insights, share as picture, PayPal, iOS, languages other than English, salon booking with time slots, beauty team.
+
+## 31 Dec 2026: Task 1.10, floating nav and the account screens
+
+Deviations from the task 1.10 brief, and choices the brief left open:
+
+- **Usage analytics toggle kept** in Account and privacy, next to Push, Health and Care. The brief lists three toggles; removing the analytics switch would take away a choice members have today.
+- **Delete account is password only.** The sheet replaces the old type-DELETE and emailed code steps. Google members (once Google sign in lands) will need a re-auth path here.
+- **A 404 from delete-account** (the function is not deployed yet) shows the calm "Nothing was deleted" message, never the platform's raw text. She is signed out only after a successful delete.
+- **Essential has no Choose button.** There is nothing to pay; the pinned area says "Essential is free, nothing to pay." Choose is also hidden on her current plan.
+- **Photo slot** is a rose gradient with `data-todo="stock-photo"` and a code TODO, not visible text. No AI images.
+- **Phone numbers:** 07, 01, 7, 1, 254 and +254 forms normalise to `2547XXXXXXXX` or `2541XXXXXXXX` (Safaricom's 011x numbers are valid M-Pesa lines). The field shows a +254 hint, not a fixed prefix.
+- **Feature checklist** is built from the plans table columns (steps, visits, Beauty Trivia tier, circles, care), because there is no features column. "Daily checklists and reminders" is listed on every plan.
+- **Language** is a static row reading "English", not a button.
+- **Haptics skipped:** no Capacitor Haptics plugin is installed, and the brief said to use it only if it was.
+- **Push consent kind:** migration `20270101000100_push_consent.sql` adds `push_reminders` to the consents kind check (pgTAP covered). Not pushed by me.
+- **Routes:** `privacy_consent` and `delete_account` removed; `terms` and `privacy` added.
+- **48 px targets:** BackButton, the password show/hide button, Switch and the Me Edit link grew to 48 px. The Segmented control has a new `lg` size for the new screens; Today's tabs keep 44 px so Today stays untouched.
+- **Switch draws with CSS transitions** instead of motion: a state that arrived before motion's lazily loaded features was drawn as off.
+- **Copy pointer updated:** the analytics explainer and the survey's health consent lines said "Me, Privacy and consent"; they now say "Me, Account and privacy". This is the screen's name, not survey question wording.

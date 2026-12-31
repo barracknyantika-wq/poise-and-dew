@@ -101,11 +101,24 @@ Last updated: 30 Dec 2026 (tasks 2.1 and 1.7)
   - Screens: `docs/design/built/screens/23_survey_step1` to `step7` at 390, plus `step5_consent` and `_full` for the long steps.
   - Tests: survey screen 13, survey API 7, surveyCoverage 9, Today follows answers 3. Vitest total 41 files, 398 tests.
 
+- **Task 1.10: floating nav, Me, Membership, Checkout, Account and privacy, Delete account, Legal** (31 Dec 2026).
+  - Floating bottom bar: a detached pill with a blur surface and a sliding burgundy pill; it hides while the keyboard, a sheet or the survey is open. One shared clearance value (`--nav-clearance`, `NAV_CLEARANCE`).
+  - Me rebuilt: monogram, plan card (days used, renewal date, Manage), streak, visits kept and steps done tiles, the beauty profile with Edit, and a settings list.
+  - Membership: plans and prices from the plans table ("Price to be confirmed" while null), a plan switcher, a photo placeholder, and a Checkout sheet (M-Pesa phone or Paystack's page) calling the `createCheckout` stub. No card fields anywhere (guard test).
+  - Account and privacy: first name, email, sign in method, and the Push, Health (confirm before off), Care and analytics toggles. Each writes a consents row. Delete account is a password sheet.
+  - Terms and Privacy render placeholder markdown from `apps/member/src/content/legal/`.
+  - Migration `20270101000100_push_consent.sql` (consents accept `push_reminders`).
+  - Screens: `docs/design/built/screens/24_*` at 390 x 844.
+
 ## In progress
 
 - Waiting on your font choice; then remove the switcher (`apps/member/src/app/fontSwitcher.ts`, `fontParam`, `packages/ui/src/fonts/`) and the unused @fontsource packages.
 
 ## Next
+
+- You push migration `20270101000100_push_consent.sql` (dry run first). Until it is live, the Push reminders toggle fails on the real project with the calm error.
+- Paula: plan prices (plans.price_kes_monthly), a licensed photo per plan, and the final Terms of Use and Privacy Policy text (paste into `apps/member/src/content/legal/`).
+- Your phone test of task 1.10: the floating bar on each tab, the bar hiding with the keyboard, Account and privacy toggles, Delete account showing the "Nothing was deleted" message (function not deployed).
 
 - You push migrations `20261230000100_care_and_venue.sql`, `20261231000100_private_functions.sql`, `20261231000200_delete_account.sql` and `20261231000300_my_access.sql` (`npx supabase db push --remote --dry-run`, then without `--dry-run`), rerun `npx supabase db advisors --remote`, set `PAYSTACK_SECRET_KEY` and deploy `delete-account` (docs/SUPABASE_SETUP.md section 9).
 

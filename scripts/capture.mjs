@@ -634,6 +634,140 @@ try {
     await shot('step7');
   }
 
+  if (want('task110')) {
+    // ---- 3g. Task 1.10: floating nav, Me, Membership, Checkout, Account and privacy ----
+    ensure(join(outDir, 'screens'));
+    const shots = join(outDir, 'screens');
+    await metrics(390, 844);
+    const wait = (ms) => sleep(ms);
+    const press = (selector) =>
+      evaluate(
+        `(() => { const el = document.querySelector(${JSON.stringify(selector)}); el.click(); return true; })()`,
+      );
+    const pressStarting = (text) =>
+      evaluate(
+        `(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim().startsWith(${JSON.stringify(text)})); b.click(); return true; })()`,
+      );
+    const toTop = () => evaluate('(() => { window.scrollTo(0, 0); return true; })()');
+    const toBottom = () =>
+      evaluate(
+        '(() => { window.scrollTo(0, document.documentElement.scrollHeight); return true; })()',
+      );
+    const navHidden = () =>
+      evaluate(`document.querySelector('nav[aria-label="Main"]')?.dataset.hidden === 'true'`);
+    // Task 1.10 asks for 48 px targets on the new screens (the 44 px audit stays for the rest).
+    const audit48 = async (screenName) => {
+      const small =
+        await evaluate(`(() => [...document.querySelectorAll('button, input, a, [role="switch"], [role="tab"]')]
+        .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[aria-hidden="true"]'); })
+        .map((el) => { const r = el.getBoundingClientRect(); return { name: (el.getAttribute('aria-label') || el.textContent || el.type || '').trim().slice(0, 40), w: Math.round(r.width), h: Math.round(r.height) }; })
+        .filter((t) => t.w < 48 || t.h < 48))()`);
+      if (small.length)
+        throw new Error(`${screenName}: targets under 48 px ${JSON.stringify(small)}`);
+    };
+    const shot = async (name, { audit = true } = {}) => {
+      await screenshot(join(shots, `24_${name}_390.png`));
+      if (audit) await audit48(name);
+      console.log(`task 1.10 ${name}`);
+    };
+
+    // The floating bar on each tab.
+    for (const [screen, query] of [
+      ['today', ''],
+      ['calendar', ''],
+      ['routines', ''],
+      ['lounge', '&lounge=member'],
+      ['me', ''],
+    ]) {
+      await navigate(`screen=${screen}${query}&now=${NOW}`, 1500);
+      await screenshot(join(shots, `24_nav_${screen}_390.png`));
+      if (await navHidden()) throw new Error(`${screen}: nav should be visible`);
+      console.log(`task 1.10 nav on ${screen}`);
+    }
+    // A long list passing under the bar.
+    await navigate(`screen=routines&now=${NOW}`, 1500);
+    await evaluate('(() => { window.scrollTo(0, 520); return true; })()');
+    await wait(500);
+    await shot('nav_scrolled_routines', { audit: false });
+
+    // Me, top and bottom.
+    await navigate(`screen=me&now=${NOW}`, 1600);
+    await shot('me_top');
+    await toBottom();
+    await wait(500);
+    await shot('me_bottom');
+
+    // Membership: the three plans, then Checkout.
+    await navigate(`screen=membership&now=${NOW}`, 1500);
+    for (const plan of ['Essential', 'Member', 'Pro']) {
+      await click(plan);
+      await wait(600);
+      await toTop();
+      await wait(200);
+      await shot(`membership_${plan.toLowerCase()}`);
+    }
+    await click('Choose Pro');
+    await wait(900);
+    if (!(await navHidden())) throw new Error('checkout: nav should hide behind the sheet');
+    await typeInto('M-Pesa phone number', '0212 34');
+    await click('Pay');
+    await wait(400);
+    await evaluate('(() => { document.activeElement.blur(); return true; })()');
+    await wait(300);
+    await shot('checkout_mpesa_error');
+    await click('Card');
+    await wait(400);
+    await click('Continue to Paystack');
+    await wait(500);
+    await shot('checkout_card');
+
+    // Account and privacy, the health confirm sheet, the delete sheet.
+    await navigate(`screen=account&now=${NOW}`, 1500);
+    await shot('account_top');
+    await toBottom();
+    await wait(500);
+    await shot('account_bottom');
+    await toTop();
+    await press('[role="switch"][aria-label="Health answers"]');
+    await wait(600);
+    await press('[role="switch"][aria-label="Health answers"]');
+    await wait(900);
+    await shot('health_confirm');
+    await click('Keep them');
+    await wait(700);
+    await pressStarting('Delete my account');
+    await wait(900);
+    await shot('delete_sheet');
+
+    // The keyboard open on the name field: the bar steps aside.
+    await navigate(`screen=account&now=${NOW}`, 1500);
+    await metrics(390, 844 - KEYBOARD_PX);
+    await wait(300);
+    await typeInto('First name', ' W');
+    await wait(900);
+    if (!(await navHidden())) throw new Error('keyboard: nav should be hidden');
+    const raw = join(tmpdir(), '24_keyboard_account-raw.png');
+    await screenshot(raw);
+    run(FFMPEG, [
+      '-v',
+      'error',
+      '-y',
+      '-i',
+      raw,
+      '-vf',
+      'pad=780:1688:0:0:color=0xD8CFD2',
+      join(shots, '24_keyboard_account_390.png'),
+    ]);
+    console.log('task 1.10 keyboard open, nav hidden');
+    await metrics(390, 844);
+
+    // Legal placeholders.
+    await navigate(`screen=terms&now=${NOW}`, 1200);
+    await shot('terms');
+    await navigate(`screen=privacy&now=${NOW}`, 1200);
+    await shot('privacy');
+  }
+
   if (want('reduced')) {
     // ---- 4. Reduced motion pass ----
     await send('Emulation.setEmulatedMedia', {
