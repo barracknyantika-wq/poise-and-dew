@@ -20,6 +20,8 @@ export interface FakeMember {
   name: string;
   confirmed: boolean;
   surveyCompleted: boolean;
+  /** Seen the Welcome screen. Optional: seeded members without it count as welcomed. */
+  welcomed?: boolean;
   analytics: boolean | null;
 }
 
@@ -65,7 +67,7 @@ export function createFakeAuthApi({
   let deletionFailure: 'paystack' | 'unavailable' | null = null;
 
   const emit = (event: AuthEvent, member: FakeMember | null) => {
-    const user = member ? { id: member.id, email: member.email } : null;
+    const user = member ? { id: member.id, email: member.email, name: member.name } : null;
     listeners.forEach((l) => l(event, user));
   };
   const online = () => {
@@ -100,7 +102,7 @@ export function createFakeAuthApi({
       const member = [...byEmail.values()].find((m) => m.id === id) ?? null;
       current = member;
       fresh = false;
-      return member ? { id: member.id, email: member.email } : null;
+      return member ? { id: member.id, email: member.email, name: member.name } : null;
     },
     onChange(listener) {
       listeners.add(listener);
@@ -124,6 +126,7 @@ export function createFakeAuthApi({
           name,
           confirmed: false,
           surveyCompleted: false,
+          welcomed: false,
           analytics: null,
         };
         byEmail.set(member.email.toLowerCase(), member);
@@ -160,9 +163,18 @@ export function createFakeAuthApi({
     async signInWithGoogle() {
       online();
     },
-    async loadSurveyCompleted(userId) {
+    async loadOnboarding(userId) {
       online();
-      return [...byEmail.values()].find((m) => m.id === userId)?.surveyCompleted ?? false;
+      const member = [...byEmail.values()].find((m) => m.id === userId);
+      return {
+        surveyCompleted: member?.surveyCompleted ?? false,
+        welcomed: member?.welcomed ?? true,
+      };
+    },
+    async markWelcomed(userId) {
+      online();
+      const member = [...byEmail.values()].find((m) => m.id === userId);
+      if (member) member.welcomed = true;
     },
     async loadAnalyticsConsent() {
       online();

@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(33);
+select plan(36);
 
 -- Members: A (Amara), B, and an admin.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -35,6 +35,7 @@ select lives_ok($$insert into public.health_answers (conditions) values ('{eczem
 select lives_ok($$insert into public.devices (fcm_token) values ('token-a')$$, 'A registers a device');
 select is((select count(*)::int from public.profiles), 1, 'A sees only her own profile');
 select throws_ok($$update public.profiles set circles_suspended_until = now()$$, '42501', null, 'A cannot change her suspension');
+select lives_ok($$update public.profiles set welcomed_at = now()$$, 'A records that she has seen Welcome');
 select lives_ok($$update public.feature_flags set enabled = true$$, 'A''s attempt to switch a feature on is silently filtered by RLS');
 reset role;
 
@@ -47,6 +48,7 @@ select is((select count(*)::int from public.health_answers), 0, 'B cannot read A
 select is((select count(*)::int from public.consents), 0, 'B cannot read A''s consents');
 select is((select count(*)::int from public.devices), 0, 'B cannot read A''s devices');
 select lives_ok($$update public.profiles set display_name = 'Hacked' where id = '00000000-0000-0000-0000-00000000000a'$$, 'B''s update of A''s profile matches no rows');
+select lives_ok($$update public.profiles set welcomed_at = null where id = '00000000-0000-0000-0000-00000000000a'$$, 'B''s update of A''s welcomed_at matches no rows');
 select throws_ok($$insert into public.survey_answers (member_id, skin_type) values ('00000000-0000-0000-0000-00000000000a', 'oily')$$, '42501', null, 'B cannot write answers for A');
 reset role;
 
@@ -67,6 +69,7 @@ select throws_ok($$insert into public.consents (kind, granted, wording_version) 
 reset role;
 select is((select count(*)::int from public.health_answers), 0, 'withdrawal deleted her health answers');
 select is((select display_name from public.profiles where id = '00000000-0000-0000-0000-00000000000a'), 'Amara', 'A''s profile is unchanged by B');
+select isnt((select welcomed_at from public.profiles where id = '00000000-0000-0000-0000-00000000000a'), null, 'A''s welcomed_at is set and B could not clear it');
 select is((select count(*)::int from public.feature_flags where enabled), 0, 'no feature was switched on by a member');
 
 select * from finish();

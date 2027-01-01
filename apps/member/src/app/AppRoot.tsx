@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AuthNavigator } from '../auth/AuthNavigator';
 import { useAuth } from '../auth/AuthProvider';
 import { NewPassword } from '../auth/screens/CodeAndPassword';
-import { AnalyticsConsent } from '../auth/screens/Consent';
+import { WelcomeAboard } from '../screens/WelcomeAboard';
 import { WelcomeSurvey } from '../screens/WelcomeSurvey';
 import { AppShell } from './AppShell';
 import { LoadingScreen } from './LoadingScreen';
@@ -13,7 +13,8 @@ import { useNow } from './useNow';
 /**
  * The route guard and first-screen logic.
  * No session: only the sign in flow. With a session: a new password if she is recovering, then
- * (first time) analytics consent and the welcome survey, otherwise the app.
+ * (first time) the Welcome screen and the welcome survey, otherwise the app. There is no
+ * analytics question: analytics stays off until she turns it on in Me (task 1.11).
  */
 export function AppRoot() {
   const auth = useAuth();
@@ -36,8 +37,10 @@ export function AppRoot() {
       content = <AuthNavigator />;
     } else if (auth.recovering) {
       content = <NewPassword />;
-    } else if (auth.surveyCompleted === false && auth.analyticsChoice === null) {
-      content = <AnalyticsConsent />;
+    } else if (auth.welcomed === false) {
+      content = (
+        <WelcomeAboard name={auth.user?.name ?? null} onBegin={() => void auth.markWelcomed()} />
+      );
     } else if (auth.surveyCompleted === false) {
       // Finishing saves her answers and marks the survey done, which opens Today.
       content = <WelcomeSurvey />;

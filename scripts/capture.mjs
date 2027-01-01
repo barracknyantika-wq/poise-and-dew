@@ -992,7 +992,7 @@ try {
     await auditTargets('sign in 360');
     await metrics(390, 844);
 
-    // On through sign up to the analytics consent screen.
+    // On through sign up to the Welcome screen (task 1.11 replaced the analytics question).
     await navigate(`auth=signed_out&splash=0&now=${NOW}`, 1400);
     await click('Get started');
     await sleep(1200);
@@ -1009,7 +1009,7 @@ try {
     await sleep(300);
     await click('Confirm my email');
     await sleep(1400);
-    await screenshot(join(authDir, '8-analytics-consent.png'));
+    await screenshot(join(authDir, '8-welcome-aboard.png'));
     console.log('auth screens captured');
   }
 } finally {

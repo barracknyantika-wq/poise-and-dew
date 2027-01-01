@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { analytics } from '@poise/shared';
 import App from '../App';
 import { markSplashShown } from '../app/splash';
 import { DEMO_MEMBER } from './fakeApi';
@@ -89,7 +90,9 @@ describe('session flow', () => {
     expect(screen.queryByText(/invalid_credentials|AuthApiError/)).not.toBeInTheDocument();
   });
 
-  it('a new member signs up, confirms her code, chooses consent, then sees the survey', async () => {
+  it('a new member signs up, confirms her code, sees Welcome, then the survey (no analytics question)', async () => {
+    const sent: string[] = [];
+    analytics.setTransport((name) => sent.push(name));
     const { services, api, survey } = testServices({ surveyAnswers: EMPTY_ANSWERS });
     render(<App services={services} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Get started' }));
@@ -109,12 +112,18 @@ describe('session flow', () => {
     enterCode('123456');
     fireEvent.click(screen.getByRole('button', { name: 'Confirm my email' }));
     expect(
-      await screen.findByRole('heading', { name: 'Help us make Poise and Dew better?' }),
+      await screen.findByRole('heading', { level: 1, name: 'Welcome to Poise and Dew, Wanjiru.' }),
     ).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(6);
+    expect(screen.queryByText('Help us make Poise and Dew better?')).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    fireEvent.click(screen.getByRole('button', { name: "Let's begin" }));
     expect(await screen.findByRole('heading', { name: 'What is your name?' })).toBeInTheDocument();
-    expect(api.members.get('wanjiru@example.test')?.analytics).toBe(false);
+    expect(api.members.get('wanjiru@example.test')?.welcomed).toBe(true);
+    // Analytics is off by default: no choice recorded, and nothing can be sent.
+    expect(api.members.get('wanjiru@example.test')?.analytics).toBeNull();
+    expect(analytics.track('screen_opened', { screen: 'survey' })).toBe(false);
 
     // Every question can be skipped; the summary's Finish saves and opens the app.
     for (let step = 1; step < 7; step++) {
@@ -126,6 +135,38 @@ describe('session flow', () => {
     expect(await main()).toBeInTheDocument();
     expect(survey.completed).toBe(true);
     expect(survey.consents).toEqual([]);
+    expect(analytics.track('screen_opened', { screen: 'today' })).toBe(false);
+    expect(sent).toEqual([]);
+    analytics.setTransport(null);
+  });
+
+  it("shows Welcome only once: after Let's begin, reopening the app goes on to the survey", async () => {
+    const { services, api } = testServices({ surveyAnswers: EMPTY_ANSWERS });
+    api.members.set('new@example.test', {
+      id: 'fake-new',
+      email: 'new@example.test',
+      password: 'dew-every-day',
+      name: 'Njeri',
+      confirmed: true,
+      surveyCompleted: false,
+      welcomed: false,
+      analytics: null,
+    });
+    await api.signIn('new@example.test', 'dew-every-day');
+    const first = render(<App services={services} />);
+    fireEvent.click(await screen.findByRole('button', { name: "Let's begin" }));
+    await screen.findByRole('heading', { name: 'What is your name?' });
+    first.unmount();
+
+    render(<App services={services} />);
+    expect(await screen.findByRole('heading', { name: 'What is your name?' })).toBeInTheDocument();
+    expect(screen.queryByTestId('welcome-aboard')).toBeNull();
+  });
+
+  it('a returning member never sees Welcome', async () => {
+    render(<App services={testServices({ signedInAs: DEMO_MEMBER }).services} />);
+    expect(await main()).toBeInTheDocument();
+    expect(screen.queryByTestId('welcome-aboard')).toBeNull();
   });
 
   it('password reset asks for a new password before entering the app', async () => {

@@ -13,6 +13,8 @@ export interface AuthUser {
   email: string | null;
   /** How she signs in (from the session's app metadata). */
   provider?: 'email' | 'google';
+  /** First name from sign up (or Google), for the Welcome greeting. */
+  name?: string | null;
 }
 
 export type AuthEvent =
@@ -80,6 +82,12 @@ export function toProblem(error: unknown): AuthProblem {
 }
 
 /** Everything the app needs from Supabase Auth and the two profile facts used for routing. */
+export interface Onboarding {
+  surveyCompleted: boolean;
+  /** She has seen the Welcome screen once (task 1.11). */
+  welcomed: boolean;
+}
+
 export interface AuthApi {
   /** Reads the stored session. Works offline. */
   getUser(): Promise<AuthUser | null>;
@@ -95,8 +103,10 @@ export interface AuthApi {
   signOut(): Promise<void>;
   /** Pending until the Android signing key exists (Phase 2); only meaningful on web for now. */
   signInWithGoogle(): Promise<void>;
-  /** Whether she has completed the welcome survey. Needs the network. */
-  loadSurveyCompleted(userId: string): Promise<boolean>;
+  /** Whether she has seen Welcome and completed the welcome survey. Needs the network. */
+  loadOnboarding(userId: string): Promise<Onboarding>;
+  /** Records that she has seen the Welcome screen (profiles.welcomed_at). */
+  markWelcomed(userId: string): Promise<void>;
   /** Her latest analytics choice, or null when she never chose. */
   loadAnalyticsConsent(): Promise<boolean | null>;
   saveAnalyticsConsent(granted: boolean): Promise<void>;
@@ -117,11 +127,24 @@ export const ANALYTICS_WORDING_VERSION = 'analytics-v1';
 
 function asUser(
   user:
-    { id: string; email?: string | null; app_metadata?: { provider?: string } } | null | undefined,
+    | {
+        id: string;
+        email?: string | null;
+        app_metadata?: { provider?: string };
+        user_metadata?: Record<string, unknown>;
+      }
+    | null
+    | undefined,
 ): AuthUser | null {
   if (!user) return null;
   const provider = user.app_metadata?.provider === 'google' ? 'google' : 'email';
-  return { id: user.id, email: user.email ?? null, provider };
+  const meta = user.user_metadata ?? {};
+  const raw = [meta.display_name, meta.full_name, meta.name].find(
+    (v): v is string => typeof v === 'string' && v.trim() !== '',
+  );
+  // Only the first word: "Amara Wanjiku" greets as "Amara".
+  const name = raw ? raw.trim().split(/\s+/)[0].slice(0, 40) : null;
+  return { id: user.id, email: user.email ?? null, provider, name };
 }
 
 export function createSupabaseAuthApi(client: PoiseClient): AuthApi {
@@ -201,11 +224,23 @@ export function createSupabaseAuthApi(client: PoiseClient): AuthApi {
         }),
       );
     },
-    async loadSurveyCompleted(userId) {
+    async loadOnboarding(userId) {
       const { data } = await run(() =>
-        client.from('profiles').select('survey_completed_at').eq('id', userId).maybeSingle(),
+        client
+          .from('profiles')
+          .select('survey_completed_at, welcomed_at')
+          .eq('id', userId)
+          .maybeSingle(),
       );
-      return Boolean(data?.survey_completed_at);
+      return {
+        surveyCompleted: Boolean(data?.survey_completed_at),
+        welcomed: Boolean(data?.welcomed_at),
+      };
+    },
+    async markWelcomed(userId) {
+      await run(() =>
+        client.from('profiles').update({ welcomed_at: new Date().toISOString() }).eq('id', userId),
+      );
     },
     async loadAnalyticsConsent() {
       const { data } = await run(() =>

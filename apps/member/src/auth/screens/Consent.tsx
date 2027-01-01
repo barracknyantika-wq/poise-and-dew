@@ -1,8 +1,4 @@
 import { readAppConfig } from '@poise/shared';
-import { Button, InlineAlert } from '@poise/ui';
-import { useState } from 'react';
-import { AuthProblem } from '../api';
-import { useAuth } from '../AuthProvider';
 import { AuthLayout } from './AuthLayout';
 import { LinkButton } from './parts';
 
@@ -14,52 +10,6 @@ export function AnalyticsExplainer() {
       <li>Never your name, your email, your survey or health answers, or anything you write.</li>
       <li>You can change your mind any time in Me, Account and privacy.</li>
     </ul>
-  );
-}
-
-/** First sign in only: an equal choice, nothing preselected. */
-export function AnalyticsConsent({ onDone }: { onDone?: () => void }) {
-  const auth = useAuth();
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function choose(granted: boolean) {
-    setBusy(true);
-    setError(null);
-    try {
-      await auth.chooseAnalytics(granted);
-      onDone?.();
-    } catch (err) {
-      setError((err as AuthProblem).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <AuthLayout
-      eyebrow="Your privacy"
-      title="Help us make Poise and Dew better?"
-      subtitle="With your permission we learn, anonymously, which parts of the app are used."
-    >
-      <div className="space-y-5">
-        <AnalyticsExplainer />
-        {error && <InlineAlert tone="error">{error}</InlineAlert>}
-        <div className="grid grid-cols-2 gap-3">
-          <Button
-            variant="secondary"
-            className="min-h-14"
-            disabled={busy}
-            onClick={() => void choose(false)}
-          >
-            Not now
-          </Button>
-          <Button className="min-h-14" disabled={busy} onClick={() => void choose(true)}>
-            Allow
-          </Button>
-        </div>
-      </div>
-    </AuthLayout>
   );
 }
 

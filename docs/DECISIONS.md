@@ -122,7 +122,7 @@ Requested by the client (Paula). Database built and tested locally (not pushed y
 ## 28 Dec 2026: Sign in (task 1.4)
 - Email sign up is confirmed with a **6 digit code** typed in the app; password reset uses a code too. No email links, so no deep links or domain are needed before Phase 2. The email templates must include `{{ .Token }}` (docs/SUPABASE_SETUP.md).
 - Sign in methods at launch: email and Google. Google is built but **pending** until the Phase 2 signing key; it makes no call until `VITE_GOOGLE_SIGN_IN=enabled`.
-- Analytics: nothing is collected unless she opts in (consents, kind `analytics`), asked once after her first sign in with an equal choice and changeable in Me > Privacy and consent. Events are a fixed allowlist with no names, emails, survey or health answers, or free text. No analytics provider is installed yet; when Firebase Analytics is added its collection starts disabled and follows this consent.
+- Analytics: nothing is collected unless she opts in (consents, kind `analytics`), off by default and switched on only by her, in Me > Account and privacy (task 1.11 removed the first sign in question). Events are a fixed allowlist with no names, emails, survey or health answers, or free text. No analytics provider is installed yet; when Firebase Analytics is added its collection starts disabled and follows this consent.
 - `REPORTS_EMAIL` is configuration (`VITE_REPORTS_EMAIL`), shown as a placeholder until Paula confirms the address.
 - Delete account (BUILD_PLAN 1.4) is deferred to a task 1.4b: it needs an Edge Function using the service role.
 

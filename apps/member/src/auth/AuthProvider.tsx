@@ -22,6 +22,8 @@ export interface AuthContextValue {
   offline: boolean;
   /** Whether she finished the welcome survey: null while unknown. Offline with nothing cached counts as done. */
   surveyCompleted: boolean | null;
+  /** She has seen the Welcome screen (null while loading). */
+  welcomed: boolean | null;
   /** Her analytics choice: null = never chose, 'unknown' = could not load (offline). */
   analyticsChoice: boolean | null | 'unknown';
   /** True between a recovery code and a new password. */
@@ -39,6 +41,8 @@ export interface AuthContextValue {
   chooseAnalytics(granted: boolean): Promise<void>;
   /** Records that she finished the welcome survey (after the answers are saved). */
   markSurveyCompleted(): Promise<void>;
+  /** After Let's begin on the Welcome screen. */
+  markWelcomed(): Promise<void>;
   signOut(): Promise<void>;
   /** Fresh sign-in before deleting: her password, or a code emailed to her. */
   confirmWithPassword(password: string): Promise<void>;
@@ -52,6 +56,7 @@ export interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 const surveyKey = (id: string) => `pnd.survey_completed.${id}`;
+const welcomeKey = (id: string) => `pnd.welcomed.${id}`;
 export const SESSION_ENDED_NOTICE = 'For your security, please sign in again.';
 const accountDeletedNotice = (reference: string) =>
   `Your account has been deleted. Reference ${reference.slice(0, 8).toUpperCase()}.`;
@@ -76,6 +81,7 @@ export function AuthProvider({
   const [notice, setNotice] = useState<string | null>(null);
   const [offline, setOffline] = useState(() => !isOnline());
   const [surveyCompleted, setSurveyCompleted] = useState<boolean | null>(null);
+  const [welcomed, setWelcomed] = useState<boolean | null>(null);
   const [analyticsChoice, setAnalyticsChoice] = useState<boolean | null | 'unknown'>('unknown');
   const [recovering, setRecovering] = useState(false);
   const signingOut = useRef(false);
@@ -85,14 +91,19 @@ export function AuthProvider({
   const loadFacts = useCallback(
     async (signedIn: AuthUser) => {
       const cached = await store.getItem(surveyKey(signedIn.id));
+      const cachedWelcome = await store.getItem(welcomeKey(signedIn.id));
       if (cached !== null) setSurveyCompleted(cached === '1');
+      if (cachedWelcome !== null) setWelcomed(cachedWelcome === '1');
       try {
-        const done = await api.loadSurveyCompleted(signedIn.id);
-        setSurveyCompleted(done);
-        await store.setItem(surveyKey(signedIn.id), done ? '1' : '0');
+        const facts = await api.loadOnboarding(signedIn.id);
+        setWelcomed(facts.welcomed);
+        setSurveyCompleted(facts.surveyCompleted);
+        await store.setItem(surveyKey(signedIn.id), facts.surveyCompleted ? '1' : '0');
+        await store.setItem(welcomeKey(signedIn.id), facts.welcomed ? '1' : '0');
       } catch {
-        // Offline (or a hiccup): keep the cached answer; with nothing cached, open Today.
+        // Offline (or a hiccup): keep the cached answers; with nothing cached, open Today.
         if (cached === null) setSurveyCompleted(true);
+        if (cachedWelcome === null) setWelcomed(true);
       }
       try {
         const choice = await api.loadAnalyticsConsent();
@@ -120,6 +131,7 @@ export function AuthProvider({
     setUser(null);
     setStatus('signed_out');
     setSurveyCompleted(null);
+    setWelcomed(null);
     setAnalyticsChoice('unknown');
     setRecovering(false);
     recoveringRef.current = false;
@@ -174,9 +186,12 @@ export function AuthProvider({
       notice,
       offline,
       surveyCompleted,
+      welcomed,
       analyticsChoice,
       recovering,
-      ready: status === 'signed_out' || (status === 'signed_in' && surveyCompleted !== null),
+      ready:
+        status === 'signed_out' ||
+        (status === 'signed_in' && surveyCompleted !== null && welcomed !== null),
       googleSignIn,
       signIn: (email, password) => guard(() => api.signIn(email.trim(), password)),
       signUp: (name, email, password) =>
@@ -216,6 +231,13 @@ export function AuthProvider({
           setAnalyticsChoice(granted);
           analytics.setConsent(granted);
         }),
+      markWelcomed: async () => {
+        // She moves on at once; saving is best effort (offline keeps the local copy).
+        setWelcomed(true);
+        if (!user) return;
+        await store.setItem(welcomeKey(user.id), '1');
+        await api.markWelcomed(user.id).catch(() => undefined);
+      },
       markSurveyCompleted: async () => {
         setSurveyCompleted(true);
         if (user) await store.setItem(surveyKey(user.id), '1');
@@ -260,6 +282,7 @@ export function AuthProvider({
       notice,
       offline,
       surveyCompleted,
+      welcomed,
       analyticsChoice,
       recovering,
       googleSignIn,
