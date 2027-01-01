@@ -39,6 +39,24 @@ export type Database = {
         };
         Relationships: [];
       };
+      avatar_changes: {
+        Row: {
+          id: string;
+          member_id: string;
+          changed_at: string;
+        };
+        Insert: {
+          id?: string;
+          member_id: string;
+          changed_at?: string;
+        };
+        Update: {
+          id?: string;
+          member_id?: string;
+          changed_at?: string;
+        };
+        Relationships: [];
+      };
       blocks: {
         Row: {
           blocker_id: string;
@@ -508,6 +526,10 @@ export type Database = {
           created_at: string;
           updated_at: string;
           welcomed_at: string | null;
+          avatar_path: string | null;
+          avatar_status: string;
+          avatar_removed_reason: string | null;
+          avatar_updated_at: string | null;
         };
         Insert: {
           id: string;
@@ -518,6 +540,10 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           welcomed_at?: string | null;
+          avatar_path?: string | null;
+          avatar_status?: string;
+          avatar_removed_reason?: string | null;
+          avatar_updated_at?: string | null;
         };
         Update: {
           id?: string;
@@ -528,6 +554,10 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           welcomed_at?: string | null;
+          avatar_path?: string | null;
+          avatar_status?: string;
+          avatar_removed_reason?: string | null;
+          avatar_updated_at?: string | null;
         };
         Relationships: [];
       };
@@ -965,6 +995,7 @@ export type Database = {
       moderate: { Args: { target_type: string; target_id: string; action: string; note?: string; suspend_days?: number }; Returns: undefined };
       my_access: { Args: Record<PropertyKey, never>; Returns: Json };
       reminder_respects_quiet_hours: { Args: { target_type: string }; Returns: boolean };
+      remove_avatar: { Args: { target: string; reason: string }; Returns: string };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
