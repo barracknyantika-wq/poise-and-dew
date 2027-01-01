@@ -25,6 +25,7 @@ function setup({
   user = { id: AMARA } as { id: string } | null,
   subscriptions = [] as Subscription[],
   paystack = [] as Response[],
+  avatarFails = false,
 } = {}) {
   const calls: string[] = [];
   const fetchMock = vi.fn(async (input: string | URL | Request) => {
@@ -36,6 +37,10 @@ function setup({
   const deps: DeleteAccountDeps = {
     getUser: vi.fn(async () => user),
     listChargeableSubscriptions: vi.fn(async () => subscriptions),
+    removeAvatar: vi.fn(async (id: string) => {
+      calls.push(`avatar ${id}`);
+      if (avatarFails) throw new Error('storage down');
+    }),
     deleteAccount: vi.fn(async (id: string) => {
       calls.push(`delete ${id}`);
       return 'ref-1234';
@@ -105,6 +110,7 @@ describe('delete-account Edge Function', () => {
     expect(calls).toEqual([
       'paystack /subscription/SUB_abc',
       'paystack /subscription/disable',
+      `avatar ${AMARA}`,
       `delete ${AMARA}`,
     ]);
   });
@@ -132,6 +138,8 @@ describe('delete-account Edge Function', () => {
     expect(res.status).toBe(502);
     expect((await res.json()).message).toBe(MESSAGES.paystack);
     expect(deps.deleteAccount).not.toHaveBeenCalled();
+    // Her photo stays too, so a retry finds her account whole.
+    expect(deps.removeAvatar).not.toHaveBeenCalled();
   });
 
   it('skips a subscription that will not renew', async () => {
@@ -141,7 +149,11 @@ describe('delete-account Edge Function', () => {
     });
     const res = await handleDeleteAccount(request({ confirm: 'DELETE' }), deps);
     expect(res.status).toBe(200);
-    expect(calls).toEqual(['paystack /subscription/SUB_done', `delete ${AMARA}`]);
+    expect(calls).toEqual([
+      'paystack /subscription/SUB_done',
+      `avatar ${AMARA}`,
+      `delete ${AMARA}`,
+    ]);
   });
 
   it('an M-Pesa plan has nothing to cancel', async () => {
@@ -165,5 +177,31 @@ describe('delete-account Edge Function', () => {
     });
     const res = await handleDeleteAccount(request({ confirm: 'DELETE' }), deps);
     expect(res.status).toBe(500);
+  });
+
+  it('removes her photo file after Paystack and before her rows (task 1.11)', async () => {
+    const { deps, calls } = setup();
+    const res = await handleDeleteAccount(request({ confirm: 'DELETE' }), deps);
+    expect(res.status).toBe(200);
+    expect(deps.removeAvatar).toHaveBeenCalledWith(AMARA);
+    expect(calls).toEqual([`avatar ${AMARA}`, `delete ${AMARA}`]);
+  });
+
+  it('deletes nothing when the photo file cannot be removed', async () => {
+    const { deps } = setup({ avatarFails: true });
+    const res = await handleDeleteAccount(request({ confirm: 'DELETE' }), deps);
+    expect(res.status).toBe(500);
+    expect((await res.json()).message).toBe(MESSAGES.failed);
+    expect(deps.deleteAccount).not.toHaveBeenCalled();
+  });
+
+  it('a refused request never touches her photo', async () => {
+    const { deps } = setup();
+    await handleDeleteAccount(request({ confirm: 'nope' }), deps);
+    await handleDeleteAccount(
+      request({ confirm: 'DELETE' }, token(FRESH_SIGN_IN_SECONDS + 60)),
+      deps,
+    );
+    expect(deps.removeAvatar).not.toHaveBeenCalled();
   });
 });

@@ -24,6 +24,12 @@ export interface DeleteAccountDeps {
   getUser(jwt: string): Promise<{ id: string } | null>;
   /** Her subscriptions that could still charge her (status active or pending). */
   listChargeableSubscriptions(memberId: string): Promise<Subscription[]>;
+  /**
+   * Deletes her profile photo file ({id}/avatar.jpg in the private avatars bucket) with the
+   * service role. A missing file is not an error. Supabase blocks SQL deletes on storage, so this
+   * goes through the Storage API before her rows are removed.
+   */
+  removeAvatar(memberId: string): Promise<void>;
   /** Calls public.delete_account(target) with the service role; returns the audit reference. */
   deleteAccount(memberId: string): Promise<string>;
   /** fetch, pointed at Paystack by the handler. */
@@ -133,7 +139,14 @@ export async function handleDeleteAccount(
     return json(502, { error: 'paystack', message: MESSAGES.paystack });
   }
 
-  // 5. Delete her, and only her.
+  // 5. Her profile photo. If the file cannot be removed, delete nothing, so no orphan is left.
+  try {
+    await deps.removeAvatar(user.id);
+  } catch {
+    return json(500, { error: 'failed', message: MESSAGES.failed });
+  }
+
+  // 6. Delete her, and only her.
   try {
     const reference = await deps.deleteAccount(user.id);
     return json(200, { reference });

@@ -24,3 +24,8 @@ otp_expiry = 3600
 # verifies it again and deletes only the caller. Deploy: npx supabase functions deploy delete-account
 [functions.delete-account]
 verify_jwt = true
+
+# Moderator photo removal (task 1.11). The staff check runs in SQL with the caller's session;
+# the file is then deleted with the service role. Deploy: npx supabase functions deploy remove-avatar
+[functions.remove-avatar]
+verify_jwt = true

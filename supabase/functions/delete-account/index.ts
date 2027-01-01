@@ -34,6 +34,11 @@ Deno.serve((req) => {
       if (error) throw error;
       return (data ?? []).map((row) => ({ code: row.provider_subscription_code }));
     },
+    async removeAvatar(memberId) {
+      // remove() succeeds when the file is already gone.
+      const { error } = await admin.storage.from('avatars').remove([`${memberId}/avatar.jpg`]);
+      if (error) throw error;
+    },
     async deleteAccount(memberId) {
       const { data, error } = await admin.rpc('delete_account', { target: memberId });
       if (error) throw error;
