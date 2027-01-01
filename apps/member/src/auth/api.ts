@@ -86,6 +86,8 @@ export interface Onboarding {
   surveyCompleted: boolean;
   /** She has seen the Welcome screen once (task 1.11). */
   welcomed: boolean;
+  /** She has passed the Add your photo step (task 1.12). */
+  photoStepSeen: boolean;
 }
 
 export interface AuthApi {
@@ -107,6 +109,8 @@ export interface AuthApi {
   loadOnboarding(userId: string): Promise<Onboarding>;
   /** Records that she has seen the Welcome screen (profiles.welcomed_at). */
   markWelcomed(userId: string): Promise<void>;
+  /** Records that she added a photo or skipped the step (profiles.photo_step_seen_at). */
+  markPhotoStepSeen(userId: string): Promise<void>;
   /** Her latest analytics choice, or null when she never chose. */
   loadAnalyticsConsent(): Promise<boolean | null>;
   saveAnalyticsConsent(granted: boolean): Promise<void>;
@@ -228,18 +232,27 @@ export function createSupabaseAuthApi(client: PoiseClient): AuthApi {
       const { data } = await run(() =>
         client
           .from('profiles')
-          .select('survey_completed_at, welcomed_at')
+          .select('survey_completed_at, welcomed_at, photo_step_seen_at')
           .eq('id', userId)
           .maybeSingle(),
       );
       return {
         surveyCompleted: Boolean(data?.survey_completed_at),
         welcomed: Boolean(data?.welcomed_at),
+        photoStepSeen: Boolean(data?.photo_step_seen_at),
       };
     },
     async markWelcomed(userId) {
       await run(() =>
         client.from('profiles').update({ welcomed_at: new Date().toISOString() }).eq('id', userId),
+      );
+    },
+    async markPhotoStepSeen(userId) {
+      await run(() =>
+        client
+          .from('profiles')
+          .update({ photo_step_seen_at: new Date().toISOString() })
+          .eq('id', userId),
       );
     },
     async loadAnalyticsConsent() {

@@ -22,7 +22,7 @@ export default function App({ services }: { services: ServicesResult }) {
             <SurveyProvider api={services.services.survey} store={services.services.store}>
               <LoungeProvider api={services.services.lounge}>
                 <AccountProvider api={services.services.account}>
-                  <AvatarProvider api={services.services.avatar}>
+                  <AvatarProvider api={services.services.avatar} store={services.services.store}>
                     <AppRoot />
                   </AvatarProvider>
                 </AccountProvider>

@@ -22,6 +22,8 @@ export interface FakeMember {
   surveyCompleted: boolean;
   /** Seen the Welcome screen. Optional: seeded members without it count as welcomed. */
   welcomed?: boolean;
+  /** Passed the photo step. Optional: seeded members without it count as done. */
+  photoStepSeen?: boolean;
   analytics: boolean | null;
 }
 
@@ -127,6 +129,7 @@ export function createFakeAuthApi({
           confirmed: false,
           surveyCompleted: false,
           welcomed: false,
+          photoStepSeen: false,
           analytics: null,
         };
         byEmail.set(member.email.toLowerCase(), member);
@@ -169,12 +172,18 @@ export function createFakeAuthApi({
       return {
         surveyCompleted: member?.surveyCompleted ?? false,
         welcomed: member?.welcomed ?? true,
+        photoStepSeen: member?.photoStepSeen ?? true,
       };
     },
     async markWelcomed(userId) {
       online();
       const member = [...byEmail.values()].find((m) => m.id === userId);
       if (member) member.welcomed = true;
+    },
+    async markPhotoStepSeen(userId) {
+      online();
+      const member = [...byEmail.values()].find((m) => m.id === userId);
+      if (member) member.photoStepSeen = true;
     },
     async loadAnalyticsConsent() {
       online();

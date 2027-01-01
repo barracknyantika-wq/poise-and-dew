@@ -24,6 +24,8 @@ export interface AuthContextValue {
   surveyCompleted: boolean | null;
   /** She has seen the Welcome screen (null while loading). */
   welcomed: boolean | null;
+  /** She has passed the Add your photo step (added a photo or skipped, task 1.12). */
+  photoStepSeen: boolean | null;
   /** Her analytics choice: null = never chose, 'unknown' = could not load (offline). */
   analyticsChoice: boolean | null | 'unknown';
   /** True between a recovery code and a new password. */
@@ -43,6 +45,7 @@ export interface AuthContextValue {
   markSurveyCompleted(): Promise<void>;
   /** After Let's begin on the Welcome screen. */
   markWelcomed(): Promise<void>;
+  markPhotoStepSeen(): Promise<void>;
   signOut(): Promise<void>;
   /** Fresh sign-in before deleting: her password, or a code emailed to her. */
   confirmWithPassword(password: string): Promise<void>;
@@ -57,6 +60,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 const surveyKey = (id: string) => `pnd.survey_completed.${id}`;
 const welcomeKey = (id: string) => `pnd.welcomed.${id}`;
+const photoStepKey = (id: string) => `pnd.photoStep.${id}`;
 export const SESSION_ENDED_NOTICE = 'For your security, please sign in again.';
 const accountDeletedNotice = (reference: string) =>
   `Your account has been deleted. Reference ${reference.slice(0, 8).toUpperCase()}.`;
@@ -82,6 +86,7 @@ export function AuthProvider({
   const [offline, setOffline] = useState(() => !isOnline());
   const [surveyCompleted, setSurveyCompleted] = useState<boolean | null>(null);
   const [welcomed, setWelcomed] = useState<boolean | null>(null);
+  const [photoStepSeen, setPhotoStepSeen] = useState<boolean | null>(null);
   const [analyticsChoice, setAnalyticsChoice] = useState<boolean | null | 'unknown'>('unknown');
   const [recovering, setRecovering] = useState(false);
   const signingOut = useRef(false);
@@ -93,17 +98,22 @@ export function AuthProvider({
       const cached = await store.getItem(surveyKey(signedIn.id));
       const cachedWelcome = await store.getItem(welcomeKey(signedIn.id));
       if (cached !== null) setSurveyCompleted(cached === '1');
+      const cachedPhotoStep = await store.getItem(photoStepKey(signedIn.id));
       if (cachedWelcome !== null) setWelcomed(cachedWelcome === '1');
+      if (cachedPhotoStep !== null) setPhotoStepSeen(cachedPhotoStep === '1');
       try {
         const facts = await api.loadOnboarding(signedIn.id);
         setWelcomed(facts.welcomed);
+        setPhotoStepSeen(facts.photoStepSeen);
         setSurveyCompleted(facts.surveyCompleted);
         await store.setItem(surveyKey(signedIn.id), facts.surveyCompleted ? '1' : '0');
         await store.setItem(welcomeKey(signedIn.id), facts.welcomed ? '1' : '0');
+        await store.setItem(photoStepKey(signedIn.id), facts.photoStepSeen ? '1' : '0');
       } catch {
         // Offline (or a hiccup): keep the cached answers; with nothing cached, open Today.
         if (cached === null) setSurveyCompleted(true);
         if (cachedWelcome === null) setWelcomed(true);
+        if (cachedPhotoStep === null) setPhotoStepSeen(true);
       }
       try {
         const choice = await api.loadAnalyticsConsent();
@@ -132,6 +142,7 @@ export function AuthProvider({
     setStatus('signed_out');
     setSurveyCompleted(null);
     setWelcomed(null);
+    setPhotoStepSeen(null);
     setAnalyticsChoice('unknown');
     setRecovering(false);
     recoveringRef.current = false;
@@ -187,11 +198,15 @@ export function AuthProvider({
       offline,
       surveyCompleted,
       welcomed,
+      photoStepSeen,
       analyticsChoice,
       recovering,
       ready:
         status === 'signed_out' ||
-        (status === 'signed_in' && surveyCompleted !== null && welcomed !== null),
+        (status === 'signed_in' &&
+          surveyCompleted !== null &&
+          welcomed !== null &&
+          photoStepSeen !== null),
       googleSignIn,
       signIn: (email, password) => guard(() => api.signIn(email.trim(), password)),
       signUp: (name, email, password) =>
@@ -238,6 +253,13 @@ export function AuthProvider({
         await store.setItem(welcomeKey(user.id), '1');
         await api.markWelcomed(user.id).catch(() => undefined);
       },
+      markPhotoStepSeen: async () => {
+        // Added or skipped: either way the step is done and never shown again.
+        setPhotoStepSeen(true);
+        if (!user) return;
+        await store.setItem(photoStepKey(user.id), '1');
+        await api.markPhotoStepSeen(user.id).catch(() => undefined);
+      },
       markSurveyCompleted: async () => {
         setSurveyCompleted(true);
         if (user) await store.setItem(surveyKey(user.id), '1');
@@ -283,6 +305,7 @@ export function AuthProvider({
       offline,
       surveyCompleted,
       welcomed,
+      photoStepSeen,
       analyticsChoice,
       recovering,
       googleSignIn,

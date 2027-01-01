@@ -119,8 +119,13 @@ describe('session flow', () => {
     expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: "Let's begin" }));
+    // Task 1.12: the photo step comes next, with no bar, and Skip for now always works.
+    expect(await screen.findByRole('heading', { name: 'Add your photo' })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
     expect(await screen.findByRole('heading', { name: 'What is your name?' })).toBeInTheDocument();
     expect(api.members.get('wanjiru@example.test')?.welcomed).toBe(true);
+    expect(api.members.get('wanjiru@example.test')?.photoStepSeen).toBe(true);
     // Analytics is off by default: no choice recorded, and nothing can be sent.
     expect(api.members.get('wanjiru@example.test')?.analytics).toBeNull();
     expect(analytics.track('screen_opened', { screen: 'survey' })).toBe(false);
@@ -163,10 +168,73 @@ describe('session flow', () => {
     expect(screen.queryByTestId('welcome-aboard')).toBeNull();
   });
 
-  it('a returning member never sees Welcome', async () => {
+  it('a returning member never sees Welcome or the photo step', async () => {
     render(<App services={testServices({ signedInAs: DEMO_MEMBER }).services} />);
     expect(await main()).toBeInTheDocument();
     expect(screen.queryByTestId('welcome-aboard')).toBeNull();
+    expect(screen.queryByTestId('photo-step')).toBeNull();
+  });
+
+  it('remembers Skip for now: the photo step never comes back', async () => {
+    const { services, api } = testServices({ surveyAnswers: EMPTY_ANSWERS });
+    api.members.set('skip@example.test', {
+      id: 'fake-skip',
+      email: 'skip@example.test',
+      password: 'dew-every-day',
+      name: 'Akinyi',
+      confirmed: true,
+      surveyCompleted: false,
+      welcomed: true,
+      photoStepSeen: false,
+      analytics: null,
+    });
+    await api.signIn('skip@example.test', 'dew-every-day');
+    const first = render(<App services={services} />);
+    expect(await screen.findByRole('heading', { name: 'Add your photo' })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Members of the Lounge will see it next to your nickname. You can change it or hide it any time in Me.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Choose a photo' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Take a photo' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
+    await screen.findByRole('heading', { name: 'What is your name?' });
+    first.unmount();
+
+    render(<App services={services} />);
+    expect(await screen.findByRole('heading', { name: 'What is your name?' })).toBeInTheDocument();
+    expect(screen.queryByTestId('photo-step')).toBeNull();
+    expect(api.members.get('skip@example.test')?.photoStepSeen).toBe(true);
+  });
+
+  it('the photo step asks for the picture rules before any picker', async () => {
+    const { services, api, avatar } = testServices({ surveyAnswers: EMPTY_ANSWERS });
+    api.members.set('rules@example.test', {
+      id: 'fake-rules',
+      email: 'rules@example.test',
+      password: 'dew-every-day',
+      name: 'Nia',
+      confirmed: true,
+      surveyCompleted: false,
+      welcomed: true,
+      photoStepSeen: false,
+      analytics: null,
+    });
+    await api.signIn('rules@example.test', 'dew-every-day');
+    const clicks = vi.spyOn(HTMLInputElement.prototype, 'click');
+    render(<App services={services} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Choose a photo' }));
+    const rules = await screen.findByRole('dialog', { name: 'Profile picture rules' });
+    expect(within(rules).getByText(/can be seen by other Lounge members/)).toBeInTheDocument();
+    expect(clicks).not.toHaveBeenCalled();
+    fireEvent.click(within(rules).getByRole('button', { name: 'I agree' }));
+    await waitFor(() => expect(avatar.rules && avatar.publicConsent).toBe(true));
+    await waitFor(() => expect(clicks).toHaveBeenCalledTimes(1));
+    expect(clicks.mock.instances[0]).toBe(screen.getByTestId('photo-gallery-input'));
+    // The step stays until a photo is saved or she skips.
+    expect(screen.getByTestId('photo-step')).toBeInTheDocument();
+    clicks.mockRestore();
   });
 
   it('password reset asks for a new password before entering the app', async () => {

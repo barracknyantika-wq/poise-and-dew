@@ -1,7 +1,8 @@
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { PHOTO_MESSAGES, type PoiseClient } from '@poise/shared';
 
-export type AvatarStatus = 'none' | 'active' | 'removed';
+/** hidden: three members reported it; only she and staff see it until staff review it. */
+export type AvatarStatus = 'none' | 'active' | 'removed' | 'hidden';
 
 export interface AvatarState {
   path: string | null;
@@ -10,6 +11,8 @@ export interface AvatarState {
   updatedAt: string | null;
   /** When she set her photo in the last 24 hours (for the 5 a day limit). */
   recentChanges: string[];
+  /** Her choice to show the photo to other Lounge members (task 1.12). */
+  showInLounge: boolean;
 }
 
 export const NO_AVATAR: AvatarState = {
@@ -17,9 +20,11 @@ export const NO_AVATAR: AvatarState = {
   status: 'none',
   updatedAt: null,
   recentChanges: [],
+  showInLounge: true,
 };
 
-export const PHOTO_RULES_VERSION = 'photo-rules-v1';
+/** v2 (task 1.12): the rules say other Lounge members can see the photo. */
+export const PHOTO_RULES_VERSION = 'photo-rules-v2';
 export const AVATAR_BUCKET = 'avatars';
 /** Signed URLs last an hour; we reuse one for 55 minutes. */
 export const SIGNED_URL_SECONDS = 60 * 60;
@@ -63,8 +68,12 @@ export interface AvatarApi {
   load(): Promise<AvatarState>;
   /** A signed URL for her own photo (1 hour), reused while it is fresh. */
   signedUrl(path: string, version: string | null): Promise<string>;
+  /** True when she has agreed to the current rules: the picture rules and that Lounge members see it. */
   rulesAccepted(): Promise<boolean>;
+  /** Saves both consents: profile_photo_rules and profile_photo_public. */
   acceptRules(): Promise<void>;
+  /** Show or hide her photo in the Lounge. */
+  setShowInLounge(show: boolean): Promise<AvatarState>;
   /** Uploads the re-encoded 512 x 512 JPEG, then points her profile at it. */
   upload(jpeg: Blob): Promise<AvatarState>;
   /** Deletes the file and resets her profile columns. */
@@ -107,7 +116,7 @@ export function createSupabaseAvatarApi(client: PoiseClient): AvatarApi {
     const [profile, changes] = await Promise.all([
       client
         .from('profiles')
-        .select('avatar_path, avatar_status, avatar_updated_at')
+        .select('avatar_path, avatar_status, avatar_updated_at, show_photo_in_lounge')
         .eq('id', id)
         .maybeSingle(),
       client
@@ -124,6 +133,7 @@ export function createSupabaseAvatarApi(client: PoiseClient): AvatarApi {
       status: (row?.avatar_status as AvatarStatus | undefined) ?? 'none',
       updatedAt: row?.avatar_updated_at ?? null,
       recentChanges: (changes.data ?? []).map((c) => c.changed_at),
+      showInLounge: row?.show_photo_in_lounge ?? true,
     };
   }
 
@@ -149,22 +159,35 @@ export function createSupabaseAvatarApi(client: PoiseClient): AvatarApi {
     async rulesAccepted() {
       const { data, error } = await client
         .from('consents')
-        .select('granted')
-        .eq('kind', 'profile_photo_rules')
+        .select('kind, granted')
+        .in('kind', ['profile_photo_rules', 'profile_photo_public'])
         .order('created_at', { ascending: false })
         .order('id', { ascending: false })
-        .limit(1)
-        .maybeSingle();
+        .limit(20);
       if (error) throw toAvatarProblem(error);
-      return data?.granted === true;
+      // The newest row of each kind decides, as private.has_consent does on the server.
+      const latest = (kind: string) => (data ?? []).find((row) => row.kind === kind)?.granted;
+      return latest('profile_photo_rules') === true && latest('profile_photo_public') === true;
     },
     async acceptRules() {
-      const { error } = await client.from('consents').insert({
-        kind: 'profile_photo_rules',
-        granted: true,
-        wording_version: PHOTO_RULES_VERSION,
-      });
+      const { error } = await client.from('consents').insert([
+        { kind: 'profile_photo_rules', granted: true, wording_version: PHOTO_RULES_VERSION },
+        { kind: 'profile_photo_public', granted: true, wording_version: PHOTO_RULES_VERSION },
+      ]);
       if (error) throw toAvatarProblem(error);
+    },
+    async setShowInLounge(show) {
+      try {
+        const id = await memberId();
+        const saved = await client
+          .from('profiles')
+          .update({ show_photo_in_lounge: show })
+          .eq('id', id);
+        if (saved.error) throw toAvatarProblem(saved.error);
+        return await read(id);
+      } catch (error) {
+        throw toAvatarProblem(error);
+      }
     },
     async upload(jpeg) {
       try {

@@ -29,7 +29,10 @@ export function testServices({
   subscription,
   consents,
   avatar: avatarPreset = 'none',
-  photoRules = false,
+  // A member who has a photo agreed to the rules to upload it.
+  photoRules = avatarPreset === 'active' || avatarPreset === 'hidden',
+  photoPublic = photoRules,
+  photoInLounge = true,
   recentPhotoChanges = [],
 }: {
   members?: FakeMember[];
@@ -46,6 +49,9 @@ export function testServices({
   avatar?: AvatarPreset;
   /** She already accepted the picture rules. */
   photoRules?: boolean;
+  /** She agreed that Lounge members may see it (false with photoRules: a task 1.11 member). */
+  photoPublic?: boolean;
+  photoInLounge?: boolean;
   recentPhotoChanges?: string[];
 } = {}): TestServices {
   const store = memoryStore(signedInAs ? { 'pnd.fake.session': signedInAs.id } : {});
@@ -60,6 +66,8 @@ export function testServices({
   const avatar = createFakeAvatarApi({
     preset: avatarPreset,
     rules: photoRules,
+    publicConsent: photoPublic,
+    showInLounge: photoInLounge,
     recentChanges: recentPhotoChanges,
   });
   return {

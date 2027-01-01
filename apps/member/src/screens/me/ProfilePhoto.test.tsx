@@ -3,7 +3,8 @@ import App from '../../App';
 import { markSplashShown } from '../../app/splash';
 import { DEMO_MEMBER } from '../../auth/fakeApi';
 import { FAKE_PHOTO_URL } from '../../avatar/fakeApi';
-import { PHOTO_RULES, REMOVED_NOTICE } from './photoCopy';
+import { HIDDEN_NOTICE, PHOTO_RULES, REMOVED_NOTICE } from './photoCopy';
+import { EMPTY_ANSWERS } from '../../survey/api';
 import { testServices } from '../../test/services';
 
 const JPEG_HEAD = [0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1];
@@ -160,7 +161,9 @@ describe('profile photo (task 1.11)', () => {
     const { avatar } = await openMe({ photoRules: true });
     pick('camera', file(JPEG_HEAD, 'IMG_0001.jpg', 'image/jpeg'));
     const crop = await screen.findByRole('dialog', { name: 'Crop your photo' });
-    expect(document.querySelector('nav')).toHaveAttribute('data-hidden', 'true');
+    await waitFor(() =>
+      expect(document.querySelector('nav')).toHaveAttribute('data-hidden', 'true'),
+    );
     fireEvent.change(within(crop).getByRole('slider'), { target: { value: '2' } });
     fireEvent.click(within(crop).getByRole('button', { name: 'Use photo' }));
 
@@ -240,5 +243,77 @@ describe('profile photo (task 1.11)', () => {
     const button = await screen.findByRole('button', { name: 'Change profile photo' });
     await waitFor(() => expect(button).toHaveTextContent('A'));
     expect(button.querySelector('img')).toBeNull();
+  });
+
+  it('agreeing to the rules saves both consents: the picture rules and Lounge visibility', async () => {
+    const { photoButton, avatar } = await openMe();
+    fireEvent.click(photoButton);
+    fireEvent.click(
+      within(await screen.findByRole('dialog', { name: 'Profile photo' })).getByRole('button', {
+        name: 'Choose from gallery',
+      }),
+    );
+    const rules = await screen.findByRole('dialog', { name: 'Profile picture rules' });
+    expect(
+      within(rules).getByText(
+        'Your photo can be seen by other Lounge members next to your nickname. Choose a picture you are happy for them to see.',
+      ),
+    ).toBeInTheDocument();
+    expect(within(rules).queryByText(/Your photo is private/)).toBeNull();
+    fireEvent.click(within(rules).getByRole('button', { name: 'I agree' }));
+    await waitFor(() => expect(avatar.rules).toBe(true));
+    expect(avatar.publicConsent).toBe(true);
+  });
+
+  it('a photo from before the Lounge could see it brings the new rules up once', async () => {
+    const t = testServices({
+      signedInAs: DEMO_MEMBER,
+      avatar: 'active',
+      photoRules: true,
+      photoPublic: false,
+    });
+    const first = render(<App services={t.services} />);
+    const rules = await screen.findByRole('dialog', { name: 'Profile picture rules' });
+    fireEvent.click(within(rules).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(t.avatar.publicConsent).toBe(false);
+    first.unmount();
+
+    // Asked once: opening Me again does not ask again (her photo stays out of the Lounge).
+    render(<App services={t.services} />);
+    await screen.findByRole('button', { name: 'Change profile photo' });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByRole('dialog', { name: 'Profile picture rules' })).toBeNull();
+  });
+
+  it('after a hide by reports: a calm notice, and she still sees her own photo', async () => {
+    const { photoButton } = await openMe({ avatar: 'hidden' });
+    expect(await screen.findByText(HIDDEN_NOTICE)).toBeInTheDocument();
+    await waitFor(() => expect(photoButton.querySelector('img')).not.toBeNull());
+  });
+
+  it('the onboarding photo step: an upload saves the photo and marks the step seen', async () => {
+    window.history.replaceState(null, '', '/');
+    const t = testServices({ surveyAnswers: EMPTY_ANSWERS, photoRules: true });
+    t.api.members.set('step@example.test', {
+      id: 'fake-step',
+      email: 'step@example.test',
+      password: 'dew-every-day',
+      name: 'Zawadi',
+      confirmed: true,
+      surveyCompleted: false,
+      welcomed: true,
+      photoStepSeen: false,
+      analytics: null,
+    });
+    await t.api.signIn('step@example.test', 'dew-every-day');
+    render(<App services={t.services} />);
+    await screen.findByRole('heading', { name: 'Add your photo' });
+    pick('gallery', file(JPEG_HEAD, 'me.jpg', 'image/jpeg'));
+    const crop = await screen.findByRole('dialog', { name: 'Crop your photo' });
+    fireEvent.click(within(crop).getByRole('button', { name: 'Use photo' }));
+    expect(await screen.findByRole('heading', { name: 'What is your name?' })).toBeInTheDocument();
+    expect(t.avatar.uploads).toHaveLength(1);
+    expect(t.api.members.get('step@example.test')?.photoStepSeen).toBe(true);
   });
 });

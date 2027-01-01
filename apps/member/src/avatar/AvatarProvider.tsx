@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useAuth } from '../auth/AuthProvider';
+import type { KeyValueStore } from '../auth/storage';
 import type { AvatarApi, AvatarState } from './api';
 
 interface AvatarContextValue {
@@ -17,16 +18,57 @@ interface AvatarContextValue {
   /** A signed URL for her active photo; null while loading, on error, or without a photo. */
   photoUrl: string | null;
   setState(next: AvatarState): void;
+  /**
+   * A member with a task 1.11 photo is shown the new rules card once. True once she has seen it
+   * (agreed or not); null while loading.
+   */
+  askedPublic: boolean | null;
+  markAskedPublic(): void;
 }
 
 const AvatarContext = createContext<AvatarContextValue | null>(null);
 
-/** Her own profile photo (task 1.11). Never used by the Lounge or any screen about other members. */
-export function AvatarProvider({ api, children }: { api: AvatarApi; children: ReactNode }) {
+const askedPublicKey = (memberId: string) => `pnd.photoPublicAsked.${memberId}`;
+
+/**
+ * Her own profile photo (task 1.11). The Lounge shows other members' photos through LoungeAvatar
+ * and lounge_authors, never through this provider.
+ */
+
+export function AvatarProvider({
+  api,
+  store,
+  children,
+}: {
+  api: AvatarApi;
+  /** Remembers that the new rules card was shown. Without it, it is remembered until reload. */
+  store?: KeyValueStore;
+  children: ReactNode;
+}) {
   const { user } = useAuth();
   const memberId = user?.id ?? null;
   const [loaded, setLoaded] = useState<{ member: string; state: AvatarState } | null>(null);
   const [url, setUrl] = useState<{ key: string; url: string } | null>(null);
+  const [asked, setAsked] = useState<{ member: string; asked: boolean } | null>(null);
+
+  useEffect(() => {
+    if (!memberId) return;
+    let active = true;
+    if (!store) return;
+    store.getItem(askedPublicKey(memberId)).then(
+      (value) => active && setAsked({ member: memberId, asked: value === 'yes' }),
+      () => active && setAsked({ member: memberId, asked: false }),
+    );
+    return () => {
+      active = false;
+    };
+  }, [store, memberId]);
+
+  const markAskedPublic = useCallback(() => {
+    if (!memberId) return;
+    setAsked({ member: memberId, asked: true });
+    void store?.setItem(askedPublicKey(memberId), 'yes').catch(() => undefined);
+  }, [store, memberId]);
 
   useEffect(() => {
     if (!memberId) return;
@@ -41,7 +83,8 @@ export function AvatarProvider({ api, children }: { api: AvatarApi; children: Re
   }, [api, memberId]);
 
   const state = loaded && loaded.member === memberId ? loaded.state : null;
-  const path = state?.status === 'active' ? state.path : null;
+  // She still sees her own photo while it is hidden for review.
+  const path = state?.status === 'active' || state?.status === 'hidden' ? state.path : null;
   const key = path ? `${path}|${state?.updatedAt ?? ''}` : null;
 
   useEffect(() => {
@@ -69,8 +112,11 @@ export function AvatarProvider({ api, children }: { api: AvatarApi; children: Re
       state,
       photoUrl: key && url?.key === key ? url.url : null,
       setState,
+      // Without a store it is remembered only in memory, starting as not asked.
+      askedPublic: asked && asked.member === memberId ? asked.asked : store ? null : false,
+      markAskedPublic,
     }),
-    [api, state, key, url, setState],
+    [api, state, key, url, setState, asked, memberId, markAskedPublic, store],
   );
   return <AvatarContext.Provider value={value}>{children}</AvatarContext.Provider>;
 }

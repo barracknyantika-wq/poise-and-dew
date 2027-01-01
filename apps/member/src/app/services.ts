@@ -52,7 +52,10 @@ export async function loadServices(): Promise<ServicesResult> {
         lounge: createFakeLoungeApi(preset),
         survey: createFakeSurveyApi(captureSurveyEmpty() ? undefined : DEMO_ANSWERS),
         account: createFakeAccountApi({ consents: { push_reminders: true } }),
-        avatar: createFakeAvatarApi({ preset: captureAvatarPreset() }),
+        avatar: createFakeAvatarApi({
+          preset: captureAvatarPreset(),
+          rules: captureAvatarPreset() !== 'none',
+        }),
         store,
         googleSignIn: 'pending',
       },

@@ -1,20 +1,13 @@
-import { AvatarRing, Button, InlineAlert, Sheet } from '@poise/ui';
-import { canChangeAvatar, PHOTO_ACCEPT, PHOTO_MESSAGES, type SourceRect } from '@poise/shared';
+import { AvatarRing, InlineAlert, Sheet } from '@poise/ui';
+import { PHOTO_MESSAGES } from '@poise/shared';
 import { Camera, ImageIcon, Trash2 } from 'lucide-react';
-import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useHideNav } from '../../app/NavChrome';
 import { toAvatarProblem } from '../../avatar/api';
 import { useAvatar } from '../../avatar/AvatarProvider';
-import {
-  encodeAvatar,
-  preparePhoto,
-  type DecodedImage,
-  type MakeCanvas,
-} from '../../avatar/encode';
-import { CropScreen } from './CropScreen';
-import { PHOTO_RULES, REMOVED_NOTICE } from './photoCopy';
-
-type Pick = 'camera' | 'gallery';
+import type { MakeCanvas } from '../../avatar/encode';
+import { HIDDEN_NOTICE, REMOVED_NOTICE } from './photoCopy';
+import { usePhotoFlow, type PhotoPick } from './photoFlow';
 
 function SheetRow({
   icon,
@@ -50,7 +43,8 @@ function SheetRow({
 /**
  * Her avatar on Me, with the camera badge. Tapping opens Take a photo, Choose from gallery and
  * (with a photo) Remove photo. The picture rules come first, once; then the checks, the crop and
- * the upload. A failed upload leaves her old photo in place.
+ * the upload. A task 1.11 photo (agreed before the Lounge could see it) brings the new rules
+ * card up once, so her photo shows in the Lounge only after she agrees.
  */
 export function ProfilePhoto({
   name,
@@ -62,106 +56,34 @@ export function ProfilePhoto({
   /** Tests pass a fake canvas (jsdom has none). */
   makeCanvas?: MakeCanvas;
 }) {
-  const { api, state, photoUrl, setState } = useAvatar();
+  const { api, state, photoUrl, setState, askedPublic, markAskedPublic } = useAvatar();
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [rulesFor, setRulesFor] = useState<Pick | null>(null);
-  const [rulesAccepted, setRulesAccepted] = useState<boolean | null>(null);
-  const [image, setImage] = useState<DecodedImage | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [cropError, setCropError] = useState<string | null>(null);
-  const cameraInput = useRef<HTMLInputElement>(null);
-  const galleryInput = useRef<HTMLInputElement>(null);
-  useHideNav(sheetOpen || rulesFor !== null);
+  const flow = usePhotoFlow({ now, makeCanvas });
+  useHideNav(sheetOpen);
 
-  const hasPhoto = state?.status === 'active';
-  const canChange = canChangeAvatar(state?.recentChanges ?? [], now);
+  const hasPhoto = state?.status === 'active' || state?.status === 'hidden';
+  const { rulesAccepted, askRules } = flow;
 
+  // A photo from before task 1.12: ask once, on its own, before it can show in the Lounge.
   useEffect(() => {
-    if (!sheetOpen || rulesAccepted !== null) return;
-    let active = true;
-    api.rulesAccepted().then(
-      (accepted) => active && setRulesAccepted(accepted),
-      () => active && setRulesAccepted(false),
-    );
-    return () => {
-      active = false;
-    };
-  }, [api, sheetOpen, rulesAccepted]);
-
-  useEffect(() => () => image?.close(), [image]);
-
-  function openPicker(pick: Pick) {
-    setError(null);
-    if (!canChange) {
-      setError(PHOTO_MESSAGES.quota);
-      return;
+    if (hasPhoto && rulesAccepted === false && askedPublic === false) {
+      markAskedPublic();
+      askRules();
     }
-    // No rules, no picker: the upload path cannot be reached without her consent.
-    if (rulesAccepted !== true) {
-      setSheetOpen(false);
-      setRulesFor(pick);
-      return;
-    }
-    (pick === 'camera' ? cameraInput : galleryInput).current?.click();
-  }
+  }, [hasPhoto, rulesAccepted, askedPublic, markAskedPublic, askRules]);
 
-  async function agree() {
-    const pick = rulesFor;
-    setBusy(true);
-    try {
-      await api.acceptRules();
-      setRulesAccepted(true);
-      setRulesFor(null);
-      if (pick) (pick === 'camera' ? cameraInput : galleryInput).current?.click();
-    } catch (e) {
-      setError(toAvatarProblem(e).message);
-      setRulesFor(null);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function onFile(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
+  function pick(which: PhotoPick) {
     setSheetOpen(false);
-    const prepared = await preparePhoto(file);
-    if (!prepared.ok) {
-      setError(prepared.message);
-      return;
-    }
-    setError(null);
-    setCropError(null);
-    setImage(prepared.image);
-  }
-
-  async function use(rect: SourceRect) {
-    if (!image) return;
-    setBusy(true);
-    setCropError(null);
-    try {
-      const jpeg = await encodeAvatar(image, rect, makeCanvas);
-      setState(await api.upload(jpeg));
-      setImage(null);
-    } catch (e) {
-      setCropError(toAvatarProblem(e).message);
-    } finally {
-      setBusy(false);
-    }
+    flow.openPicker(which);
   }
 
   async function remove() {
-    setBusy(true);
-    setError(null);
+    flow.clearError();
     try {
       setState(await api.remove());
       setSheetOpen(false);
     } catch (e) {
-      setError(toAvatarProblem(e).message);
-    } finally {
-      setBusy(false);
+      flow.setError(toAvatarProblem(e).message);
     }
   }
 
@@ -170,7 +92,7 @@ export function ProfilePhoto({
       <button
         type="button"
         onClick={() => {
-          setError(null);
+          flow.clearError();
           setSheetOpen(true);
         }}
         aria-label={hasPhoto ? 'Change profile photo' : 'Add a profile photo'}
@@ -186,106 +108,53 @@ export function ProfilePhoto({
         </span>
       </button>
 
-      {state?.status === 'removed' && (
+      {(state?.status === 'removed' || state?.status === 'hidden') && (
         <p role="status" className="type-meta mx-auto mt-3 max-w-[300px] text-plum">
-          {REMOVED_NOTICE}
+          {state.status === 'removed' ? REMOVED_NOTICE : HIDDEN_NOTICE}
         </p>
       )}
-      {error && !sheetOpen && (
+      {flow.error && !sheetOpen && (
         <div className="mx-auto mt-3 max-w-[320px] text-start">
-          <InlineAlert tone="error">{error}</InlineAlert>
+          <InlineAlert tone="error">{flow.error}</InlineAlert>
         </div>
       )}
 
-      {/* Hidden pickers: the bytes decide the type; accept only filters the chooser. */}
-      <input
-        ref={cameraInput}
-        type="file"
-        accept={PHOTO_ACCEPT}
-        capture="user"
-        className="hidden"
-        data-testid="photo-camera-input"
-        onChange={(e) => void onFile(e)}
-      />
-      <input
-        ref={galleryInput}
-        type="file"
-        accept={PHOTO_ACCEPT}
-        className="hidden"
-        data-testid="photo-gallery-input"
-        onChange={(e) => void onFile(e)}
-      />
-
       <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Profile photo">
-        <p className="type-body -mt-1 mb-3 text-muted">Only you and our moderators can see it.</p>
+        <p className="type-body -mt-1 mb-3 text-muted">
+          Lounge members see it next to your nickname. You can hide it in Account and privacy.
+        </p>
         <div className="space-y-1">
           <SheetRow
             icon={<Camera className="h-5 w-5" strokeWidth={1.8} />}
             label="Take a photo"
-            disabled={busy || !canChange}
-            onPress={() => openPicker('camera')}
+            disabled={flow.busy || !flow.canChange}
+            onPress={() => pick('camera')}
           />
           <SheetRow
             icon={<ImageIcon className="h-5 w-5" strokeWidth={1.8} />}
             label="Choose from gallery"
-            disabled={busy || !canChange}
-            onPress={() => openPicker('gallery')}
+            disabled={flow.busy || !flow.canChange}
+            onPress={() => pick('gallery')}
           />
           {hasPhoto && (
             <SheetRow
               icon={<Trash2 className="h-5 w-5" strokeWidth={1.8} />}
               label="Remove photo"
               tone="danger"
-              disabled={busy}
+              disabled={flow.busy}
               onPress={() => void remove()}
             />
           )}
         </div>
-        {!canChange && <p className="type-meta mt-3 text-muted">{PHOTO_MESSAGES.quota}</p>}
-        {error && (
+        {!flow.canChange && <p className="type-meta mt-3 text-muted">{PHOTO_MESSAGES.quota}</p>}
+        {flow.error && (
           <div className="mt-3">
-            <InlineAlert tone="error">{error}</InlineAlert>
+            <InlineAlert tone="error">{flow.error}</InlineAlert>
           </div>
         )}
       </Sheet>
 
-      <Sheet
-        open={rulesFor !== null}
-        onClose={() => setRulesFor(null)}
-        title="Profile picture rules"
-      >
-        <ul className="type-body list-disc space-y-2 ps-5 text-start text-plum">
-          {PHOTO_RULES.map((rule) => (
-            <li key={rule}>{rule}</li>
-          ))}
-        </ul>
-        <div className="mt-5 grid grid-cols-2 gap-3">
-          <Button
-            variant="secondary"
-            className="min-h-12"
-            disabled={busy}
-            onClick={() => setRulesFor(null)}
-          >
-            Cancel
-          </Button>
-          <Button className="min-h-12" disabled={busy} onClick={() => void agree()}>
-            I agree
-          </Button>
-        </div>
-      </Sheet>
-
-      {image && (
-        <CropScreen
-          image={image}
-          busy={busy}
-          error={cropError}
-          onUse={(rect) => void use(rect)}
-          onCancel={() => {
-            setImage(null);
-            setCropError(null);
-          }}
-        />
-      )}
+      {flow.ui}
     </>
   );
 }
