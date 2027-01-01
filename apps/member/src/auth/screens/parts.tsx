@@ -3,13 +3,13 @@ import { ArrowRight, Loader2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useSheetKeyboardOpen } from '../sheetKeyboard';
 
-/** A text button for secondary actions ("Forgot password?"). 44 px tall. */
+/** A text button for secondary actions ("Forgot password?"). 48 px tall. */
 export function LinkButton({ children, onClick }: { children: ReactNode; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="type-label inline-flex min-h-11 cursor-pointer items-center text-[15px] text-burgundy underline decoration-gold/60 underline-offset-4"
+      className="type-label inline-flex min-h-12 cursor-pointer items-center text-[15px] text-burgundy underline decoration-gold/60 underline-offset-4"
     >
       {children}
     </button>

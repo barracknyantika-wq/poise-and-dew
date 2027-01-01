@@ -254,7 +254,7 @@ export function ProfilePhoto({
         onClose={() => setRulesFor(null)}
         title="Profile picture rules"
       >
-        <ul className="type-body list-disc space-y-2 ps-5 text-plum">
+        <ul className="type-body list-disc space-y-2 ps-5 text-start text-plum">
           {PHOTO_RULES.map((rule) => (
             <li key={rule}>{rule}</li>
           ))}

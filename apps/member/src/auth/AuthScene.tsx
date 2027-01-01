@@ -66,13 +66,13 @@ export function AuthScene({ children, onBack }: { children: ReactNode; onBack?: 
                 type="button"
                 onClick={onBack}
                 aria-label="Back"
-                className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-white focus:outline-none focus-visible:bg-white/15"
+                className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-full text-white focus:outline-none focus-visible:bg-white/15"
               >
                 <ChevronLeft className="h-6 w-6" strokeWidth={1.9} aria-hidden="true" />
               </button>
             )}
             <p
-              className={`type-headline flex min-h-11 items-center text-[19px] tracking-[0.01em] text-white ${onBack ? '' : 'ps-3'}`}
+              className={`type-headline flex min-h-12 items-center text-[19px] tracking-[0.01em] text-white ${onBack ? '' : 'ps-3'}`}
             >
               Poise and Dew
             </p>
