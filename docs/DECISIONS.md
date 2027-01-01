@@ -214,3 +214,22 @@ Deviations from the task 1.10 brief, and choices the brief left open:
 - **48 px targets:** BackButton, the password show/hide button, Switch and the Me Edit link grew to 48 px. The Segmented control has a new `lg` size for the new screens; Today's tabs keep 44 px so Today stays untouched.
 - **Switch draws with CSS transitions** instead of motion: a state that arrived before motion's lazily loaded features was drawn as off.
 - **Copy pointer updated:** the analytics explainer and the survey's health consent lines said "Me, Privacy and consent"; they now say "Me, Account and privacy". This is the screen's name, not survey question wording.
+
+## 1 Jan 2027: Task 1.11, Welcome, profile photo, terms line
+
+- **Analytics is off by default and there is no onboarding question.** The "Help us make Poise and Dew better?" screen is gone. `analytics.track` sends nothing until she switches Usage analytics on in Me > Account and privacy (that writes the consents row, as before). Tests check a new account has no choice and a spy transport receives nothing.
+- **Welcome once.** `profiles.welcomed_at` (migration `20270101000200_welcome.sql`). Members who finished the survey before this change are backfilled with `coalesce(survey_completed_at, created_at)`, so they never see it. Order after the email code: Welcome, then survey Step 1 of 7. Offline with no cached answer counts as welcomed, so it never blocks the app.
+- **Terms line** replaces the generic footer legal line on Sign up and Sign in ("By creating an account you agree to our Terms of Use and Privacy Policy."). The links open the legal text in a sheet over the form, so what she typed stays.
+- **Two migrations, not one**: `20270101000200_welcome.sql` and `20270101000300_avatars.sql`, so each can be pushed and checked on its own.
+- **Staff means any `admin_users` row** (owner or staff), through `private.is_admin()`. There is no separate moderator role yet.
+- **Moderator removal goes through the `remove-avatar` Edge Function.** Supabase blocks SQL deletes on `storage.objects`, so `public.remove_avatar(target, reason)` does the database side (staff check, status `removed`, reason, moderation log) and the function then deletes `{target}/avatar.jpg` with the service role. The function calls the RPC with the caller's own JWT, so the staff check always runs in SQL. It always deletes the one fixed path, so a retry after a storage failure still cleans up.
+- **Rules and the daily limit are enforced on the server too.** Storage insert and update on the avatars bucket need the `profile_photo_rules` consent and fewer than 5 changes in 24 hours; the profile trigger refuses the 6th change (PD007). A trigger alone could not stop repeated file uploads.
+- **Only new photos count toward 5 a day.** Removing her photo is not counted, so she is never stuck with a photo she wants gone.
+- **Only one path per member**: `{uid}/avatar.jpg`, JPEG only, 2 MB cap in the bucket. The phone re-encodes every photo to 512 x 512 JPEG at 0.85 from pixels only, so EXIF and GPS never leave the phone.
+- **Type checks use the first bytes, never the name or the browser's type.** GIF, SVG, HEIC, BMP, TIFF, PDF, a renamed .exe and a GIF/PNG polyglot are refused.
+- **Today falls back to the monogram**, not the sample stock photo, when she has no photo or it cannot be fetched.
+- **Signed URLs** last 1 hour and are reused for 55 minutes, keyed by path and update time, so a new photo shows at once.
+- **Delete account removes the photo file** after Paystack and before her rows. If the file cannot be removed, nothing is deleted.
+- **No Capacitor plugin.** A plain file input (`accept="image/jpeg,image/png,image/webp"`, `capture="user"` for Take a photo) uses Android's own chooser and camera through the WebView.
+- **Auth Back button and text links grew to 48 px** (they were 44 px), so the new 48 px audit passes on Sign up and Sign in.
+

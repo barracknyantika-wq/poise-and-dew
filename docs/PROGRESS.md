@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 30 Dec 2026 (tasks 2.1 and 1.7)
+Last updated: 1 Jan 2027 (task 1.11)
 
 ## Done
 
@@ -40,7 +40,7 @@ Last updated: 30 Dec 2026 (tasks 2.1 and 1.7)
 - Task 1.4 connect to Supabase and sign in:
   - All 14 migrations pushed to the linked project (no seed). Verified on the real project: RLS on all 29 tables, anon reads only flags and plans, members cannot write money, reminders, the moderation log or trivia progress, the sign-up trigger exists on auth.users, plans, circles and the 48 trivia questions are there. Advisors: two helpers that could leak moved to a private schema; the remaining warnings are accepted (docs/SUPABASE_SETUP.md).
   - Typed Supabase client and app config in packages/shared; sessions in Capacitor Preferences on Android.
-  - Email sign up with a 6 digit code, sign in, password reset, offline start with a stored session, server-ended sessions, sign out, route guard, analytics consent (first sign in and Me), Help with REPORTS_EMAIL. Google button built, pending.
+  - Email sign up with a 6 digit code, sign in, password reset, offline start with a stored session, server-ended sessions, sign out, route guard, analytics consent (first sign in and Me; since task 1.11 only in Me), Help with REPORTS_EMAIL. Google button built, pending.
   - 21 guard and session tests; docs/SUPABASE_SETUP.md.
 
 - Task 1.4c photo hero for the signed-out screens, awaiting your review:
@@ -110,11 +110,26 @@ Last updated: 30 Dec 2026 (tasks 2.1 and 1.7)
   - Migration `20270101000100_push_consent.sql` (consents accept `push_reminders`).
   - Screens: `docs/design/built/screens/24_*` at 390 x 844.
 
+- **Task 1.11: Welcome screen, strict profile photo, terms line** (1 Jan 2027). **Local only: migrations not pushed, functions not deployed.**
+  - The analytics question left onboarding; analytics stays off until she turns it on in Me > Account and privacy.
+  - Welcome after the email code (six features, "Let's begin"), shown once (`profiles.welcomed_at`), then the survey.
+  - Sign up and Sign in: "By creating an account you agree to our Terms of Use and Privacy Policy.", links open a sheet.
+  - Profile photo on Me: camera badge, sheet (Take a photo, Choose from gallery, Remove photo), the five picture rules before the first upload (consents row), checks by magic bytes, 10 MB, 200 to 8000 px, square crop with drag, pinch and a slider, 512 x 512 JPEG, 5 changes a day, private signed URLs on Today, Me and Account, the removed notice. Never in the Lounge (guard test).
+  - Database: private `avatars` bucket (JPEG, 2 MB), storage policies on `{uid}/avatar.jpg`, avatar columns and trigger, `avatar_changes`, `remove_avatar()` for staff. pgTAP `avatars.test.sql` (29).
+  - Edge Functions (source only): delete-account removes the photo file; new `remove-avatar`.
+  - Screens: `docs/design/built/screens/25_*` at 390 x 844 (48 px audit).
+  - Vitest total 53 files, 529 tests.
+
 ## In progress
 
 - Waiting on your font choice; then remove the switcher (`apps/member/src/app/fontSwitcher.ts`, `fontParam`, `packages/ui/src/fonts/`) and the unused @fontsource packages.
 
 ## Next
+
+- You push migrations `20270101000200_welcome.sql` and `20270101000300_avatars.sql` (dry run first). Until they are live, the real app cannot load Welcome state or photos (calm fallbacks: no Welcome, the monogram).
+- You deploy `remove-avatar` and the updated `delete-account` when ready (`npx supabase functions deploy remove-avatar`, then `delete-account`).
+- Your phone test of task 1.11: sign up shows Welcome once; Take a photo opens the camera, Choose from gallery opens the chooser; crop and save; the photo shows on Today, Me and Account; a sixth change is refused; Remove photo.
+- Admin dashboard: a "Remove photo" action that calls the `remove-avatar` function (later task).
 
 - You push migration `20270101000100_push_consent.sql` (dry run first). Until it is live, the Push reminders toggle fails on the real project with the calm error.
 - Paula: plan prices (plans.price_kes_monthly), a licensed photo per plan, and the final Terms of Use and Privacy Policy text (paste into `apps/member/src/content/legal/`).

@@ -768,6 +768,149 @@ try {
     await shot('privacy');
   }
 
+  if (want('task111')) {
+    // ---- 3h. Task 1.11: Welcome, the terms line, the profile photo flow ----
+    ensure(join(outDir, 'screens'));
+    const shots = join(outDir, 'screens');
+    await metrics(390, 844);
+    const wait = (ms) => sleep(ms);
+    const press = (selector) =>
+      evaluate(
+        `(() => { const el = document.querySelector(${JSON.stringify(selector)}); el.click(); return true; })()`,
+      );
+    const audit48 = async (screenName) => {
+      const small =
+        await evaluate(`(() => [...document.querySelectorAll('button, input:not([type="file"]), a, [role="switch"], [role="tab"]')]
+        .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[aria-hidden="true"]'); })
+        .map((el) => { const r = el.getBoundingClientRect(); return { name: (el.getAttribute('aria-label') || el.textContent || el.type || '').trim().slice(0, 40), w: Math.round(r.width), h: Math.round(r.height) }; })
+        .filter((t) => t.w < 48 || t.h < 48))()`);
+      if (small.length)
+        throw new Error(`${screenName}: targets under 48 px ${JSON.stringify(small)}`);
+    };
+    const shot = async (name, { audit = true } = {}) => {
+      await screenshot(join(shots, `25_${name}_390.png`));
+      if (audit) await audit48(name);
+      console.log(`task 1.11 ${name}`);
+    };
+    const visible = (text) => evaluate(`document.body.innerText.includes(${JSON.stringify(text)})`);
+    const expectText = async (text, where) => {
+      if (!(await visible(text))) throw new Error(`${where}: missing "${text}"`);
+    };
+
+    // Test photos made here, never a real person: a soft gradient, a GIF and a tiny JPEG.
+    const photos = join(tmpdir(), `pnd-photos-${Date.now()}`);
+    ensure(photos);
+    const make = (name, args) => {
+      run(FFMPEG, ['-v', 'error', '-y', ...args, join(photos, name)]);
+      return join(photos, name);
+    };
+    const gradient = (size) => [
+      '-f',
+      'lavfi',
+      '-i',
+      `gradients=s=${size}:c0=0xF1DDD9:c1=0x7C3A4E:c2=0xB98A4E:nb_colors=3:duration=1`,
+      '-frames:v',
+      '1',
+    ];
+    const goodJpeg = make('photo.jpg', [...gradient('1200x900'), '-q:v', '3']);
+    const gifFile = make('photo.gif', gradient('600x600'));
+    const tinyJpeg = make('tiny.jpg', [...gradient('150x150'), '-q:v', '3']);
+    await send('Page.setInterceptFileChooserDialog', { enabled: true });
+    const choose = async (testId, file) => {
+      const { result } = await send('Runtime.evaluate', {
+        expression: `document.querySelector('[data-testid="${testId}"]')`,
+      });
+      await send('DOM.setFileInputFiles', { files: [file], objectId: result.objectId });
+    };
+    const openPhotoSheet = async () => {
+      await press('button[aria-label$="profile photo"]');
+      await wait(900);
+    };
+    const throughRules = async () => {
+      await openPhotoSheet();
+      await click('Choose from gallery');
+      await wait(900);
+      await click('I agree');
+      await wait(900);
+    };
+
+    // Welcome, after sign up and the email code.
+    await navigate(`auth=signed_out&splash=0&now=${NOW}`, 1400);
+    await click('Get started');
+    await wait(1200);
+    await shot('sign_up_terms');
+    await expectText('By creating an account you agree to our', 'sign up');
+    await click('Terms of Use');
+    await wait(1000);
+    await shot('terms_sheet');
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape' });
+    await wait(800);
+    await typeInto('First name', 'Wanjiru');
+    await typeInto('Email', 'wanjiru@example.test');
+    await typeInto('Password', 'dew-every-day');
+    await evaluate('(() => { document.activeElement.blur(); return true; })()');
+    await click('Create account');
+    await wait(1400);
+    await evaluate(
+      `(() => { document.querySelector('[aria-label="Digit 1 of 6"]').focus(); return true; })()`,
+    );
+    await send('Input.insertText', { text: '123456' });
+    await wait(300);
+    await click('Confirm my email');
+    await wait(2000);
+    await expectText('Welcome to Poise and Dew, Wanjiru.', 'welcome');
+    await shot('welcome');
+
+    await navigate(`auth=signed_out&splash=0&now=${NOW}`, 1400);
+    await click('Sign in');
+    await wait(1200);
+    await shot('sign_in_terms');
+
+    // Me with a photo, and the photo sheet.
+    await navigate(`screen=me&avatar=active&now=${NOW}`, 1600);
+    await shot('me_photo');
+    await openPhotoSheet();
+    await shot('photo_sheet');
+
+    // The removed notice.
+    await navigate(`screen=me&avatar=removed&now=${NOW}`, 1600);
+    await expectText(
+      'Your photo was removed because it did not follow the picture rules.',
+      'removed',
+    );
+    await shot('removed_notice');
+
+    // No photo yet: the rules card, then the crop screen.
+    await navigate(`screen=me&avatar=none&now=${NOW}`, 1600);
+    await openPhotoSheet();
+    await click('Choose from gallery');
+    await wait(900);
+    await shot('rules_card');
+    await click('I agree');
+    await wait(900);
+    await choose('photo-gallery-input', goodJpeg);
+    await wait(1500);
+    await expectText('Crop your photo', 'crop');
+    await shot('crop');
+    await click('Use photo');
+    await wait(1800);
+    await shot('me_photo_uploaded', { audit: false });
+
+    // Validation errors.
+    await navigate(`screen=me&avatar=none&now=${NOW}`, 1600);
+    await throughRules();
+    await choose('photo-gallery-input', gifFile);
+    await wait(1000);
+    await expectText('Please choose a JPEG, PNG or WebP photo.', 'gif');
+    await shot('error_type');
+    await choose('photo-gallery-input', tinyJpeg);
+    await wait(1200);
+    await expectText('too small', 'tiny');
+    await shot('error_small');
+    await send('Page.setInterceptFileChooserDialog', { enabled: false });
+  }
+
   if (want('reduced')) {
     // ---- 4. Reduced motion pass ----
     await send('Emulation.setEmulatedMedia', {
