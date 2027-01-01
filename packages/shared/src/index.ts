@@ -11,3 +11,4 @@ export * from './rules/insights';
 export * from './rules/recommended';
 export * from './rules/passwordStrength';
 export * from './payments/checkout';
+export * from './avatar/photo';
