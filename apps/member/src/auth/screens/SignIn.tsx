@@ -6,23 +6,22 @@ import { useAuth } from '../AuthProvider';
 import { SheetPage } from '../AuthScene';
 import { focusNextOnEnter } from '../fieldFocus';
 import { GoogleButton } from './GoogleButton';
-import { Divider, LinkButton, PinnedAction, PrimaryPill } from './parts';
+import type { LegalDoc } from '../../content/legal';
+import { LegalSheet } from './LegalSheet';
+import { Divider, LinkButton, PinnedAction, PrimaryPill, TermsLine } from './parts';
 
 /** Sign in: Email then Password. Keyboard Next moves on and Go on the password signs her in. */
 export function SignIn({
   onCreateAccount,
   onForgotPassword,
   onNeedsCode,
-  onOpenPrivacy,
-  onOpenTerms,
 }: {
   onCreateAccount: () => void;
   onForgotPassword: (email: string) => void;
   onNeedsCode: (email: string) => void;
-  onOpenPrivacy: () => void;
-  onOpenTerms: () => void;
 }) {
   const auth = useAuth();
+  const [legal, setLegal] = useState<LegalDoc | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<AuthProblem | null>(null);
@@ -56,8 +55,6 @@ export function SignIn({
     <SheetPage
       title="Welcome back"
       subtitle="Pick up where you left off"
-      onOpenPrivacy={onOpenPrivacy}
-      onOpenTerms={onOpenTerms}
       footer={
         <p className="type-body text-center text-muted">
           New here? <LinkButton onClick={onCreateAccount}>Create an account</LinkButton>
@@ -117,7 +114,13 @@ export function SignIn({
         </PinnedAction>
         <Divider />
         <GoogleButton />
+        {/* Continuing with Google can create an account. */}
+        <TermsLine
+          onOpenTerms={() => setLegal('terms')}
+          onOpenPrivacy={() => setLegal('privacy')}
+        />
       </form>
+      <LegalSheet doc={legal} onClose={() => setLegal(null)} />
     </SheetPage>
   );
 }

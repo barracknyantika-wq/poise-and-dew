@@ -80,8 +80,6 @@ export function AuthNavigator() {
             onNeedsCode={(email) =>
               setRoute({ name: 'verify', email, kind: 'signup', back: 'sign_in' })
             }
-            onOpenPrivacy={legal('privacy', 'sign_in')}
-            onOpenTerms={legal('terms', 'sign_in')}
           />
         )}
         {route.name === 'sign_up' && (
@@ -91,8 +89,6 @@ export function AuthNavigator() {
             onCodeSent={(email) =>
               setRoute({ name: 'verify', email, kind: 'signup', back: 'sign_up' })
             }
-            onOpenPrivacy={legal('privacy', 'sign_up')}
-            onOpenTerms={legal('terms', 'sign_up')}
           />
         )}
         {route.name === 'verify' && (

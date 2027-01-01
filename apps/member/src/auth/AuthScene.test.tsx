@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { AuthProvider } from './AuthProvider';
 import { AuthScene } from './AuthScene';
 import { createFakeAuthApi, DEMO_MEMBER } from './fakeApi';
@@ -20,7 +20,7 @@ async function renderSignUp(onSignUp?: () => Promise<{ needsCode: boolean }>) {
   render(
     <AuthProvider api={api} store={store}>
       <AuthScene onBack={noop}>
-        <SignUp onSignIn={noop} onCodeSent={noop} onOpenPrivacy={noop} onOpenTerms={noop} />
+        <SignUp onSignIn={noop} onCodeSent={noop} />
       </AuthScene>
     </AuthProvider>,
   );
@@ -33,13 +33,7 @@ async function renderSignIn() {
   render(
     <AuthProvider api={api} store={store}>
       <AuthScene onBack={noop}>
-        <SignIn
-          onCreateAccount={noop}
-          onForgotPassword={noop}
-          onNeedsCode={noop}
-          onOpenPrivacy={noop}
-          onOpenTerms={noop}
-        />
+        <SignIn onCreateAccount={noop} onForgotPassword={noop} onNeedsCode={noop} />
       </AuthScene>
     </AuthProvider>,
   );
@@ -104,23 +98,24 @@ describe('sign up sheet: fields and keyboard', () => {
     expect(screen.getByTestId('strength-bar')).toHaveAttribute('data-score', '3');
   });
 
-  it('with the keyboard closed: one legal line, the button in the flow', async () => {
+  it('with the keyboard closed: the terms line under the button, the button in the flow', async () => {
     await renderSignUp();
-    expect(screen.getByTestId('legal-line')).toHaveTextContent(
-      'By continuing you agree to our Terms and Privacy',
+    expect(screen.getByTestId('terms-line')).toHaveTextContent(
+      'By creating an account you agree to our Terms of Use and Privacy Policy.',
     );
+    expect(screen.queryByTestId('legal-line')).toBeNull();
     expect(screen.getByTestId('pinned-action')).not.toHaveAttribute('data-pinned');
     expect(screen.getByText('Two minutes to your first routine')).toBeInTheDocument();
   });
 
-  it('with the keyboard open: button pinned above it, legal line and subtext hidden', async () => {
+  it('with the keyboard open: button pinned above it, subtext hidden, terms line kept below', async () => {
     keyboard.open = true;
     await renderSignUp();
     const pinned = screen.getByTestId('pinned-action');
     expect(pinned).toHaveAttribute('data-pinned', 'true');
     expect(pinned).toHaveClass('sticky', 'bottom-0');
     expect(pinned).toContainElement(screen.getByRole('button', { name: 'Create account' }));
-    expect(screen.queryByTestId('legal-line')).not.toBeInTheDocument();
+    expect(screen.getByTestId('terms-line')).toBeInTheDocument();
     expect(screen.queryByText('Two minutes to your first routine')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
     expect(screen.getByTestId('auth-scene')).toHaveAttribute('data-keyboard', 'open');
@@ -156,5 +151,35 @@ describe('sign in sheet', () => {
     expect(document.activeElement).toBe(password);
     expect(screen.getByText('Pick up where you left off')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeInTheDocument();
+  });
+});
+
+describe('terms line (task 1.11)', () => {
+  it.each([
+    ['Terms of Use', 'terms'],
+    ['Privacy Policy', 'privacy'],
+  ])('Sign up: %s opens in a sheet and what she typed stays', async (link, doc) => {
+    await renderSignUp();
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'njeri@example.test' } });
+    fireEvent.click(within(screen.getByTestId('terms-line')).getByRole('button', { name: link }));
+    const sheet = await screen.findByRole('dialog', { name: link });
+    expect(within(sheet).getByTestId(`legal-sheet-${doc}`)).toHaveTextContent(
+      'Draft, final text coming.',
+    );
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByLabelText('Email')).toHaveValue('njeri@example.test');
+  });
+
+  it('Sign in: the same line sits under Continue with Google', async () => {
+    await renderSignIn();
+    const line = screen.getByTestId('terms-line');
+    expect(line).toHaveTextContent(
+      'By creating an account you agree to our Terms of Use and Privacy Policy.',
+    );
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'amara@example.test' } });
+    fireEvent.click(within(line).getByRole('button', { name: 'Terms of Use' }));
+    expect(await screen.findByRole('dialog', { name: 'Terms of Use' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Email')).toHaveValue('amara@example.test');
   });
 });

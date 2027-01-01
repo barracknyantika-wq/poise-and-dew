@@ -8,7 +8,9 @@ import { SheetPage } from '../AuthScene';
 import { focusNextOnEnter } from '../fieldFocus';
 import { useSheetKeyboardOpen } from '../sheetKeyboard';
 import { GoogleButton } from './GoogleButton';
-import { Divider, LinkButton, PinnedAction, PrimaryPill, StrengthBar } from './parts';
+import type { LegalDoc } from '../../content/legal';
+import { LegalSheet } from './LegalSheet';
+import { Divider, LinkButton, PinnedAction, PrimaryPill, StrengthBar, TermsLine } from './parts';
 
 /**
  * Sign up: Email, Password, First name, in that order. Keyboard Next walks the fields and Done
@@ -17,15 +19,12 @@ import { Divider, LinkButton, PinnedAction, PrimaryPill, StrengthBar } from './p
 export function SignUp({
   onSignIn,
   onCodeSent,
-  onOpenPrivacy,
-  onOpenTerms,
 }: {
   onSignIn: () => void;
   onCodeSent: (email: string) => void;
-  onOpenPrivacy: () => void;
-  onOpenTerms: () => void;
 }) {
   const auth = useAuth();
+  const [legal, setLegal] = useState<LegalDoc | null>(null);
   // While typing, the guide line steps aside (the bar stays) so all three fields fit above the button.
   const keyboardOpen = useSheetKeyboardOpen();
   const [email, setEmail] = useState('');
@@ -63,8 +62,6 @@ export function SignUp({
     <SheetPage
       title="Create your account"
       subtitle="Two minutes to your first routine"
-      onOpenPrivacy={onOpenPrivacy}
-      onOpenTerms={onOpenTerms}
       footer={
         <p className="type-body text-center text-muted">
           Already have an account? <LinkButton onClick={onSignIn}>Sign in</LinkButton>
@@ -121,9 +118,14 @@ export function SignUp({
         <PinnedAction>
           <PrimaryPill busy={busy}>Create account</PrimaryPill>
         </PinnedAction>
+        <TermsLine
+          onOpenTerms={() => setLegal('terms')}
+          onOpenPrivacy={() => setLegal('privacy')}
+        />
         <Divider />
         <GoogleButton />
       </form>
+      <LegalSheet doc={legal} onClose={() => setLegal(null)} />
     </SheetPage>
   );
 }

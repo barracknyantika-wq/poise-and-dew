@@ -56,6 +56,34 @@ export function LegalLine({
 }
 
 /**
+ * "By creating an account you agree to our Terms of Use and Privacy Policy." under the main
+ * button (task 1.11). Both links open the legal text in a sheet; 48 px tall touch targets.
+ */
+export function TermsLine({
+  onOpenTerms,
+  onOpenPrivacy,
+}: {
+  onOpenTerms: () => void;
+  onOpenPrivacy: () => void;
+}) {
+  const link =
+    'inline-flex min-h-12 -my-4 cursor-pointer items-center px-0.5 align-middle font-semibold text-plum underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-burgundy';
+  return (
+    <p className="text-center text-[12.5px] leading-5 text-muted" data-testid="terms-line">
+      By creating an account you agree to our{' '}
+      <button type="button" onClick={onOpenTerms} className={link}>
+        Terms of Use
+      </button>{' '}
+      and{' '}
+      <button type="button" onClick={onOpenPrivacy} className={link}>
+        Privacy Policy
+      </button>
+      .
+    </p>
+  );
+}
+
+/**
  * The sheet's main action: a full width burgundy pill with a round arrow on the right, like Get
  * started on Welcome. While busy a spinner takes the arrow's place and the label stays put.
  */
