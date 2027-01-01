@@ -1,4 +1,13 @@
-import { Button, InlineAlert, ListGroup, ListRow, Sheet, Switch, TextField } from '@poise/ui';
+import {
+  AvatarRing,
+  Button,
+  InlineAlert,
+  ListGroup,
+  ListRow,
+  Sheet,
+  Switch,
+  TextField,
+} from '@poise/ui';
 import {
   BarChart3,
   Bell,
@@ -16,6 +25,7 @@ import { useAccountApi } from '../account/AccountProvider';
 import type { ConsentKind } from '../account/api';
 import { AuthProblem } from '../auth/api';
 import { useAuth } from '../auth/AuthProvider';
+import { useAvatarPhoto } from '../avatar/AvatarProvider';
 import { AnalyticsExplainer } from '../auth/screens/Consent';
 import { useHideNav } from '../app/NavChrome';
 import { DeleteAccountSheet } from './DeleteAccountSheet';
@@ -44,6 +54,7 @@ export function Account({
   onOpenPrivacyPolicy?: () => void;
 }) {
   const auth = useAuth();
+  const photo = useAvatarPhoto();
   const account = useAccountApi();
   const survey = useSurvey();
   const { state: lounge, reload: reloadLounge } = useLoungeAccess();
@@ -130,6 +141,12 @@ export function Account({
       <div className="mt-6 space-y-6">
         <section aria-label="Your details">
           <h2 className="type-eyebrow mb-2 ps-1 text-muted">Your details</h2>
+          <div className="mb-3 flex items-center gap-3 ps-1" data-testid="account-avatar">
+            <AvatarRing name={shownName || 'Me'} size={52} photo={photo ?? undefined} />
+            <p className="type-meta text-muted">
+              Your photo is private: only you and our moderators see it. Change it on Me.
+            </p>
+          </div>
           <form onSubmit={saveName} className="flex items-start gap-2">
             <TextField
               className="flex-1"

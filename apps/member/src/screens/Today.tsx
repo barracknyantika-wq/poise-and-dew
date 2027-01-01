@@ -25,7 +25,6 @@ import { Clock } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import { useMemo, useState } from 'react';
 import { initialTodayTab, type TodayTab } from '../app/devParams';
-import sampleAvatar from '../assets/photos/avatar.webp';
 import {
   SAMPLE_MEMBER,
   SAMPLE_NEXT_VISIT,
@@ -92,7 +91,7 @@ export function Today({
   steps = SAMPLE_STEPS,
   onAddSuggestion = () => undefined,
   name = SAMPLE_MEMBER.name,
-  photo = sampleAvatar,
+  photo = null,
   initialTab = initialTodayTab(),
   survey = SAMPLE_SURVEY_ANSWERS,
 }: TodayProps) {

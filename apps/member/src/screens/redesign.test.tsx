@@ -3,6 +3,10 @@ import { Calendar } from './Calendar';
 import { AccountProvider } from '../account/AccountProvider';
 import { createFakeAccountApi } from '../account/fakeApi';
 import { Me, type MeProps } from './Me';
+import { AuthProvider } from '../auth/AuthProvider';
+import { DEMO_MEMBER } from '../auth/fakeApi';
+import { AvatarProvider } from '../avatar/AvatarProvider';
+import { testServices } from '../test/services';
 
 // Tuesday 22 December 2026, 11:30 in Nairobi: the morning routine is done, the visit is upcoming.
 const NOW = new Date('2026-12-22T11:30:00+03:00');
@@ -58,17 +62,22 @@ describe('Me (task 1.10)', () => {
       onOpenPrivacyPolicy: vi.fn(),
       onLogOut: vi.fn(),
     };
+    const t = testServices({ signedInAs: DEMO_MEMBER });
     render(
-      <AccountProvider api={account}>
-        <Me
-          {...handlers}
-          name="Wanjiru"
-          email="wanjiru@example.test"
-          now={NOW}
-          stats={{ streak: 12, visitsKept: 3, stepsDone: 48 }}
-          {...props}
-        />
-      </AccountProvider>,
+      <AuthProvider api={t.api} store={t.store}>
+        <AvatarProvider api={t.avatar}>
+          <AccountProvider api={account}>
+            <Me
+              {...handlers}
+              name="Wanjiru"
+              email="wanjiru@example.test"
+              now={NOW}
+              stats={{ streak: 12, visitsKept: 3, stepsDone: 48 }}
+              {...props}
+            />
+          </AccountProvider>
+        </AvatarProvider>
+      </AuthProvider>,
     );
     return handlers;
   }
@@ -78,8 +87,8 @@ describe('Me (task 1.10)', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Me');
     expect(screen.getByRole('heading', { level: 2, name: /Wanjiru/ })).toBeInTheDocument();
     expect(screen.getByText('wanjiru@example.test')).toBeInTheDocument();
-    // No camera badge or any photo button.
-    expect(screen.queryByRole('button', { name: /photo|camera/i })).toBeNull();
+    // Task 1.11: the monogram is now the button to add a photo, with a camera badge.
+    expect(screen.getByRole('button', { name: 'Add a profile photo' })).toBeInTheDocument();
 
     const card = await screen.findByRole('region', { name: 'Your plan' });
     expect(await within(card).findByText('Member')).toBeInTheDocument();

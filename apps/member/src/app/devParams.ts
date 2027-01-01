@@ -76,6 +76,12 @@ export function initialTodayTab(): TodayTab {
 }
 
 /** Screenshot build only: ?survey=empty starts the fake survey with no answers (survey captures). */
+/** Screenshot build only: her profile photo state (?avatar=none|active|removed). */
+export function captureAvatarPreset(): 'none' | 'active' | 'removed' {
+  const raw = import.meta.env.VITE_CAPTURE === 'true' ? param('avatar') : null;
+  return raw === 'active' || raw === 'removed' ? raw : 'none';
+}
+
 export function captureSurveyEmpty(): boolean {
   return import.meta.env.VITE_CAPTURE === 'true' && param('survey') === 'empty';
 }

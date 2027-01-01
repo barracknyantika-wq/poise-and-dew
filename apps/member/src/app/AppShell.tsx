@@ -34,6 +34,7 @@ import { Today } from '../screens/Today';
 import { WelcomeSurvey } from '../screens/WelcomeSurvey';
 import { beautyProfile } from '../survey/profile';
 import { useSurvey } from '../survey/SurveyProvider';
+import { useAvatarPhoto } from '../avatar/AvatarProvider';
 import { initialScreen, initialTicks } from './devParams';
 import { tabFor, type ScreenId, type TabId } from './navigation';
 
@@ -78,6 +79,7 @@ function Shell({ now }: { now: Date }) {
   const keyboardOpen = useKeyboardOpen();
   const navHiddenByFlow = useNavHidden();
   const survey = useSurvey();
+  const photo = useAvatarPhoto();
   const [screen, setScreen] = useState<ScreenId>(initialScreen);
   const [routinePart, setRoutinePart] = useState<RoutinePart>('morning');
   // Shared tick state: Today, the dewdrop and the week drops update together.
@@ -121,6 +123,7 @@ function Shell({ now }: { now: Date }) {
             {screen === 'today' && (
               <Today
                 now={now}
+                photo={photo}
                 done={done}
                 onToggle={toggle}
                 onOpenCalendar={() => go('calendar')}

@@ -1,6 +1,5 @@
 import {
   NAV_CLEARANCE,
-  AvatarRing,
   Card,
   Chip,
   CountUp,
@@ -33,6 +32,7 @@ import {
 import { m } from 'motion/react';
 import type { ReactNode } from 'react';
 import { useLoad } from '../account/AccountProvider';
+import { ProfilePhoto } from './me/ProfilePhoto';
 import { loadPlans, loadSubscription, periodProgress } from '../account/api';
 import { currentPlan, type Plan, type PlanKey, type Subscription } from '../account/api';
 import { SAMPLE_ME, SAMPLE_MEMBER } from '../sample/data';
@@ -117,7 +117,7 @@ export function Me({
           </span>
         }
       />
-      {/* Hero: a monogram of her first name (photo upload comes later; no dead camera badge). */}
+      {/* Hero: her photo (private, task 1.11) or the monogram of her first name. */}
       <section
         aria-label="Your profile"
         className="relative overflow-hidden rounded-b-[40px] bg-[radial-gradient(120%_70%_at_85%_0%,color-mix(in_srgb,var(--color-gold)_22%,transparent),transparent_60%),linear-gradient(180deg,var(--color-blush)_0%,var(--color-rose)_40%,var(--color-blush)_100%)] px-6 pb-16 text-center"
@@ -129,7 +129,7 @@ export function Me({
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         >
-          <AvatarRing name={displayName} size={104} />
+          <ProfilePhoto name={displayName} now={now} />
         </m.div>
         <h2 className="type-title relative mt-4 text-plum">
           <span className="type-accent text-burgundy">{first}</span>

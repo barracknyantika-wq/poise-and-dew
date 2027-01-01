@@ -7,6 +7,7 @@ import type { SurveyAnswers } from '../survey/api';
 import { DEMO_ANSWERS, createFakeSurveyApi, type FakeSurveyApi } from '../survey/fakeApi';
 import { createFakeAccountApi, type FakeAccountApi } from '../account/fakeApi';
 import type { ConsentKind, Subscription } from '../account/api';
+import { createFakeAvatarApi, type AvatarPreset, type FakeAvatarApi } from '../avatar/fakeApi';
 
 export interface TestServices {
   services: ServicesResult;
@@ -14,6 +15,7 @@ export interface TestServices {
   lounge: FakeLoungeApi;
   survey: FakeSurveyApi;
   account: FakeAccountApi;
+  avatar: FakeAvatarApi;
   store: KeyValueStore;
 }
 
@@ -26,6 +28,9 @@ export function testServices({
   surveyAnswers = DEMO_ANSWERS,
   subscription,
   consents,
+  avatar: avatarPreset = 'none',
+  photoRules = false,
+  recentPhotoChanges = [],
 }: {
   members?: FakeMember[];
   signedInAs?: FakeMember;
@@ -37,6 +42,11 @@ export function testServices({
   /** Her subscription (default: Amara's Member plan); null = never paid. */
   subscription?: Subscription | null;
   consents?: Partial<Record<ConsentKind, boolean>>;
+  /** Her profile photo (default: none). */
+  avatar?: AvatarPreset;
+  /** She already accepted the picture rules. */
+  photoRules?: boolean;
+  recentPhotoChanges?: string[];
 } = {}): TestServices {
   const store = memoryStore(signedInAs ? { 'pnd.fake.session': signedInAs.id } : {});
   // Copies, so one test cannot change another's members.
@@ -47,12 +57,21 @@ export function testServices({
     ...(subscription !== undefined ? { subscription } : {}),
     consents,
   });
+  const avatar = createFakeAvatarApi({
+    preset: avatarPreset,
+    rules: photoRules,
+    recentChanges: recentPhotoChanges,
+  });
   return {
-    services: { ok: true, services: { api, lounge, survey, account, store, googleSignIn } },
+    services: {
+      ok: true,
+      services: { api, lounge, survey, account, avatar, store, googleSignIn },
+    },
     api,
     lounge,
     survey,
     account,
+    avatar,
     store,
   };
 }
