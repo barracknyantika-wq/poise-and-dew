@@ -530,6 +530,9 @@ export type Database = {
           avatar_status: string;
           avatar_removed_reason: string | null;
           avatar_updated_at: string | null;
+          show_photo_in_lounge: boolean;
+          photo_step_seen_at: string | null;
+          avatar_flagged_at: string | null;
         };
         Insert: {
           id: string;
@@ -544,6 +547,9 @@ export type Database = {
           avatar_status?: string;
           avatar_removed_reason?: string | null;
           avatar_updated_at?: string | null;
+          show_photo_in_lounge?: boolean;
+          photo_step_seen_at?: string | null;
+          avatar_flagged_at?: string | null;
         };
         Update: {
           id?: string;
@@ -558,6 +564,9 @@ export type Database = {
           avatar_status?: string;
           avatar_removed_reason?: string | null;
           avatar_updated_at?: string | null;
+          show_photo_in_lounge?: boolean;
+          photo_step_seen_at?: string | null;
+          avatar_flagged_at?: string | null;
         };
         Relationships: [];
       };
@@ -992,10 +1001,12 @@ export type Database = {
     Functions: {
       answer_trivia: { Args: { question: string; choice: number }; Returns: { feedback: string; nudge: string }[] };
       circle_member_count: { Args: { circle: string }; Returns: number };
+      lounge_authors: { Args: { ids: string[] }; Returns: { member_id: string; nickname: string; avatar_path: string }[] };
       moderate: { Args: { target_type: string; target_id: string; action: string; note?: string; suspend_days?: number }; Returns: undefined };
       my_access: { Args: Record<PropertyKey, never>; Returns: Json };
       reminder_respects_quiet_hours: { Args: { target_type: string }; Returns: boolean };
       remove_avatar: { Args: { target: string; reason: string }; Returns: string };
+      restore_avatar: { Args: { target: string }; Returns: undefined };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
