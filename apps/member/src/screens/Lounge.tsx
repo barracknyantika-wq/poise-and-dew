@@ -1,14 +1,18 @@
-import { HeaderAvatar, InlineAlert, PageHeader, Segmented, Skeleton } from '@poise/ui';
-import { useState } from 'react';
+import { InlineAlert, PageHeader, Segmented, Skeleton } from '@poise/ui';
+import { useState, type ReactNode } from 'react';
 import { initialLoungeTab } from '../app/devParams';
 import { useLoungeAccess } from '../lounge/LoungeProvider';
 import { CareConsent, CareLocked, LoungeComingSoon, LoungeLocked } from './lounge/Gates';
 import { JoinLounge } from './lounge/JoinLounge';
-import { SAMPLE_MEMBER } from '../sample/data';
-import sampleAvatar from '../assets/photos/avatar.webp';
+import { CirclesHome, LoungeFeed, PostDetail } from './lounge/Circles';
+import type { LoungeCircle } from '../lounge/api';
 import { Screen } from './parts';
 
 type LoungeTab = 'circles' | 'care';
+type CirclesView =
+  | { kind: 'home' }
+  | { kind: 'feed'; circle: LoungeCircle }
+  | { kind: 'post'; circle: LoungeCircle; postId: string };
 
 /**
  * The Community Lounge tab. Gates, in order: the circles flag, a paid plan (can_use_circles),
@@ -19,12 +23,15 @@ type LoungeTab = 'circles' | 'care';
 export function Lounge({
   onOpenMembership,
   onLater,
-  onOpenMe = () => {},
+  headerAvatar = null,
+  now = new Date(),
   topic = null,
 }: {
   onOpenMembership: () => void;
   onLater: () => void;
-  onOpenMe?: () => void;
+  /** Her own avatar button (opens Me), rendered by AppShell so the Lounge never holds her name. */
+  headerAvatar?: ReactNode;
+  now?: Date;
   /** Tonight's topic, once the Lounge has topics (none yet, so the quiet line shows). */
   topic?: string | null;
 }) {
@@ -33,10 +40,11 @@ export function Lounge({
     <PageHeader
       title="Community Lounge"
       subtitle={topic ? "Tonight's conversation" : 'Together, privately'}
-      actions={<HeaderAvatar name={SAMPLE_MEMBER.name} photo={sampleAvatar} onPress={onOpenMe} />}
+      actions={headerAvatar}
     />
   );
   const [tab, setTab] = useState<LoungeTab>(initialLoungeTab);
+  const [view, setView] = useState<CirclesView>({ kind: 'home' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -123,10 +131,26 @@ export function Lounge({
       />
       <div className="mt-6">
         {tab === 'circles' ? (
-          <Placeholder
-            title="Your circles are on their way"
-            body={`You're in as ${access.nickname}. Circles open in the next update.`}
-          />
+          view.kind === 'feed' ? (
+            <LoungeFeed
+              circle={view.circle}
+              now={now}
+              onBack={() => setView({ kind: 'home' })}
+              onOpenPost={(post) => setView({ kind: 'post', circle: view.circle, postId: post.id })}
+            />
+          ) : view.kind === 'post' ? (
+            <PostDetail
+              postId={view.postId}
+              circleName={view.circle.name}
+              now={now}
+              onBack={() => setView({ kind: 'feed', circle: view.circle })}
+            />
+          ) : (
+            <CirclesHome
+              nickname={access.nickname}
+              onOpen={(circle) => setView({ kind: 'feed', circle })}
+            />
+          )
         ) : !access.careFlag ? (
           <Placeholder
             title="Care is coming soon"

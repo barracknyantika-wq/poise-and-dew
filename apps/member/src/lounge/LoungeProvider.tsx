@@ -7,6 +7,14 @@ export function LoungeProvider({ api, children }: { api: LoungeApi; children: Re
   return <LoungeContext.Provider value={api}>{children}</LoungeContext.Provider>;
 }
 
+/** The Lounge API, for screens inside the Lounge (feeds, authors, reports). */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useLoungeApi(): LoungeApi {
+  const api = useContext(LoungeContext);
+  if (!api) throw new Error('useLoungeApi must be used within a LoungeProvider');
+  return api;
+}
+
 export type AccessState =
   | { status: 'loading' }
   | { status: 'error'; message: string }

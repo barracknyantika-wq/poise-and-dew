@@ -1,6 +1,7 @@
 import {
   BottomNav,
   CLIENT_ICONS,
+  HeaderAvatar,
   MeIcon,
   NavIcon,
   PageTransition,
@@ -25,6 +26,7 @@ import { Help } from '../screens/Help';
 import { Legal } from '../screens/Legal';
 import { Lounge } from '../screens/Lounge';
 import { meStats } from '../sample/planner';
+import { SAMPLE_MEMBER } from '../sample/data';
 import { Me } from '../screens/Me';
 import { Membership } from '../screens/Membership';
 import { Reminders } from '../screens/Reminders';
@@ -154,7 +156,14 @@ function Shell({ now }: { now: Date }) {
               <Lounge
                 onOpenMembership={() => go('membership')}
                 onLater={() => go('today')}
-                onOpenMe={() => go('me')}
+                now={now}
+                headerAvatar={
+                  <HeaderAvatar
+                    name={survey.answers?.displayName || SAMPLE_MEMBER.name}
+                    photo={photo ?? undefined}
+                    onPress={() => go('me')}
+                  />
+                }
               />
             )}
             {screen === 'me' && (

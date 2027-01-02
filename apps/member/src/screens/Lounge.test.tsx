@@ -127,7 +127,7 @@ describe('Care inside the Lounge', () => {
     await screen.findByRole('tab', { name: /Care/ });
     fireEvent.click(careTab());
     fireEvent.click(await screen.findByRole('button', { name: 'Not now' }));
-    expect(await screen.findByText(/Your circles are on their way/)).toBeInTheDocument();
+    expect(await screen.findByText(/You're in as PetalGlow7/)).toBeInTheDocument();
     expect(lounge.access.careConsent).toBe(false);
   });
 
