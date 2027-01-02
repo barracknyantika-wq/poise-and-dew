@@ -198,6 +198,7 @@ function Shell({ now }: { now: Date }) {
                 onOpenMembership={() => go('membership')}
                 onEditAnswers={() => go('survey')}
                 onOpenReminders={() => go('reminders')}
+                reminderDue={reminderDue}
                 onOpenTerms={() => go('terms')}
                 onOpenPrivacyPolicy={() => go('privacy')}
                 profile={beautyProfile(survey.answers)}

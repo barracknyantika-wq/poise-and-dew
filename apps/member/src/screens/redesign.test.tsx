@@ -90,22 +90,26 @@ describe('Me (task 1.10)', () => {
     return handlers;
   }
 
-  it('shows the monogram hero, her plan card with days used, and three stats', async () => {
+  it('shows the header, her profile card, the plan card and three stats, in order', async () => {
     renderMe();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Me');
-    expect(screen.getByRole('heading', { level: 2, name: /Wanjiru/ })).toBeInTheDocument();
-    expect(screen.getByText('wanjiru@example.test')).toBeInTheDocument();
-    // Task 1.11: the monogram is now the button to add a photo, with a camera badge.
-    expect(screen.getByRole('button', { name: 'Add a profile photo' })).toBeInTheDocument();
+    expect(screen.getByText('Your beauty journey')).toBeInTheDocument();
+    const profile = screen.getByRole('region', { name: 'Your profile' });
+    expect(within(profile).getByRole('heading', { level: 2, name: 'Wanjiru' })).toBeInTheDocument();
+    expect(within(profile).getByText('wanjiru@example.test')).toBeInTheDocument();
+    // The avatar is the button to add a photo, with the camera badge.
+    expect(
+      within(profile).getByRole('button', { name: 'Add a profile photo' }),
+    ).toBeInTheDocument();
+    expect(
+      await within(profile).findByRole('button', { name: 'Member Plan, open Membership' }),
+    ).toBeInTheDocument();
 
     const card = await screen.findByRole('region', { name: 'Your plan' });
+    expect(within(card).getByText('YOUR PLAN')).toBeInTheDocument();
     expect(await within(card).findByText('Member')).toBeInTheDocument();
-    expect(within(card).getByTestId('plan-status')).toHaveTextContent('Active');
-    expect(within(card).getByText('22 January')).toBeInTheDocument();
-    const bar = within(card).getByRole('progressbar', { name: 'Days used this period' });
-    expect(bar).toHaveAttribute('aria-valuenow', '20');
-    expect(bar).toHaveAttribute('aria-valuemax', '31');
-    expect(within(card).getByText('11 days left')).toBeInTheDocument();
+    expect(within(card).getByTestId('plan-line')).toHaveTextContent('Renews 22 January');
+    expect(within(card).queryByRole('progressbar')).toBeNull();
 
     for (const value of ['12', '3', '48']) {
       expect(screen.getByText(value, { selector: '.sr-only' })).toBeInTheDocument();
@@ -113,16 +117,70 @@ describe('Me (task 1.10)', () => {
     for (const label of ['day streak', 'visits kept', 'steps done']) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
+
+    // Top to bottom: profile, plan, beauty profile, settings, Log out, tagline.
+    const order = [
+      profile,
+      card,
+      screen.getByRole('heading', { name: 'Your Beauty Profile' }),
+      screen.getByRole('heading', { name: 'Settings' }),
+      screen.getByRole('button', { name: /^Log out/ }),
+      screen.getByText('Beauty. Wellness. You.'),
+    ];
+    for (let i = 1; i < order.length; i++) {
+      expect(
+        order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
   });
 
-  it('shows Essential with no bar when she never paid', async () => {
+  it('falls back to the sample stats and profile when there is no data yet', () => {
+    renderMe(undefined, { stats: undefined, profile: undefined });
+    expect(screen.getByText('Combination')).toBeInTheDocument();
+    expect(screen.getByText('Type 4C')).toBeInTheDocument();
+    expect(screen.getByText('Gel nails')).toBeInTheDocument();
+    expect(screen.getByText('Personalised tips and routines for you.')).toBeInTheDocument();
+    expect(screen.getAllByText(/^\d+$/, { selector: '.sr-only' })).toHaveLength(3);
+  });
+
+  it('shows Essential with "Upgrade anytime." when she never paid', async () => {
     renderMe(createFakeAccountApi({ subscription: null }));
     const card = await screen.findByRole('region', { name: 'Your plan' });
     await waitFor(() =>
-      expect(within(card).getByTestId('plan-status')).toHaveTextContent('Free plan'),
+      expect(within(card).getByTestId('plan-line')).toHaveTextContent('Upgrade anytime.'),
     );
     expect(within(card).getByText('Essential')).toBeInTheDocument();
-    expect(within(card).queryByRole('progressbar')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Essential Plan, open Membership' }),
+    ).toBeInTheDocument();
+  });
+
+  it('the bell opens Reminders and shows its dot only when something is due', () => {
+    const h = renderMe(undefined, { reminderDue: false });
+    expect(screen.queryByTestId('reminder-dot')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Reminders' }));
+    expect(h.onOpenReminders).toHaveBeenCalled();
+  });
+
+  it('the bell shows the dot when a reminder is due', () => {
+    renderMe(undefined, { reminderDue: true });
+    expect(screen.getByTestId('reminder-dot')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Reminders, something is due today' }),
+    ).toBeInTheDocument();
+  });
+
+  it('with no survey answers offers Take the survey instead of chips', () => {
+    const none = ['skin', 'hair', 'nails', 'goals'].map((group) => ({
+      group,
+      label: group,
+      chips: ['Not answered yet'],
+    }));
+    const h = renderMe(undefined, { profile: none });
+    expect(screen.queryByText('Not answered yet')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Take the survey' }));
+    expect(h.onEditAnswers).toHaveBeenCalled();
   });
 
   it('opens Membership, the survey and every settings row; Language is information only', async () => {
@@ -150,6 +208,6 @@ describe('Me (task 1.10)', () => {
     for (const gone of ['Payment history', 'Quiet hours', 'Notifications']) {
       expect(screen.queryByText(gone)).toBeNull();
     }
-    expect(screen.getByText(/version 0\.1\.0/)).toBeInTheDocument();
+    expect(screen.getByText(/Version 0\.1\.0/)).toBeInTheDocument();
   });
 });

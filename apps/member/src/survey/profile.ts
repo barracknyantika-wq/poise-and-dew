@@ -26,6 +26,9 @@ const GOAL_CHIPS: Record<string, string> = {
   elegant: 'Elegant routine',
 };
 
+/** The chip for a group she has not answered. */
+export const NOT_ANSWERED = 'Not answered yet';
+
 const compact = (items: (string | null)[]) => items.filter((x): x is string => Boolean(x));
 
 /** "Your beauty profile" on Me, from her answers. Empty groups say so kindly. */
@@ -61,5 +64,5 @@ export function beautyProfile(answers: SurveyAnswers | null): ProfileGroup[] {
       chips: (a?.goals ?? []).map((g) => GOAL_CHIPS[g] ?? g),
     },
   ];
-  return groups.map((g) => (g.chips.length ? g : { ...g, chips: ['Not answered yet'] }));
+  return groups.map((g) => (g.chips.length ? g : { ...g, chips: [NOT_ANSWERED] }));
 }

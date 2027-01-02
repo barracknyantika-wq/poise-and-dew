@@ -49,10 +49,16 @@ function SheetRow({
 export function ProfilePhoto({
   name,
   now,
+  size = 104,
+  aside,
   makeCanvas,
 }: {
   name: string;
   now: Date;
+  /** The avatar's size in px (Me's profile card: 88). */
+  size?: number;
+  /** Shown to the right of the avatar (Me: name, email, plan chip); notices go below both. */
+  aside?: ReactNode;
   /** Tests pass a fake canvas (jsdom has none). */
   makeCanvas?: MakeCanvas;
 }) {
@@ -87,26 +93,37 @@ export function ProfilePhoto({
     }
   }
 
+  const avatarButton = (
+    <button
+      type="button"
+      onClick={() => {
+        flow.clearError();
+        setSheetOpen(true);
+      }}
+      aria-label={hasPhoto ? 'Change profile photo' : 'Add a profile photo'}
+      className={`relative block shrink-0 cursor-pointer rounded-full ${aside ? '' : 'mx-auto'} focus:outline-none focus-visible:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-burgundy)_28%,transparent)]`}
+    >
+      <AvatarRing name={name} size={size} photo={photoUrl ?? undefined} />
+      <span
+        aria-hidden="true"
+        data-testid="camera-badge"
+        className="absolute right-0.5 bottom-0.5 flex h-9 w-9 items-center justify-center rounded-full border-[3px] border-blush bg-burgundy text-white shadow-card"
+      >
+        <Camera className="h-4 w-4" strokeWidth={2} />
+      </span>
+    </button>
+  );
+
   return (
     <>
-      <button
-        type="button"
-        onClick={() => {
-          flow.clearError();
-          setSheetOpen(true);
-        }}
-        aria-label={hasPhoto ? 'Change profile photo' : 'Add a profile photo'}
-        className="relative mx-auto block cursor-pointer rounded-full focus:outline-none focus-visible:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-burgundy)_28%,transparent)]"
-      >
-        <AvatarRing name={name} size={104} photo={photoUrl ?? undefined} />
-        <span
-          aria-hidden="true"
-          data-testid="camera-badge"
-          className="absolute right-0.5 bottom-0.5 flex h-9 w-9 items-center justify-center rounded-full border-[3px] border-blush bg-burgundy text-white shadow-card"
-        >
-          <Camera className="h-4 w-4" strokeWidth={2} />
-        </span>
-      </button>
+      {aside ? (
+        <div className="flex items-center gap-4">
+          {avatarButton}
+          <div className="min-w-0 flex-1">{aside}</div>
+        </div>
+      ) : (
+        avatarButton
+      )}
 
       {(state?.status === 'removed' || state?.status === 'hidden') && (
         <p role="status" className="type-meta mx-auto mt-3 max-w-[300px] text-plum">
@@ -120,9 +137,6 @@ export function ProfilePhoto({
       )}
 
       <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Profile photo">
-        <p className="type-body -mt-1 mb-3 text-muted">
-          Lounge members see it next to your nickname. You can hide it in Account and privacy.
-        </p>
         <div className="space-y-1">
           <SheetRow
             icon={<Camera className="h-5 w-5" strokeWidth={1.8} />}

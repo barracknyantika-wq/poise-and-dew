@@ -71,7 +71,7 @@ describe('member app shell (task 1.1)', () => {
         name: 'Me',
       }),
     );
-    fireEvent.click(await screen.findByRole('button', { name: /Manage/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Manage' }));
 
     expect(await screen.findByRole('heading', { name: 'Membership' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Member' })).toHaveAttribute('aria-selected', 'true');
