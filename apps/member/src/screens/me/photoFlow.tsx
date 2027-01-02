@@ -13,7 +13,8 @@ import {
   type MakeCanvas,
 } from '../../avatar/encode';
 import { CropScreen } from './CropScreen';
-import { PHOTO_RULES } from './photoCopy';
+import { LegalSheet } from '../../auth/screens/LegalSheet';
+import { PHOTO_RULES, PHOTO_RULES_TERMS_LINK } from './photoCopy';
 
 export type PhotoPick = 'camera' | 'gallery';
 
@@ -65,6 +66,8 @@ export function usePhotoFlow({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cropError, setCropError] = useState<string | null>(null);
+  // The Terms replace the rules card while open, then the card comes back.
+  const [termsOpen, setTermsOpen] = useState(false);
   const cameraInput = useRef<HTMLInputElement>(null);
   const galleryInput = useRef<HTMLInputElement>(null);
   const source = useMemo(() => defaultPhotoSource(), []);
@@ -201,8 +204,12 @@ export function usePhotoFlow({
         onChange={(e) => void onFile(e)}
       />
 
-      <Sheet open={rulesOpen} onClose={() => closeRules(false)} title="Profile picture rules">
-        <ul className="type-body list-disc space-y-2 ps-5 text-start text-plum">
+      <Sheet
+        open={rulesOpen && !termsOpen}
+        onClose={() => closeRules(false)}
+        title="Profile picture rules"
+      >
+        <ul className="type-body list-disc space-y-1.5 ps-5 text-start text-plum">
           {PHOTO_RULES.map((rule) => (
             <li key={rule}>{rule}</li>
           ))}
@@ -220,7 +227,15 @@ export function usePhotoFlow({
             I agree
           </Button>
         </div>
+        <button
+          type="button"
+          onClick={() => setTermsOpen(true)}
+          className="type-meta mx-auto mt-2 flex min-h-12 cursor-pointer items-center px-3 text-muted underline underline-offset-4 hover:text-burgundy"
+        >
+          {PHOTO_RULES_TERMS_LINK}
+        </button>
       </Sheet>
+      <LegalSheet doc={termsOpen ? 'terms' : null} onClose={() => setTermsOpen(false)} />
 
       {image && (
         <CropScreen

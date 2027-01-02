@@ -191,11 +191,7 @@ describe('session flow', () => {
     await api.signIn('skip@example.test', 'dew-every-day');
     const first = render(<App services={services} />);
     expect(await screen.findByRole('heading', { name: 'Add your photo' })).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'Members of the Lounge will see it next to your nickname. You can change it or hide it any time in Me.',
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Shown next to your nickname in the Lounge.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Choose a photo' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Take a photo' })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
@@ -226,7 +222,9 @@ describe('session flow', () => {
     render(<App services={services} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Choose a photo' }));
     const rules = await screen.findByRole('dialog', { name: 'Profile picture rules' });
-    expect(within(rules).getByText(/can be seen by other Lounge members/)).toBeInTheDocument();
+    expect(
+      within(rules).getByText('Lounge members can see it. Hide it any time in Me.'),
+    ).toBeInTheDocument();
     expect(clicks).not.toHaveBeenCalled();
     fireEvent.click(within(rules).getByRole('button', { name: 'I agree' }));
     await waitFor(() => expect(avatar.rules && avatar.publicConsent).toBe(true));

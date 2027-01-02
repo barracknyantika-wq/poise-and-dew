@@ -100,6 +100,12 @@ describe('profile photo (task 1.11)', () => {
     const rules = await screen.findByRole('dialog', { name: 'Profile picture rules' });
     for (const rule of PHOTO_RULES) expect(within(rules).getByText(rule)).toBeInTheDocument();
     expect(within(rules).queryByRole('checkbox')).toBeNull(); // nothing pre-ticked
+    expect(rules.querySelectorAll('li')).toHaveLength(3);
+    // The full rules are one tap away, and the card comes back after.
+    fireEvent.click(within(rules).getByRole('button', { name: 'Full rules in the Terms' }));
+    expect(await screen.findByTestId('legal-sheet-terms')).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await screen.findByRole('dialog', { name: 'Profile picture rules' });
     fireEvent.click(within(rules).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(clicks).not.toHaveBeenCalled();
@@ -255,9 +261,7 @@ describe('profile photo (task 1.11)', () => {
     );
     const rules = await screen.findByRole('dialog', { name: 'Profile picture rules' });
     expect(
-      within(rules).getByText(
-        'Your photo can be seen by other Lounge members next to your nickname. Choose a picture you are happy for them to see.',
-      ),
+      within(rules).getByText('Lounge members can see it. Hide it any time in Me.'),
     ).toBeInTheDocument();
     expect(within(rules).queryByText(/Your photo is private/)).toBeNull();
     fireEvent.click(within(rules).getByRole('button', { name: 'I agree' }));
