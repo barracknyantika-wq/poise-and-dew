@@ -14,12 +14,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { useKeyboardOpen } from '../auth/useKeyboardOpen';
 import { NavChromeProvider, useNavHidden } from './NavChrome';
 import type { ForYouCard } from '@poise/shared';
-import {
-  SAMPLE_INITIAL_DONE,
-  SAMPLE_STEPS,
-  type RoutinePart,
-  type SampleStep,
-} from '../sample/data';
+import { SAMPLE_INITIAL_DONE, SAMPLE_STEPS, type SampleStep } from '../sample/data';
 import { Account } from '../screens/Account';
 import { Calendar } from '../screens/Calendar';
 import { Help } from '../screens/Help';
@@ -31,6 +26,7 @@ import { Me } from '../screens/Me';
 import { Membership } from '../screens/Membership';
 import { Reminders } from '../screens/Reminders';
 import { Routines } from '../screens/Routines';
+import { usePlanLimits } from '../account/usePlanLimits';
 import { Splash } from '../screens/Splash';
 import { Today } from '../screens/Today';
 import { WelcomeSurvey } from '../screens/WelcomeSurvey';
@@ -82,8 +78,8 @@ function Shell({ now }: { now: Date }) {
   const navHiddenByFlow = useNavHidden();
   const survey = useSurvey();
   const photo = useAvatarPhoto();
+  const limits = usePlanLimits(now);
   const [screen, setScreen] = useState<ScreenId>(initialScreen);
-  const [routinePart, setRoutinePart] = useState<RoutinePart>('morning');
   // Shared tick state: Today, the dewdrop and the week drops update together.
   const [done, setDone] = useState<Record<string, boolean>>(startingDone);
   // Her steps. Local until the Phase 3 data layer writes routine_steps.
@@ -106,6 +102,12 @@ function Shell({ now }: { now: Date }) {
             },
           ],
     );
+
+  const addStep = (step: Pick<SampleStep, 'name' | 'time' | 'part'>) =>
+    setSteps((current) => [
+      ...current,
+      { id: `own-${current.length}-${Date.now()}`, detail: '', area: 'other', ...step },
+    ]);
 
   const toggle = (id: string, next: boolean) => setDone((d) => ({ ...d, [id]: next }));
   const go = (next: ScreenId) => setScreen(next);
@@ -135,10 +137,7 @@ function Shell({ now }: { now: Date }) {
                 survey={survey.answers}
                 {...(survey.answers?.displayName ? { name: survey.answers.displayName } : {})}
                 onAddSuggestion={addSuggestion}
-                onOpenEvening={() => {
-                  setRoutinePart('evening');
-                  go('routines');
-                }}
+                onOpenEvening={() => go('routines')}
               />
             )}
             {screen === 'calendar' && <Calendar now={now} />}
@@ -146,8 +145,13 @@ function Shell({ now }: { now: Date }) {
               <Routines
                 done={done}
                 onToggle={toggle}
-                initialPart={routinePart}
                 steps={steps}
+                now={now}
+                maxSteps={limits.maxRoutineSteps}
+                onAddStep={addStep}
+                onUpdateStep={(next) =>
+                  setSteps((current) => current.map((s) => (s.id === next.id ? next : s)))
+                }
                 onOpenReminders={() => go('reminders')}
               />
             )}
@@ -206,10 +210,7 @@ function Shell({ now }: { now: Date }) {
           items={NAV_ITEMS}
           active={activeTab}
           hidden={keyboardOpen || navHiddenByFlow}
-          onSelect={(id) => {
-            if (id === 'routines') setRoutinePart('morning');
-            go(id);
-          }}
+          onSelect={go}
         />
       )}
     </>

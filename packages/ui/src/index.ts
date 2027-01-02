@@ -15,6 +15,7 @@ export { DewdropMark } from './DewdropMark';
 export { PageTransition, Stagger, StaggerItem } from './PageTransition';
 export { DewdropProgress, type DewdropProgressProps } from './DewdropProgress';
 export { DewdropWeek, type DewdropWeekDay } from './DewdropWeek';
+export { ProgressRingCard, type ProgressRingCardProps } from './ProgressRingCard';
 export { BottomNav, NAV_CLEARANCE, type BottomNavItem, type BottomNavProps } from './BottomNav';
 export { NavIcon, TodayIcon, MeIcon, CLIENT_ICONS, type NavIconProps } from './NavIcon';
 export { DROP_PATH, DROP_VIEWBOX, dropMaskStyle, clampFill } from './drop-shape';

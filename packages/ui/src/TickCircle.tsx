@@ -7,10 +7,12 @@ export interface TickCircleProps {
   /** Accessible name, e.g. "SPF 30+". */
   label: string;
   className?: string;
+  /** `lg`: a 48 px target (task 1.12 checklist). Default `md` keeps 44 px. */
+  size?: 'md' | 'lg';
 }
 
 /** Round tick for routine steps: a 44 px target around the 22 px design tick. */
-export function TickCircle({ checked, onChange, label, className }: TickCircleProps) {
+export function TickCircle({ checked, onChange, label, className, size = 'md' }: TickCircleProps) {
   return (
     <button
       type="button"
@@ -19,7 +21,8 @@ export function TickCircle({ checked, onChange, label, className }: TickCirclePr
       aria-label={label}
       onClick={() => onChange(!checked)}
       className={cn(
-        'relative inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full',
+        'relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full',
+        size === 'lg' ? 'h-12 w-12' : 'h-11 w-11',
         className,
       )}
     >

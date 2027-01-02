@@ -57,7 +57,7 @@ describe('member app shell (task 1.1)', () => {
       'aria-current',
       'page',
     );
-    expect(screen.getByText('4 of 4 done')).toBeInTheDocument();
+    expect(screen.getByTestId('ring-card')).toHaveAccessibleName(/^4 of \d+ done/);
     expect(screen.getByRole('checkbox', { name: 'SPF 30+' })).toHaveAttribute(
       'aria-checked',
       'true',

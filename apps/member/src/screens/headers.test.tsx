@@ -12,19 +12,16 @@ const NOW = new Date('2026-12-22T11:30:00+03:00');
 const header = () => screen.getByTestId('page-header');
 
 describe('page headers on the tabs (task 1.8)', () => {
-  it('Routines: "done this morning" from the real ticks, with a ring, and follows the tab', () => {
-    const morning = SAMPLE_STEPS.filter((s) => s.part === 'morning');
-    const done = morning.filter((s) => SAMPLE_INITIAL_DONE[s.id]).length;
-    render(<Routines done={SAMPLE_INITIAL_DONE} onToggle={() => {}} steps={SAMPLE_STEPS} />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Routines' })).toBeInTheDocument();
-    expect(header()).toHaveTextContent(`${done} of ${morning.length} done this morning`);
-    expect(screen.getByTestId('progress-ring')).toHaveAttribute(
-      'data-share',
-      (done / morning.length).toFixed(2),
+  it('Routines: "done today" from the real ticks, in the header and the ring (task 1.12)', () => {
+    // Tuesday: 4 morning and 3 evening steps; the weekly ones fall on Wednesday and Saturday.
+    render(
+      <Routines done={SAMPLE_INITIAL_DONE} onToggle={() => {}} steps={SAMPLE_STEPS} now={NOW} />,
     );
-    fireEvent.click(screen.getByRole('tab', { name: 'Evening' }));
-    const evening = SAMPLE_STEPS.filter((s) => s.part === 'evening').length;
-    expect(header()).toHaveTextContent(`0 of ${evening} done this evening`);
+    expect(screen.getByRole('heading', { level: 1, name: 'Routines' })).toBeInTheDocument();
+    expect(header()).toHaveTextContent('3 of 7 done today');
+    expect(screen.getByTestId('ring-card')).toHaveAttribute('data-share', (3 / 7).toFixed(2));
+    fireEvent.click(screen.getByRole('tab', { name: 'Week' }));
+    expect(header()).toHaveTextContent('3 of 7 done today');
   });
 
   it('Calendar: month and year, the visit count, and the month arrows in the header', () => {

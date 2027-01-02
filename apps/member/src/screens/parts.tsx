@@ -58,10 +58,17 @@ export function TextField({
   label,
   placeholder,
   type = 'text',
+  value,
+  onChange,
+  maxLength,
 }: {
   label: string;
   placeholder?: string;
   type?: string;
+  /** Controlled value; leave out for a free field. */
+  value?: string;
+  onChange?: (next: string) => void;
+  maxLength?: number;
 }) {
   return (
     <label className="block">
@@ -69,6 +76,9 @@ export function TextField({
       <input
         type={type}
         placeholder={placeholder}
+        maxLength={maxLength}
+        {...(value !== undefined ? { value } : {})}
+        {...(onChange ? { onChange: (e) => onChange(e.target.value) } : {})}
         className="min-h-12 w-full rounded-[var(--radius-field)] border border-line bg-surface px-4 text-[15px] text-plum placeholder:text-muted/60"
       />
     </label>
