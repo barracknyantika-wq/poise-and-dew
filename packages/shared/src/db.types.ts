@@ -117,6 +117,48 @@ export type Database = {
         };
         Relationships: [];
       };
+      catalogue_products: {
+        Row: {
+          id: string;
+          name: string;
+          category: string;
+          skin_types: string[];
+          hair_types: string[];
+          goals: string[];
+          image_path: string | null;
+          active: boolean;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          name: string;
+          category: string;
+          skin_types?: string[];
+          hair_types?: string[];
+          goals?: string[];
+          image_path?: string | null;
+          active?: boolean;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          category?: string;
+          skin_types?: string[];
+          hair_types?: string[];
+          goals?: string[];
+          image_path?: string | null;
+          active?: boolean;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       circle_members: {
         Row: {
           circle_id: string;
@@ -255,6 +297,27 @@ export type Database = {
         };
         Relationships: [];
       };
+      dismissed_items: {
+        Row: {
+          member_id: string;
+          item_type: string;
+          item_id: string;
+          dismissed_at: string;
+        };
+        Insert: {
+          member_id?: string;
+          item_type: string;
+          item_id: string;
+          dismissed_at?: string;
+        };
+        Update: {
+          member_id?: string;
+          item_type?: string;
+          item_id?: string;
+          dismissed_at?: string;
+        };
+        Relationships: [];
+      };
       feature_flags: {
         Row: {
           key: string;
@@ -297,6 +360,66 @@ export type Database = {
           note?: string | null;
           created_at?: string;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      insight_tips: {
+        Row: {
+          id: string;
+          category: string;
+          title: string;
+          body: string;
+          min_plan: string;
+          active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          category: string;
+          title: string;
+          body: string;
+          min_plan?: string;
+          active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          category?: string;
+          title?: string;
+          body?: string;
+          min_plan?: string;
+          active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      member_products: {
+        Row: {
+          id: string;
+          member_id: string;
+          catalogue_product_id: string | null;
+          name: string;
+          category: string;
+          added_at: string;
+        };
+        Insert: {
+          id?: string;
+          member_id?: string;
+          catalogue_product_id?: string | null;
+          name: string;
+          category: string;
+          added_at?: string;
+        };
+        Update: {
+          id?: string;
+          member_id?: string;
+          catalogue_product_id?: string | null;
+          name?: string;
+          category?: string;
+          added_at?: string;
         };
         Relationships: [];
       };
@@ -744,6 +867,8 @@ export type Database = {
           sort_order: number;
           created_at: string;
           updated_at: string;
+          area: string;
+          suggestion_id: string | null;
         };
         Insert: {
           id?: string;
@@ -759,6 +884,8 @@ export type Database = {
           sort_order?: number;
           created_at?: string;
           updated_at?: string;
+          area?: string;
+          suggestion_id?: string | null;
         };
         Update: {
           id?: string;
@@ -774,6 +901,8 @@ export type Database = {
           sort_order?: number;
           created_at?: string;
           updated_at?: string;
+          area?: string;
+          suggestion_id?: string | null;
         };
         Relationships: [];
       };
@@ -967,6 +1096,7 @@ export type Database = {
           created_at: string;
           updated_at: string;
           venue_area: string | null;
+          reminder_offsets: number[];
         };
         Insert: {
           id?: string;
@@ -980,6 +1110,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           venue_area?: string | null;
+          reminder_offsets?: number[];
         };
         Update: {
           id?: string;
@@ -993,6 +1124,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           venue_area?: string | null;
+          reminder_offsets?: number[];
         };
         Relationships: [];
       };
