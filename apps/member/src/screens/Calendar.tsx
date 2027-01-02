@@ -352,7 +352,9 @@ export function Calendar({
         }
         subtitle={
           mode === 'month'
-            ? visitsLabel(visitsInMonth(view.year, view.month))
+            ? status === 'ready'
+              ? visitsLabel(visitsInMonth(view.year, view.month))
+              : undefined
             : `Week of ${weekStart.day} ${MONTHS[weekStart.month]}`
         }
         actions={
@@ -654,6 +656,7 @@ export function Calendar({
               {REMINDER_CHOICES.map((c) => (
                 <Chip
                   key={c.minutes}
+                  className="min-h-12"
                   selected={form.offsets.includes(c.minutes)}
                   onToggle={(on) =>
                     change({

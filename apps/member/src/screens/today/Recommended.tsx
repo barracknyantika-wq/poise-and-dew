@@ -52,7 +52,7 @@ export function Recommended({
                   onClick={() =>
                     setSaved((s) => (isSaved ? s.filter((id) => id !== p.id) : [...s, p.id]))
                   }
-                  className="absolute top-0 left-0 flex h-11 w-11 cursor-pointer items-center justify-center"
+                  className="absolute top-0 left-0 flex h-12 w-12 cursor-pointer items-center justify-center"
                 >
                   <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-white/85 text-burgundy">
                     <Heart
@@ -71,7 +71,7 @@ export function Recommended({
                   }
                   disabled={added}
                   onClick={() => onAdd(p)}
-                  className="absolute right-0 bottom-0 flex h-11 w-11 cursor-pointer items-center justify-center disabled:cursor-default"
+                  className="absolute right-0 bottom-0 flex h-12 w-12 cursor-pointer items-center justify-center disabled:cursor-default"
                 >
                   <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-plum text-white">
                     {added ? (

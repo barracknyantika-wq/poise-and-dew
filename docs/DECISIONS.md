@@ -257,3 +257,24 @@ Deviations from the task 1.10 brief, and choices the brief left open:
 - **Week swipe uses pointer events** (the month's 60 px threshold, shared `swipeDirection`), so it works on the phone and can be tested; the strip has no drag animation, only the slide between weeks.
 - **No haptics.** The Capacitor Haptics plugin is not installed and no dependency was added.
 - **48 px targets on the new screens.** The Lounge header avatar and tabs, the Routines bell, the Calendar arrows and the visit card actions grew to 48 px (Today's header is unchanged). The week strips reach 16 px past the page padding so seven 48 px days fit on a 360 px phone.
+
+## 2 Jan 2027: Task 1.13, Today, Routines, Calendar and visits on real data
+
+- **The server is the source of truth; the phone keeps a copy.** `PlannerProvider` shows the cached snapshot at once (`pnd.planner.{member}`), then reads the server (steps, 60 days of ticks, visits from 90 days back, saved products, dismissals, tips, catalogue, rebooking intervals, upcoming reminders, her time zone) and caches that.
+- **Offline writes go into a queue** (`pnd.planner.queue.{member}`) and are replayed oldest first: after a write, when the phone comes back online, when the app comes back to the front, and every 30 s while writes wait. Queued writes are laid over each fresh read so her taps never flicker away.
+- **Ids are made on the phone** (`crypto.randomUUID`), so a replayed write is the same row. Last write wins per row.
+- **Ticks are idempotent**: one row per step per day (upsert on `step_id, log_date`, ignore duplicates). Days are her own time zone's (`profiles.timezone`); timestamps are stored in UTC.
+- **Writes that can meet a plan limit wait for the server when online** (a new step, a visit). She sees the server's own words (PD001, PD002) before anything appears. Offline they queue; if the server refuses at sync, the change is undone on screen and a banner shows the same words. The app still checks the limit first, so she rarely gets that far.
+- **Reminder rows are written by the database, not the app** (members cannot insert into `reminders`).
+  - Visits: one row per chosen offset (default 1 day and 1 hour before). They ignore quiet hours. Rescheduling moves them; cancelling or deleting cancels them. A row already sent for the same moment is never sent again.
+  - Steps: the next 7 days of occurrences by cadence, in her time zone, moved to the end of her quiet hours when they fall inside. The reminder job (task 4.1) rolls the window forward.
+- **Service kind from keywords** (`serviceKind`): nails, brows, skin, hair, otherwise other. Rebooking intervals seeded for hair (42 days) and nails (21 days) only; a rebooking card shows from 3 days before the interval ends, and not while a visit of that kind is booked ahead.
+- **Insights, in this order**: a due visit, a broken streak (2 days or more), the most skipped step (2 or more misses in the last 7 days), a tip for her goals. At most 3. Due visits, a broken streak and skipped steps stay while they are true (their wording varies by day); **only tips and products avoid repeating yesterday's** (your answer).
+- **Yesterday's tip and products are remembered on the phone** (`pnd.daily.{member}`), so they do not follow her to a new phone. A guess; cheap to move to the server later.
+- **Recommended comes from `catalogue_products`**: fitted to her answers, ordered by a hash of her id and the date, never a product she saved or turned down, avoiding yesterday's pair when others fit. The plus saves the product (`member_products`) and adds its step (your answer); "Not for me" writes `dismissed_items`. The heart stays a mark on this phone only (unchanged layout).
+- **Tip and catalogue content is Draft** (20 tips, 12 products, marked "Draft, Paula to replace"). Members read only active rows (tips also by plan); staff write.
+- **The streak rule is unchanged** (moved to `packages/shared/src/planner/streak.ts`).
+- **Calendar**: marks, agenda and the month count come from her visits and the steps due each day; cancelled visits are not counted. The agenda groups steps into Morning routine, Weekly care and Evening routine lines. "Me time" stays in the legend only, as nothing creates it yet.
+- **Reminders screen**: the Coming up list is read only and shows her pending reminder rows. The old per-row switches went (they were never saved). The bell's dot means a reminder arrives today.
+- **48 px**: the new chips (reminder choices, schedule, days), "Not for me", Retry and the product card buttons are 48 px. Today's header and tabs are the build 103 design at 44 px, unchanged as the brief asked.
+

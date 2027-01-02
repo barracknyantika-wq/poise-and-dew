@@ -130,11 +130,31 @@ Last updated: 2 Jan 2027 (task 1.12)
   - Screens: `docs/design/built/screens/26_*` at 390 x 844 (48 px audit).
   - Vitest total 57 files, 571 tests.
 
+- **Task 1.13: Today, Routines, Calendar and visits on real data** (2 Jan 2027). **Local only: migration not pushed.**
+  - Database: `20270102000100_planner_data.sql`. Step area and suggestion, visit reminder choices, reminder rows written by triggers (visits ignore quiet hours, steps respect them), `insight_tips` (20 Draft), `catalogue_products` (12 Draft), `dismissed_items` and `member_products`, with RLS. Rebooking intervals for hair and nails. pgTAP `planner_data.test.sql` (37).
+  - Shared: planner repository, day boundaries in her time zone, the streak, the offline write queue, and the daily insights and products rules.
+  - App: `PlannerProvider` (cache first, queue replay, server wording for plan limits); Routines, Calendar, Today, Me stats and Reminders read and write real data; loading, empty ("Nothing planned yet") and error with Retry on every list.
+  - Calendar: Add visit with venue name, area, notes and reminder choices; Reschedule opens it to edit, with Delete visit; the rebook card from her last visit.
+  - Routines: how often (every day, every other day, chosen days) and Delete step in the step sheet; the week fills from her real ticks, with her real streak.
+  - Today: the plus saves the product and adds its step; "Not for me" turns it down.
+  - Screens: `docs/design/built/screens/27_*` at 390 x 844 (48 px audit).
+  - Vitest total 63 files, 631 tests.
+
 ## In progress
 
 - Waiting on your font choice; then remove the switcher (`apps/member/src/app/fontSwitcher.ts`, `fontParam`, `packages/ui/src/fonts/`) and the unused @fontsource packages.
 
 ## Next
+
+- You push migration `20270102000100_planner_data.sql` after `20270101000400_lounge_photos.sql` (dry run first). Until it is live, the real app cannot read or save routines, ticks or visits: each list shows "We could not load this" with Retry, and taps wait in the queue.
+- Your phone test of task 1.13 (after the push):
+  - Routines: add a step, tick it, close the app fully and open it again; the tick is still there. Edit it to Chosen days, then delete it;
+  - turn on airplane mode, tick two steps, turn it off; within a few seconds the ticks are saved (check `routine_logs` in Supabase);
+  - Calendar: add a visit with venue, area, notes and both reminders; check two rows in `reminders`; Reschedule it and check they moved; Delete visit;
+  - on an Essential account, add a fifth visit in one month: the server's message shows and nothing is added;
+  - Today: the insights and Recommended show Draft content; the plus adds the step to Routines; "Not for me" swaps the product;
+  - sign in on a second phone: the same steps, ticks and visits appear.
+- Paula: the 20 tips and 12 products (text, photos, which plan sees each tip), rebooking intervals for skin and brows (and whether hair 42 and nails 21 are right), and whether "Me time" should become something she can add.
 
 - You push migration `20270101000400_lounge_photos.sql` after `20270101000200` and `20270101000300` (dry run first). Until it is live the real app skips the photo step (calm fallback), the switch and the Lounge feed show the calm error, and nobody else can see photos.
 - Your phone test of task 1.12:
@@ -199,7 +219,8 @@ Last updated: 2 Jan 2027 (task 1.12)
 
 ## Known debt
 
-- Deleting a visit leaves its reminders (reminders.target_id has no foreign key). Care has a cleanup trigger; visits need the same in task 4.1.
+- Deleting a visit now cancels its pending reminders (task 1.13 trigger); the cancelled rows stay for the record. The step reminder window is 7 days until the task 4.1 job rolls it forward.
+- The heart on Recommended cards is a mark on this phone only.
 
 - `apps/member/src/legacy/`: the Phase 0 prototype port, unrouted since task 1.1. Delete each part when its Phase 3 task lands; the `set-state-in-effect` warning override goes with it.
 - `daily-routine.png` is very detailed at nav size (24 px); judge it on a phone.

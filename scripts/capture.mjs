@@ -1042,6 +1042,78 @@ try {
     await shot('calendar_add_visit_prefilled');
   }
 
+  if (want('task113')) {
+    // ---- 3j. Task 1.13: planner lists in loading, empty and error; Today with real insights ----
+    ensure(join(outDir, 'screens'));
+    const shots = join(outDir, 'screens');
+    await metrics(390, 844);
+    const wait = (ms) => sleep(ms);
+    const press = (selector) =>
+      evaluate(
+        `(() => { const el = document.querySelector(${JSON.stringify(selector)}); el.click(); return true; })()`,
+      );
+    // Today's header and tabs are the build 103 design (44 px, locked by tests); on Today the
+    // audit covers the tab panel, where this task's controls live.
+    const audit48 = async (screenName, root = 'body') => {
+      const small =
+        await evaluate(`(() => [...document.querySelector(${JSON.stringify(root)}).querySelectorAll('button, input:not([type="file"]), a, [role="switch"], [role="tab"], [role="checkbox"]')]
+        .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[aria-hidden="true"]'); })
+        .map((el) => { const r = el.getBoundingClientRect(); return { name: (el.getAttribute('aria-label') || el.textContent || el.type || '').trim().slice(0, 40), w: Math.round(r.width), h: Math.round(r.height) }; })
+        .filter((t) => t.w < 48 || t.h < 48))()`);
+      if (small.length)
+        throw new Error(`${screenName}: targets under 48 px ${JSON.stringify(small)}`);
+    };
+    const shot = async (name, { audit = true } = {}) => {
+      await screenshot(join(shots, `27_${name}_390.png`));
+      if (audit) await audit48(name, name.startsWith('today') ? '[role="tabpanel"]' : 'body');
+      console.log(`task 1.13 ${name}`);
+    };
+    const expectText = async (text, where) => {
+      const ok = await evaluate(`document.body.innerText.includes(${JSON.stringify(text)})`);
+      if (!ok) throw new Error(`${where}: missing "${text}"`);
+    };
+    const scrollTo = (selector) =>
+      evaluate(
+        `(() => { document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: 'start' }); window.scrollBy(0, -16); return true; })()`,
+      );
+    const LOAD = 'We could not load this. Check your connection and try again.';
+
+    for (const [screen, tabParam] of [
+      ['routines', ''],
+      ['calendar', ''],
+      ['today', '&today_tab=routine'],
+    ]) {
+      await navigate(`screen=${screen}&planner=loading${tabParam}&now=${NOW}`, 1600);
+      await shot(`${screen}_loading`);
+      await navigate(`screen=${screen}&planner=empty${tabParam}&now=${NOW}`, 1600);
+      await expectText('Nothing planned yet', screen);
+      if (screen === 'calendar')
+        await evaluate('(() => { window.scrollTo(0, 420); return true; })()');
+      await shot(`${screen}_empty`);
+      await navigate(`screen=${screen}&planner=error${tabParam}&now=${NOW}`, 1600);
+      await expectText(LOAD, screen);
+      await shot(`${screen}_error`);
+    }
+
+    // Today with real insights and products from the rules engine and the Draft content.
+    await navigate(`screen=today&now=${NOW}`, 1800);
+    await scrollTo('#insights-title');
+    await wait(600);
+    await expectText('nail visit', 'insights');
+    await shot('today_insights');
+
+    // The fuller Add visit sheet and the rebook card on Calendar.
+    await navigate(`screen=calendar&now=${NOW}`, 1600);
+    await scrollTo('[aria-label="Rebook soon"]');
+    await wait(600);
+    await expectText('Gel manicure', 'rebook');
+    await shot('calendar_rebook');
+    await press('[aria-label="Rebook soon"] button');
+    await wait(1000);
+    await expectText('Reminders', 'sheet');
+    await shot('calendar_add_visit');
+  }
+
   if (want('reduced')) {
     // ---- 4. Reduced motion pass ----
     await send('Emulation.setEmulatedMedia', {

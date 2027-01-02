@@ -485,6 +485,7 @@ function StepSheet({
             {SCHEDULES.map((s) => (
               <Chip
                 key={s.value}
+                className="min-h-12"
                 selected={cadence === s.value}
                 onToggle={() => {
                   setCadence(s.value);
@@ -500,6 +501,7 @@ function StepSheet({
               {WEEKDAYS.map((d) => (
                 <Chip
                   key={d.name}
+                  className="min-h-12 min-w-12 justify-center"
                   selected={days.includes(d.dow)}
                   onToggle={() => {
                     setDays((current) =>
