@@ -119,4 +119,20 @@ describe('Account and privacy (task 1.10)', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Terms of Use/ }));
     expect(await screen.findByTestId('legal-terms')).toHaveTextContent('Draft, final text coming');
   });
+
+  it('Show my photo in the Lounge starts on and writes show_photo_in_lounge (task 1.12)', async () => {
+    const { avatar } = await openAccount();
+    expect(screen.getByTestId('account-avatar')).toHaveTextContent(
+      'Lounge members see your photo next to your nickname.',
+    );
+    await waitFor(() =>
+      expect(toggle('Show my photo in the Lounge')).toHaveAttribute('aria-checked', 'true'),
+    );
+    fireEvent.click(toggle('Show my photo in the Lounge'));
+    await waitFor(() =>
+      expect(toggle('Show my photo in the Lounge')).toHaveAttribute('aria-checked', 'false'),
+    );
+    expect(avatar.state.showInLounge).toBe(false);
+    expect(screen.getByText('Hidden from other members')).toBeInTheDocument();
+  });
 });

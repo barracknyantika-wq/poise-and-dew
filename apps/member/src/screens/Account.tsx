@@ -13,6 +13,7 @@ import {
   Bell,
   FileText,
   HeartPulse,
+  Images,
   KeyRound,
   Lock,
   Mail,
@@ -25,7 +26,7 @@ import { useAccountApi } from '../account/AccountProvider';
 import type { ConsentKind } from '../account/api';
 import { AuthProblem } from '../auth/api';
 import { useAuth } from '../auth/AuthProvider';
-import { useAvatarPhoto } from '../avatar/AvatarProvider';
+import { useAvatar } from '../avatar/AvatarProvider';
 import { AnalyticsExplainer } from '../auth/screens/Consent';
 import { useHideNav } from '../app/NavChrome';
 import { DeleteAccountSheet } from './DeleteAccountSheet';
@@ -54,7 +55,8 @@ export function Account({
   onOpenPrivacyPolicy?: () => void;
 }) {
   const auth = useAuth();
-  const photo = useAvatarPhoto();
+  const { api: avatarApi, state: avatar, photoUrl: photo, setState: setAvatar } = useAvatar();
+  const photoInLounge = avatar?.showInLounge ?? true;
   const account = useAccountApi();
   const survey = useSurvey();
   const { state: lounge, reload: reloadLounge } = useLoungeAccess();
@@ -144,7 +146,7 @@ export function Account({
           <div className="mb-3 flex items-center gap-3 ps-1" data-testid="account-avatar">
             <AvatarRing name={shownName || 'Me'} size={52} photo={photo ?? undefined} />
             <p className="type-meta text-muted">
-              Your photo is private: only you and our moderators see it. Change it on Me.
+              Lounge members see your photo next to your nickname. Change it on Me.
             </p>
           </div>
           <form onSubmit={saveName} className="flex items-start gap-2">
@@ -190,6 +192,25 @@ export function Account({
         </section>
 
         <ListGroup title="Your choices">
+          <ListRow
+            icon={<Images className={ICON} strokeWidth={1.8} />}
+            label="Show my photo in the Lounge"
+            detail={
+              photoInLounge ? 'Members see it next to your nickname' : 'Hidden from other members'
+            }
+            trailing={
+              <Switch
+                checked={photoInLounge}
+                onChange={(next) => {
+                  if (busy === 'photo' || !avatar) return;
+                  void attempt('photo', async () =>
+                    setAvatar(await avatarApi.setShowInLounge(next)),
+                  );
+                }}
+                label="Show my photo in the Lounge"
+              />
+            }
+          />
           <ListRow
             icon={<Bell className={ICON} strokeWidth={1.8} />}
             label="Push reminders"

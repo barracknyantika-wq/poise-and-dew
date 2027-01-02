@@ -52,6 +52,21 @@ describe('remove-avatar Edge Function', () => {
     ]);
   });
 
+  it('removes a photo hidden by three reports the same way (task 1.12)', async () => {
+    // The handler never reads the status: remove_avatar accepts active or hidden in SQL
+    // (pgTAP lounge_photos), so a hidden photo goes through the same two steps.
+    const { deps, calls } = setup();
+    const res = await handleRemoveAvatar(
+      request({ target: AMARA, reason: 'Reported by three members.' }),
+      deps,
+    );
+    expect(res.status).toBe(200);
+    expect(calls).toEqual([
+      `row ${JWT} ${AMARA} Reported by three members.`,
+      `file ${AMARA}/avatar.jpg`,
+    ]);
+  });
+
   it('refuses a caller with no session or a token Supabase does not accept', async () => {
     for (const [jwt, user] of [
       [null, { id: MODERATOR }],
