@@ -9,12 +9,13 @@ import {
   type BottomNavItem,
 } from '@poise/ui';
 import { AnimatePresence } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { useKeyboardOpen } from '../auth/useKeyboardOpen';
 import { NavChromeProvider, useNavHidden } from './NavChrome';
 import type { ForYouCard } from '@poise/shared';
-import { SAMPLE_INITIAL_DONE, SAMPLE_STEPS, type SampleStep } from '../sample/data';
+import { PlannerProvider, usePlanner } from '../planner/PlannerProvider';
+import { doneOn, toViewStep } from '../planner/view';
 import { Account } from '../screens/Account';
 import { Calendar } from '../screens/Calendar';
 import { Help } from '../screens/Help';
@@ -33,7 +34,7 @@ import { WelcomeSurvey } from '../screens/WelcomeSurvey';
 import { beautyProfile } from '../survey/profile';
 import { useSurvey } from '../survey/SurveyProvider';
 import { useAvatarPhoto } from '../avatar/AvatarProvider';
-import { initialScreen, initialTicks } from './devParams';
+import { initialScreen } from './devParams';
 import { tabFor, type ScreenId, type TabId } from './navigation';
 
 const NAV_ITEMS: BottomNavItem<TabId>[] = [
@@ -56,18 +57,15 @@ const NAV_ITEMS: BottomNavItem<TabId>[] = [
   { id: 'me', label: 'Me', icon: (active) => <MeIcon active={active} /> },
 ];
 
-function startingDone(): Record<string, boolean> {
-  const ticks = initialTicks();
-  if (ticks === null) return { ...SAMPLE_INITIAL_DONE };
-  const morning = SAMPLE_STEPS.filter((s) => s.part === 'morning').slice(0, ticks);
-  return Object.fromEntries(morning.map((s) => [s.id, true]));
-}
-
 /** The signed-in app: five tabs and the screens pushed from them. Rendered only with a session. */
 export function AppShell({ now }: { now: Date }) {
+  const auth = useAuth();
+  const memberId = auth.user?.id ?? 'signed-out';
   return (
     <NavChromeProvider>
-      <Shell now={now} />
+      <PlannerProvider key={memberId} memberId={memberId} now={now}>
+        <Shell now={now} />
+      </PlannerProvider>
     </NavChromeProvider>
   );
 }
@@ -80,36 +78,24 @@ function Shell({ now }: { now: Date }) {
   const photo = useAvatarPhoto();
   const limits = usePlanLimits(now);
   const [screen, setScreen] = useState<ScreenId>(initialScreen);
-  // Shared tick state: Today, the dewdrop and the week drops update together.
-  const [done, setDone] = useState<Record<string, boolean>>(startingDone);
-  // Her steps. Local until the Phase 3 data layer writes routine_steps.
-  const [steps, setSteps] = useState<SampleStep[]>(SAMPLE_STEPS);
+  // Her planner: Today, the dewdrop and the week drops read the same ticks.
+  const planner = usePlanner();
+  const { snapshot, today } = planner;
+  const done = useMemo(() => doneOn(snapshot.completions, today), [snapshot.completions, today]);
+  const steps = useMemo(() => snapshot.steps.map(toViewStep), [snapshot.steps]);
 
-  const addSuggestion = (card: ForYouCard) =>
-    setSteps((current) =>
-      current.some((s) => s.suggestionId === card.id)
-        ? current
-        : [
-            ...current,
-            {
-              id: `fy-${card.id}`,
-              name: card.step.name,
-              detail: card.step.detail,
-              time: card.step.time,
-              part: card.step.part,
-              area: card.area,
-              suggestionId: card.id,
-            },
-          ],
-    );
+  const addSuggestion = (card: ForYouCard) => {
+    if (snapshot.steps.some((s) => s.suggestionId === card.id)) return;
+    void planner.addStep({
+      name: card.step.name,
+      detail: card.step.detail,
+      part: card.step.part,
+      area: card.area,
+      suggestionId: card.id,
+    });
+  };
 
-  const addStep = (step: Pick<SampleStep, 'name' | 'time' | 'part'>) =>
-    setSteps((current) => [
-      ...current,
-      { id: `own-${current.length}-${Date.now()}`, detail: '', area: 'other', ...step },
-    ]);
-
-  const toggle = (id: string, next: boolean) => setDone((d) => ({ ...d, [id]: next }));
+  const toggle = planner.toggle;
   const go = (next: ScreenId) => setScreen(next);
 
   useEffect(() => {
@@ -121,6 +107,7 @@ function Shell({ now }: { now: Date }) {
   return (
     <>
       {auth.offline && <OfflineBanner />}
+      {planner.notice && <PlannerNotice message={planner.notice} onDismiss={planner.clearNotice} />}
       <main>
         <AnimatePresence mode="wait" initial={false}>
           <PageTransition key={screen}>
@@ -143,15 +130,17 @@ function Shell({ now }: { now: Date }) {
             {screen === 'calendar' && <Calendar now={now} maxVisits={limits.maxVisitsPerMonth} />}
             {screen === 'routines' && (
               <Routines
-                done={done}
-                onToggle={toggle}
-                steps={steps}
+                steps={snapshot.steps}
+                completions={snapshot.completions}
+                today={today}
                 now={now}
+                status={planner.status}
+                onRetry={planner.retry}
+                onToggle={toggle}
                 maxSteps={limits.maxRoutineSteps}
-                onAddStep={addStep}
-                onUpdateStep={(next) =>
-                  setSteps((current) => current.map((s) => (s.id === next.id ? next : s)))
-                }
+                onAddStep={planner.addStep}
+                onUpdateStep={planner.updateStep}
+                onDeleteStep={planner.deleteStep}
                 onOpenReminders={() => go('reminders')}
               />
             )}
@@ -215,6 +204,25 @@ function Shell({ now }: { now: Date }) {
         />
       )}
     </>
+  );
+}
+
+/** A queued change the server refused at sync (a plan limit, in the server's own words). */
+function PlannerNotice({ message, onDismiss }: { message: string; onDismiss: () => void }) {
+  return (
+    <div
+      role="alert"
+      className="fixed inset-x-0 top-0 z-50 flex justify-center px-4"
+      style={{ paddingTop: 'calc(env(safe-area-inset-top) + 0.5rem)' }}
+    >
+      <button
+        type="button"
+        onClick={onDismiss}
+        className="type-meta min-h-12 rounded-full bg-plum/90 px-4 text-surface shadow-card"
+      >
+        {message}
+      </button>
+    </div>
   );
 }
 

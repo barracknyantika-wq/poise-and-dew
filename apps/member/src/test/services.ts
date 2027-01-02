@@ -8,6 +8,7 @@ import { DEMO_ANSWERS, createFakeSurveyApi, type FakeSurveyApi } from '../survey
 import { createFakeAccountApi, type FakeAccountApi } from '../account/fakeApi';
 import type { ConsentKind, Subscription } from '../account/api';
 import { createFakeAvatarApi, type AvatarPreset, type FakeAvatarApi } from '../avatar/fakeApi';
+import { createFakePlannerApi, type FakePlannerApi, type PlannerPreset } from '../planner/fakeApi';
 
 export interface TestServices {
   services: ServicesResult;
@@ -16,6 +17,7 @@ export interface TestServices {
   survey: FakeSurveyApi;
   account: FakeAccountApi;
   avatar: FakeAvatarApi;
+  planner: FakePlannerApi;
   store: KeyValueStore;
 }
 
@@ -34,6 +36,10 @@ export function testServices({
   photoPublic = photoRules,
   photoInLounge = true,
   recentPhotoChanges = [],
+  now = new Date(),
+  planner: plannerPreset = 'ready',
+  maxSteps = null,
+  maxVisitsPerMonth = null,
 }: {
   members?: FakeMember[];
   signedInAs?: FakeMember;
@@ -53,6 +59,11 @@ export function testServices({
   photoPublic?: boolean;
   photoInLounge?: boolean;
   recentPhotoChanges?: string[];
+  /** The planner's "now" (default: the real clock, like the app). */
+  now?: Date;
+  planner?: PlannerPreset;
+  maxSteps?: number | null;
+  maxVisitsPerMonth?: number | null;
 } = {}): TestServices {
   const store = memoryStore(signedInAs ? { 'pnd.fake.session': signedInAs.id } : {});
   // Copies, so one test cannot change another's members.
@@ -70,16 +81,18 @@ export function testServices({
     showInLounge: photoInLounge,
     recentChanges: recentPhotoChanges,
   });
+  const planner = createFakePlannerApi({ now, preset: plannerPreset, maxSteps, maxVisitsPerMonth });
   return {
     services: {
       ok: true,
-      services: { api, lounge, survey, account, avatar, store, googleSignIn },
+      services: { api, lounge, survey, account, avatar, planner, store, googleSignIn },
     },
     api,
     lounge,
     survey,
     account,
     avatar,
+    planner,
     store,
   };
 }

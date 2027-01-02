@@ -11,9 +11,14 @@ import { createSupabaseLoungeApi, type LoungeApi } from '../lounge/api';
 import { createSupabaseSurveyApi, type SurveyApi } from '../survey/api';
 import { createSupabaseAccountApi, type AccountApi } from '../account/api';
 import { createSupabaseAvatarApi, type AvatarApi } from '../avatar/api';
+import { createSupabasePlannerApi } from '../planner/api';
+import type { PlannerRepo } from '@poise/shared';
 import {
   captureAvatarPreset,
   captureEssentialPlan,
+  capturePlannerPreset,
+  fixedNow,
+  initialTicks,
   captureLoungePreset,
   captureSignedOut,
   captureSurveyEmpty,
@@ -25,6 +30,7 @@ export interface Services {
   survey: SurveyApi;
   account: AccountApi;
   avatar: AvatarApi;
+  planner: PlannerRepo;
   store: KeyValueStore;
   googleSignIn: 'enabled' | 'pending';
 }
@@ -44,6 +50,7 @@ export async function loadServices(): Promise<ServicesResult> {
     const { createFakeSurveyApi, DEMO_ANSWERS } = await import('../survey/fakeApi');
     const { createFakeAccountApi } = await import('../account/fakeApi');
     const { createFakeAvatarApi } = await import('../avatar/fakeApi');
+    const { createFakePlannerApi } = await import('../planner/fakeApi');
     const preset = LOUNGE_PRESETS[captureLoungePreset() ?? 'essential'] ?? LOUNGE_PRESETS.essential;
     const store = memoryStore(captureSignedOut() ? {} : { 'pnd.fake.session': DEMO_MEMBER.id });
     return {
@@ -59,6 +66,13 @@ export async function loadServices(): Promise<ServicesResult> {
         avatar: createFakeAvatarApi({
           preset: captureAvatarPreset(),
           rules: captureAvatarPreset() !== 'none',
+        }),
+        planner: createFakePlannerApi({
+          now: fixedNow() ?? new Date(),
+          preset: capturePlannerPreset(),
+          ticks: initialTicks(),
+          maxSteps: captureEssentialPlan() ? 6 : null,
+          maxVisitsPerMonth: captureEssentialPlan() ? 4 : null,
         }),
         store,
         googleSignIn: 'pending',
@@ -79,6 +93,7 @@ export async function loadServices(): Promise<ServicesResult> {
         survey: createSupabaseSurveyApi(client),
         account: createSupabaseAccountApi(client),
         avatar: createSupabaseAvatarApi(client),
+        planner: createSupabasePlannerApi(client),
         store,
         googleSignIn: config.googleSignIn,
       },

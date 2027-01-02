@@ -1,4 +1,15 @@
-import { dayProgress, partOfDay, toDateKeyInZone, validateNewStep } from '@poise/shared';
+import {
+  addDays,
+  dayProgress,
+  isDueOn,
+  partOfDay,
+  plannerFacts,
+  validateNewStep,
+  weekdayOf,
+  type Cadence,
+  type Completion,
+  type Step,
+} from '@poise/shared';
 import {
   Button,
   Card,
@@ -15,21 +26,22 @@ import {
 } from '@poise/ui';
 import { Check } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import {
-  SAMPLE_REMINDERS,
-  SAMPLE_STEPS,
-  hasReminderDueToday,
-  type RoutinePart,
-  type SampleStep,
-} from '../sample/data';
+import type { NewStep, PlannerStatus } from '../planner/PlannerProvider';
+import { doneOn, timeLabel } from '../planner/view';
+import { SAMPLE_REMINDERS, hasReminderDueToday, type RoutinePart } from '../sample/data';
 import { Eyebrow, Screen, TextField } from './parts';
+import { EmptyLine, ListSkeleton, RetryError } from './states';
 
 type View = 'day' | 'week';
 const VIEWS: { value: View; label: string }[] = [
   { value: 'day', label: 'Day' },
   { value: 'week', label: 'Week' },
 ];
-const SCHEDULES = ['Every day', 'Every other day', 'Chosen days'] as const;
+const SCHEDULES: { value: Cadence; label: string }[] = [
+  { value: 'daily', label: 'Every day' },
+  { value: 'every_other_day', label: 'Every other day' },
+  { value: 'weekdays', label: 'Chosen days' },
+];
 
 const PART_LINE: Record<RoutinePart, string> = {
   morning: 'Morning routine',
@@ -38,59 +50,46 @@ const PART_LINE: Record<RoutinePart, string> = {
 };
 
 /** Category dot: skin sage, hair burgundy, nails gold, body and anything else rose. */
-const AREA_DOT: Record<NonNullable<SampleStep['area']>, string> = {
+const AREA_DOT: Record<Step['area'], string> = {
   skin: 'bg-sage',
   hair: 'bg-burgundy',
   nails: 'bg-gold',
   other: 'bg-rose',
 };
 
+/** Monday first, as the week strip shows it; `dow` is 0 = Sunday like the database. */
 const WEEKDAYS = [
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
+  { name: 'Monday', dow: 1 },
+  { name: 'Tuesday', dow: 2 },
+  { name: 'Wednesday', dow: 3 },
+  { name: 'Thursday', dow: 4 },
+  { name: 'Friday', dow: 5 },
+  { name: 'Saturday', dow: 6 },
+  { name: 'Sunday', dow: 0 },
 ] as const;
 
-/** Monday = 0 … Sunday = 6, for the calendar day `now` falls on in Nairobi. */
-function weekdayIndex(now: Date): number {
-  const [y, m, d] = toDateKeyInZone(now).split('-').map(Number) as [number, number, number];
-  return (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
-}
-
-/** The weekday a weekly step names in its detail ("Saturdays"), or null when it names none. */
-function weeklyDay(step: SampleStep): number | null {
-  const i = WEEKDAYS.findIndex((day) => step.detail.startsWith(day));
-  return i >= 0 ? i : null;
-}
-
-/** Her steps for one weekday: every daily step, plus weekly ones on their day (or undated). */
-function stepsForDay(steps: SampleStep[], weekday: number): SampleStep[] {
-  return steps.filter((s) => {
-    if (s.part !== 'weekly') return true;
-    const day = weeklyDay(s);
-    return day === null || day === weekday;
-  });
-}
+const stepsOn = (steps: Step[], date: string) => steps.filter((s) => isDueOn(s, date));
 
 const summary = (done: number, total: number) =>
   total === 0 ? 'No steps today yet' : `${done} of ${total} done today`;
 
 export interface RoutinesProps {
-  done: Record<string, boolean>;
-  onToggle: (id: string, next: boolean) => void;
-  /** Her steps (sample steps plus any she added, until Phase 3). */
-  steps?: SampleStep[];
+  /** Her active steps. */
+  steps: Step[];
+  /** Her ticks (the last 60 days). */
+  completions: Completion[];
+  /** YYYY-MM-DD in her time zone. */
+  today: string;
   now?: Date;
-  /** Her plan's step limit; null means unlimited. */
+  status?: PlannerStatus;
+  onRetry?: () => void;
+  onToggle: (id: string, next: boolean) => void;
+  /** Her plan's step limit (checked here first; the server has the last word). */
   maxSteps?: number | null;
-  /** Adds a step she typed (already checked against her plan). */
-  onAddStep?: (step: Pick<SampleStep, 'name' | 'time' | 'part'>) => void;
-  /** Saves an edited step. */
-  onUpdateStep?: (step: SampleStep) => void;
+  /** Saves a new step; resolves to an error message, or null once saved. */
+  onAddStep?: (step: NewStep) => Promise<string | null>;
+  onUpdateStep?: (step: Step) => void;
+  onDeleteStep?: (id: string) => void;
   /** Opens Reminders (the bell). */
   onOpenReminders?: () => void;
   /** Shows the bell's dot. */
@@ -99,53 +98,74 @@ export interface RoutinesProps {
 }
 
 export function Routines({
-  done,
-  onToggle,
-  steps: allSteps = SAMPLE_STEPS,
+  steps: allSteps,
+  completions,
+  today,
   now = new Date(),
+  status = 'ready',
+  onRetry = () => {},
+  onToggle,
   maxSteps = null,
-  onAddStep = () => {},
+  onAddStep = async () => null,
   onUpdateStep = () => {},
+  onDeleteStep = () => {},
   onOpenReminders = () => {},
   reminderDue = hasReminderDueToday(SAMPLE_REMINDERS),
   initialView = 'day',
 }: RoutinesProps) {
   const [view, setView] = useState<View>(initialView);
-  const today = weekdayIndex(now);
-  const [selectedDay, setSelectedDay] = useState(today);
+  const todayIndex = (weekdayOf(today) + 6) % 7;
+  const weekStart = addDays(today, -todayIndex);
+  const [selectedDay, setSelectedDay] = useState(todayIndex);
   const [quickName, setQuickName] = useState('');
   const [quickError, setQuickError] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<{ step: SampleStep | null } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [sheet, setSheet] = useState<{ step: Step | null } | null>(null);
 
-  const todaySteps = stepsForDay(allSteps, today);
+  const done = doneOn(completions, today);
+  const todaySteps = stepsOn(allSteps, today);
   const progress = dayProgress(todaySteps.filter((s) => done[s.id]).length, todaySteps.length);
   const partNow: RoutinePart = partOfDay(now) === 'morning' ? 'morning' : 'evening';
+  const streak = plannerFacts(allSteps, completions, today).streak;
+  const ready = status === 'ready';
 
-  function quickAdd(e: FormEvent) {
+  async function quickAdd(e: FormEvent) {
     e.preventDefault();
     const check = validateNewStep(quickName, allSteps.length, maxSteps);
     if (!check.ok) {
       setQuickError(check.message);
       return;
     }
-    onAddStep({ name: check.name, time: 'Any time', part: partNow });
+    setBusy(true);
+    const message = await onAddStep({ name: check.name, part: partNow });
+    setBusy(false);
+    if (message) {
+      setQuickError(message);
+      return;
+    }
     setQuickName('');
     setQuickError(null);
   }
 
-  // Sample week: days before today complete, today follows her ticks, later days empty.
-  const week = WEEKDAYS.map((name, i) => ({
-    label: name.charAt(0),
-    name,
-    fill: i < today ? 1 : i === today ? progress.fraction : 0,
-    isToday: i === today,
-  }));
+  // Past days and today fill with her real ticks; later days stay empty.
+  const week = WEEKDAYS.map(({ name }, i) => {
+    const date = addDays(weekStart, i);
+    const due = stepsOn(allSteps, date);
+    const ticked = doneOn(completions, date);
+    const share = due.length === 0 ? 0 : due.filter((s) => ticked[s.id]).length / due.length;
+    return {
+      label: name.charAt(0),
+      name,
+      fill: i <= todayIndex ? share : 0,
+      isToday: i === todayIndex,
+    };
+  });
 
   return (
     <Screen withHeader>
       <PageHeader
         title="Routines"
-        subtitle={summary(progress.done, progress.total)}
+        subtitle={ready ? summary(progress.done, progress.total) : undefined}
         actions={<HeaderBell due={reminderDue} onPress={onOpenReminders} size="lg" />}
       />
       <Segmented
@@ -157,59 +177,72 @@ export function Routines({
         className="mt-2"
       />
 
-      {view === 'day' ? (
-        <>
-          <ProgressRingCard className="mt-4" done={progress.done} total={progress.total} />
-          <Checklist
-            steps={todaySteps}
-            done={done}
+      {status === 'loading' && <ListSkeleton label="Loading your routines" rows={4} />}
+      {status === 'error' && <RetryError onRetry={onRetry} />}
+      {ready &&
+        (view === 'day' ? (
+          <>
+            <ProgressRingCard className="mt-4" done={progress.done} total={progress.total} />
+            {allSteps.length === 0 ? (
+              <EmptyLine body="Add your first step below." />
+            ) : (
+              <Checklist
+                steps={todaySteps}
+                done={done}
+                onToggle={onToggle}
+                onOpen={(step) => setSheet({ step })}
+              />
+            )}
+            <form onSubmit={(e) => void quickAdd(e)} className="mt-3" noValidate>
+              <div className="flex items-center gap-2">
+                <input
+                  aria-label="Add a step for today"
+                  placeholder="Add a step for today"
+                  value={quickName}
+                  maxLength={80}
+                  onChange={(e) => {
+                    setQuickName(e.target.value);
+                    setQuickError(null);
+                  }}
+                  className="min-h-12 min-w-0 flex-1 rounded-[var(--radius-field)] border border-line bg-surface px-4 text-[15px] text-plum placeholder:text-muted/70"
+                />
+                <Button
+                  type="submit"
+                  disabled={busy || quickName.trim().length === 0}
+                  className="min-h-12"
+                >
+                  Add
+                </Button>
+              </div>
+              {quickError && (
+                <InlineAlert tone="error" className="mt-2">
+                  {quickError}
+                </InlineAlert>
+              )}
+            </form>
+            <Button
+              variant="dashed"
+              block
+              className="mt-3 min-h-14"
+              onClick={() => setSheet({ step: null })}
+            >
+              Add a step with a time
+            </Button>
+          </>
+        ) : (
+          <WeekView
+            week={week}
+            weekStart={weekStart}
+            today={todayIndex}
+            selected={selectedDay}
+            onSelect={setSelectedDay}
+            steps={allSteps}
+            completions={completions}
+            streak={streak}
             onToggle={onToggle}
             onOpen={(step) => setSheet({ step })}
           />
-          <form onSubmit={quickAdd} className="mt-3" noValidate>
-            <div className="flex items-center gap-2">
-              <input
-                aria-label="Add a step for today"
-                placeholder="Add a step for today"
-                value={quickName}
-                maxLength={80}
-                onChange={(e) => {
-                  setQuickName(e.target.value);
-                  setQuickError(null);
-                }}
-                className="min-h-12 min-w-0 flex-1 rounded-[var(--radius-field)] border border-line bg-surface px-4 text-[15px] text-plum placeholder:text-muted/70"
-              />
-              <Button type="submit" disabled={quickName.trim().length === 0} className="min-h-12">
-                Add
-              </Button>
-            </div>
-            {quickError && (
-              <InlineAlert tone="error" className="mt-2">
-                {quickError}
-              </InlineAlert>
-            )}
-          </form>
-          <Button
-            variant="dashed"
-            block
-            className="mt-3 min-h-14"
-            onClick={() => setSheet({ step: null })}
-          >
-            Add a step with a time
-          </Button>
-        </>
-      ) : (
-        <WeekView
-          week={week}
-          today={today}
-          selected={selectedDay}
-          onSelect={setSelectedDay}
-          steps={allSteps}
-          done={done}
-          onToggle={onToggle}
-          onOpen={(step) => setSheet({ step })}
-        />
-      )}
+        ))}
 
       <StepSheet
         key={sheet?.step?.id ?? (sheet ? 'new' : 'closed')}
@@ -217,11 +250,20 @@ export function Routines({
         step={sheet?.step ?? null}
         onClose={() => setSheet(null)}
         validate={(name) => validateNewStep(name, allSteps.length, maxSteps)}
-        onSave={(values) => {
-          const editing = sheet?.step;
-          if (editing) onUpdateStep({ ...editing, name: values.name, time: values.time });
-          else onAddStep({ name: values.name, time: values.time, part: partNow });
+        onDelete={(id) => {
+          onDeleteStep(id);
           setSheet(null);
+        }}
+        onSave={async (values) => {
+          const editing = sheet?.step;
+          if (editing) {
+            onUpdateStep({ ...editing, ...values });
+          } else {
+            const message = await onAddStep({ ...values, part: partNow });
+            if (message) return message;
+          }
+          setSheet(null);
+          return null;
         }}
       />
     </Screen>
@@ -235,11 +277,11 @@ function Checklist({
   onOpen,
   readOnlyDone,
 }: {
-  steps: SampleStep[];
+  steps: Step[];
   done: Record<string, boolean>;
   onToggle?: (id: string, next: boolean) => void;
-  onOpen?: (step: SampleStep) => void;
-  /** Week view, another day: no ticks, a quiet check when that day was complete. */
+  onOpen?: (step: Step) => void;
+  /** Week view, a past day: no ticks, a quiet check on each step she did. */
   readOnlyDone?: boolean;
 }) {
   if (steps.length === 0) {
@@ -266,11 +308,8 @@ function Checklist({
                 <span
                   aria-hidden="true"
                   data-testid="area-dot"
-                  data-area={step.area ?? 'other'}
-                  className={cn(
-                    'h-2.5 w-2.5 shrink-0 rounded-full',
-                    AREA_DOT[step.area ?? 'other'],
-                  )}
+                  data-area={step.area}
+                  className={cn('h-2.5 w-2.5 shrink-0 rounded-full', AREA_DOT[step.area])}
                 />
                 <span className="min-w-0 flex-1">
                   <span
@@ -282,7 +321,7 @@ function Checklist({
                     {step.name}
                   </span>
                   <span className="block text-[13px] text-muted">
-                    {PART_LINE[step.part]} · {step.time}
+                    {PART_LINE[step.part]} · {timeLabel(step)}
                   </span>
                 </span>
               </button>
@@ -294,7 +333,8 @@ function Checklist({
                   label={step.name}
                 />
               ) : (
-                readOnlyDone && (
+                readOnlyDone &&
+                isDone && (
                   <span className="flex h-12 w-12 items-center justify-center text-sage">
                     <Check aria-label="Done" className="h-5 w-5" strokeWidth={2.4} />
                   </span>
@@ -310,24 +350,30 @@ function Checklist({
 
 function WeekView({
   week,
+  weekStart,
   today,
   selected,
   onSelect,
   steps,
-  done,
+  completions,
+  streak,
   onToggle,
   onOpen,
 }: {
   week: { label: string; name: string; fill: number; isToday: boolean }[];
+  weekStart: string;
   today: number;
   selected: number;
   onSelect: (day: number) => void;
-  steps: SampleStep[];
-  done: Record<string, boolean>;
+  steps: Step[];
+  completions: Completion[];
+  streak: number;
   onToggle: (id: string, next: boolean) => void;
-  onOpen: (step: SampleStep) => void;
+  onOpen: (step: Step) => void;
 }) {
-  const daySteps = stepsForDay(steps, selected);
+  const date = addDays(weekStart, selected);
+  const daySteps = stepsOn(steps, date);
+  const done = doneOn(completions, date);
   const isToday = selected === today;
   return (
     <>
@@ -335,7 +381,11 @@ function WeekView({
       <Card className="-mx-4 mt-4 px-0 pt-4 pb-3">
         <div className="mb-3 flex items-baseline justify-between px-5">
           <Eyebrow>This week</Eyebrow>
-          <span className="text-[14px] font-semibold text-burgundy">12 day streak</span>
+          {streak > 0 && (
+            <span className="text-[14px] font-semibold text-burgundy">
+              {streak === 1 ? '1 day streak' : `${streak} day streak`}
+            </span>
+          )}
         </div>
         {/* 13 px + half a 22 px drop = the centre of a 48 px day button below. */}
         <DewdropWeek days={week} className="px-[13px]" />
@@ -358,12 +408,12 @@ function WeekView({
         </div>
       </Card>
       <h2 className="mt-6 mb-1 ps-1 text-[15px] font-semibold text-plum">
-        {isToday ? 'Today' : WEEKDAYS[selected]}
+        {isToday ? 'Today' : WEEKDAYS[selected]!.name}
       </h2>
       {isToday ? (
         <Checklist steps={daySteps} done={done} onToggle={onToggle} onOpen={onOpen} />
       ) : (
-        <Checklist steps={daySteps} done={{}} readOnlyDone={selected < today} />
+        <Checklist steps={daySteps} done={done} readOnlyDone={selected < today} />
       )}
     </>
   );
@@ -375,26 +425,44 @@ function StepSheet({
   onClose,
   validate,
   onSave,
+  onDelete,
 }: {
   open: boolean;
-  step: SampleStep | null;
+  step: Step | null;
   onClose: () => void;
   validate: (name: string) => ReturnType<typeof validateNewStep>;
-  onSave: (values: { name: string; time: string }) => void;
+  onSave: (
+    values: Pick<Step, 'name' | 'reminderTime' | 'cadence' | 'weekdays'>,
+  ) => Promise<string | null>;
+  onDelete: (id: string) => void;
 }) {
   const [name, setName] = useState(step?.name ?? '');
-  const [time, setTime] = useState('');
-  const [schedule, setSchedule] = useState<(typeof SCHEDULES)[number]>('Every day');
+  const [time, setTime] = useState(step?.reminderTime ?? '');
+  const [cadence, setCadence] = useState<Cadence>(step?.cadence ?? 'daily');
+  const [days, setDays] = useState<number[]>(step?.weekdays ?? []);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  function save() {
+  async function save() {
     // Editing keeps her count the same, so only the name rules apply.
     const check = step ? validateNewStep(name, 0, null) : validate(name);
     if (!check.ok) {
       setError(check.message);
       return;
     }
-    onSave({ name: check.name, time: time ? formatTime(time) : (step?.time ?? 'Any time') });
+    if (cadence === 'weekdays' && days.length === 0) {
+      setError('Choose at least one day.');
+      return;
+    }
+    setBusy(true);
+    const message = await onSave({
+      name: check.name,
+      reminderTime: time || null,
+      cadence,
+      weekdays: cadence === 'weekdays' ? [...days].sort() : [],
+    });
+    setBusy(false);
+    if (message) setError(message);
   }
 
   return (
@@ -415,25 +483,49 @@ function StepSheet({
           <span className="mb-2 block text-[13px] font-semibold text-muted">How often</span>
           <div className="flex flex-wrap gap-2">
             {SCHEDULES.map((s) => (
-              <Chip key={s} selected={schedule === s} onToggle={() => setSchedule(s)}>
-                {s}
+              <Chip
+                key={s.value}
+                selected={cadence === s.value}
+                onToggle={() => {
+                  setCadence(s.value);
+                  setError(null);
+                }}
+              >
+                {s.label}
               </Chip>
             ))}
           </div>
+          {cadence === 'weekdays' && (
+            <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Days">
+              {WEEKDAYS.map((d) => (
+                <Chip
+                  key={d.name}
+                  selected={days.includes(d.dow)}
+                  onToggle={() => {
+                    setDays((current) =>
+                      current.includes(d.dow)
+                        ? current.filter((x) => x !== d.dow)
+                        : [...current, d.dow],
+                    );
+                    setError(null);
+                  }}
+                >
+                  {d.name.slice(0, 3)}
+                </Chip>
+              ))}
+            </div>
+          )}
         </div>
         {error && <InlineAlert tone="error">{error}</InlineAlert>}
-        <Button block onClick={save} disabled={name.trim().length === 0}>
+        <Button block onClick={() => void save()} disabled={busy || name.trim().length === 0}>
           Save step
         </Button>
+        {step && (
+          <Button variant="ghost" block className="min-h-12" onClick={() => onDelete(step.id)}>
+            Delete step
+          </Button>
+        )}
       </div>
     </Sheet>
   );
-}
-
-/** "21:05" -> "9:05 PM", the way sample steps show their time. */
-function formatTime(hhmm: string): string {
-  const [h = 0, m = 0] = hhmm.split(':').map(Number);
-  const meridiem = h >= 12 ? 'PM' : 'AM';
-  const hour = h % 12 === 0 ? 12 : h % 12;
-  return `${hour}:${String(m).padStart(2, '0')} ${meridiem}`;
 }

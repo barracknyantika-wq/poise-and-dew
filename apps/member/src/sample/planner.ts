@@ -31,7 +31,7 @@ function dueOn(steps: SampleStep[], key: string): SampleStep[] {
  * Whether a past step was ticked. The last 12 days are all done (her 12 day streak), day 13
  * missed one, and before that a steady pattern: about 4 in 5.
  */
-function pastDone(offset: number, index: number): boolean {
+export function pastDone(offset: number, index: number): boolean {
   if (offset <= 12) return true;
   if (offset === 13) return index !== 1;
   const n = (offset * 7 + index * 3) % 10;

@@ -1,33 +1,74 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import type { Completion, Step } from '@poise/shared';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
-import { SAMPLE_STEPS, type SampleStep } from '../sample/data';
-import { Routines } from './Routines';
+import { sampleSteps } from '../planner/fakeApi';
+import type { NewStep } from '../planner/PlannerProvider';
+import { Routines, type RoutinesProps } from './Routines';
 
 // Tuesday 22 December 2026, 11:30 in Nairobi: 4 morning and 3 evening steps are today's.
 const NOW = new Date('2026-12-22T11:30:00+03:00');
+const TODAY = '2026-12-22';
 const TODAY_IDS = ['m1', 'm2', 'm3', 'm4', 'e1', 'e2', 'e3'];
+const SAMPLE = sampleSteps(TODAY);
 
 function Harness({
-  steps: initialSteps = SAMPLE_STEPS,
+  steps: initialSteps = SAMPLE,
   done: initialDone = {},
+  completions: initialCompletions,
   maxSteps = null,
+  addResult = null,
+  ...rest
 }: {
-  steps?: SampleStep[];
+  steps?: Step[];
   done?: Record<string, boolean>;
+  completions?: Completion[];
   maxSteps?: number | null;
-}) {
+  addResult?: string | null;
+} & Partial<RoutinesProps>) {
   const [steps, setSteps] = useState(initialSteps);
-  const [done, setDone] = useState(initialDone);
+  const [completions, setCompletions] = useState<Completion[]>(
+    initialCompletions ??
+      Object.keys(initialDone)
+        .filter((id) => initialDone[id])
+        .map((stepId) => ({ stepId, date: TODAY })),
+  );
+  const add = async (s: NewStep) => {
+    if (addResult) return addResult;
+    setSteps((current) => [
+      ...current,
+      {
+        ...SAMPLE[0]!,
+        id: `new-${current.length}`,
+        name: s.name,
+        part: s.part,
+        detail: null,
+        area: 'other',
+        reminderTime: s.reminderTime ?? null,
+        cadence: s.cadence ?? 'daily',
+        weekdays: s.weekdays ?? [],
+        startDate: TODAY,
+      },
+    ]);
+    return null;
+  };
   return (
     <Routines
       now={NOW}
+      today={TODAY}
       steps={steps}
-      done={done}
+      completions={completions}
       maxSteps={maxSteps}
-      onToggle={(id, next) => setDone((d) => ({ ...d, [id]: next }))}
-      onAddStep={(s) =>
-        setSteps((current) => [...current, { id: `new-${current.length}`, detail: '', ...s }])
+      onToggle={(id, next) =>
+        setCompletions((c) =>
+          next
+            ? [...c, { stepId: id, date: TODAY }]
+            : c.filter((x) => !(x.stepId === id && x.date === TODAY)),
+        )
       }
+      onAddStep={add}
+      onUpdateStep={(step) => setSteps((c) => c.map((x) => (x.id === step.id ? step : x)))}
+      onDeleteStep={(id) => setSteps((c) => c.filter((x) => x.id !== id))}
+      {...rest}
     />
   );
 }
@@ -36,11 +77,11 @@ const ring = () => screen.getByTestId('ring-card');
 const allDone = (ids: string[]) => Object.fromEntries(ids.map((id) => [id, true]));
 
 describe('Routines Day view (task 1.12)', () => {
-  it('ring: 0 of 0 says there are no steps yet', () => {
+  it('ring: 0 of 0 says there are no steps yet, with the calm empty state', () => {
     render(<Harness steps={[]} />);
     expect(ring()).toHaveAccessibleName('No steps today yet');
     expect(within(ring()).getByText('0')).toBeInTheDocument();
-    expect(screen.getByText('No steps for this day.')).toBeInTheDocument();
+    expect(screen.getByText('Nothing planned yet')).toBeInTheDocument();
   });
 
   it('ring: 3 left after ticking 4 of 7', () => {
@@ -104,10 +145,10 @@ describe('Routines quick add', () => {
     expect(add()).toBeDisabled();
   });
 
-  it('adds a trimmed step to today and clears the field', () => {
+  it('adds a trimmed step to today and clears the field', async () => {
     render(<Harness />);
     fireEvent.change(field(), { target: { value: '  Lip balm  ' } });
-    fireEvent.click(add());
+    await act(async () => fireEvent.click(add()));
     expect(screen.getByText('Lip balm')).toBeInTheDocument();
     expect(field()).toHaveValue('');
     expect(ring()).toHaveAccessibleName('0 of 8 done, 8 left today');
@@ -121,5 +162,65 @@ describe('Routines quick add', () => {
       'Your plan allows 6 routine steps. Upgrade for more.',
     );
     expect(screen.queryByText('Lip balm', { selector: 'span' })).toBeNull();
+  });
+});
+
+describe('Routines on real data (task 1.13)', () => {
+  it('shows the server refusal in its own words and keeps what she typed', async () => {
+    render(<Harness addResult="Your plan allows 6 routine steps. Upgrade for more." />);
+    const field = screen.getByRole('textbox', { name: 'Add a step for today' });
+    fireEvent.change(field, { target: { value: 'Lip balm' } });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Add' })));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Your plan allows 6 routine steps. Upgrade for more.',
+    );
+    expect(field).toHaveValue('Lip balm');
+  });
+
+  it('edits the schedule to chosen days and deletes a step', async () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Night serum' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Chosen days' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save step' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose at least one day.');
+    fireEvent.click(screen.getByRole('button', { name: 'Fri' }));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save step' })));
+    // Tuesday is not a Friday, so the step leaves today's list.
+    expect(screen.queryByText('Night serum')).toBeNull();
+    expect(ring()).toHaveAccessibleName('0 of 6 done, 6 left today');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Cleansing balm' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete step' }));
+    expect(screen.queryByText('Cleansing balm')).toBeNull();
+    expect(ring()).toHaveAccessibleName('0 of 5 done, 5 left today');
+  });
+
+  it('the week fills from her ticks, shows her streak, and past days show what she did', () => {
+    // Monday 21st: everything due was done; Sunday 20th too. Today has one tick.
+    const mondayDue = ['m1', 'm2', 'm3', 'm4', 'e1', 'e2', 'e3'];
+    const sundayDue = mondayDue;
+    const completions: Completion[] = [
+      ...mondayDue.map((stepId) => ({ stepId, date: '2026-12-21' })),
+      ...sundayDue.map((stepId) => ({ stepId, date: '2026-12-20' })),
+      { stepId: 'm1', date: TODAY },
+    ];
+    render(<Harness completions={completions} initialView="week" />);
+    expect(screen.getByText('2 day streak')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Monday' }));
+    expect(screen.getAllByLabelText('Done')).toHaveLength(7);
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+  });
+
+  it('loading shows a skeleton; an error offers Retry', () => {
+    const retry = vi.fn();
+    const { rerender } = render(<Harness status="loading" />);
+    expect(screen.getByRole('status', { name: 'Loading your routines' })).toBeInTheDocument();
+    expect(screen.queryByTestId('ring-card')).toBeNull();
+    rerender(<Harness status="error" onRetry={retry} />);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'We could not load this. Check your connection and try again.',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(retry).toHaveBeenCalledOnce();
   });
 });

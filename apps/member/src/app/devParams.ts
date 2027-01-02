@@ -87,6 +87,12 @@ export function captureEssentialPlan(): boolean {
   return import.meta.env.VITE_CAPTURE === 'true' && param('plan') === 'essential';
 }
 
+/** Screenshot build only: the planner state (?planner=ready|empty|loading|error, task 1.13). */
+export function capturePlannerPreset(): 'ready' | 'empty' | 'loading' | 'error' {
+  const raw = import.meta.env.VITE_CAPTURE === 'true' ? param('planner') : null;
+  return raw === 'empty' || raw === 'loading' || raw === 'error' ? raw : 'ready';
+}
+
 export function captureSurveyEmpty(): boolean {
   return import.meta.env.VITE_CAPTURE === 'true' && param('survey') === 'empty';
 }

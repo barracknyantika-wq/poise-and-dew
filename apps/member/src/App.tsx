@@ -8,6 +8,7 @@ import { LoungeProvider } from './lounge/LoungeProvider';
 import { SurveyProvider } from './survey/SurveyProvider';
 import { AccountProvider } from './account/AccountProvider';
 import { AvatarProvider } from './avatar/AvatarProvider';
+import { PlannerApiProvider } from './planner/PlannerProvider';
 
 export default function App({ services }: { services: ServicesResult }) {
   return (
@@ -23,7 +24,12 @@ export default function App({ services }: { services: ServicesResult }) {
               <LoungeProvider api={services.services.lounge}>
                 <AccountProvider api={services.services.account}>
                   <AvatarProvider api={services.services.avatar} store={services.services.store}>
-                    <AppRoot />
+                    <PlannerApiProvider
+                      api={services.services.planner}
+                      store={services.services.store}
+                    >
+                      <AppRoot />
+                    </PlannerApiProvider>
                   </AvatarProvider>
                 </AccountProvider>
               </LoungeProvider>

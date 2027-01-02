@@ -3,10 +3,11 @@ import App from '../App';
 import { markSplashShown } from '../app/splash';
 import { DEMO_MEMBER } from '../auth/fakeApi';
 import { LOUNGE_PRESETS } from '../lounge/fakeApi';
-import { SAMPLE_INITIAL_DONE, SAMPLE_STEPS, sampleVisitCount } from '../sample/data';
+import { sampleVisitCount } from '../sample/data';
 import { testServices } from '../test/services';
 import { Calendar } from './Calendar';
 import { Routines } from './Routines';
+import { sampleSteps } from '../planner/fakeApi';
 
 const NOW = new Date('2026-12-22T11:30:00+03:00');
 const header = () => screen.getByTestId('page-header');
@@ -15,7 +16,13 @@ describe('page headers on the tabs (task 1.8)', () => {
   it('Routines: "done today" from the real ticks, in the header and the ring (task 1.12)', () => {
     // Tuesday: 4 morning and 3 evening steps; the weekly ones fall on Wednesday and Saturday.
     render(
-      <Routines done={SAMPLE_INITIAL_DONE} onToggle={() => {}} steps={SAMPLE_STEPS} now={NOW} />,
+      <Routines
+        completions={['m1', 'm2', 'm3'].map((stepId) => ({ stepId, date: '2026-12-22' }))}
+        onToggle={() => {}}
+        steps={sampleSteps('2026-12-22')}
+        today="2026-12-22"
+        now={NOW}
+      />,
     );
     expect(screen.getByRole('heading', { level: 1, name: 'Routines' })).toBeInTheDocument();
     expect(header()).toHaveTextContent('3 of 7 done today');
