@@ -611,10 +611,15 @@ try {
     await pick('Combination');
     await shot('step2');
     await next();
-    await pick('4C');
+    // Task 1.14: hair pattern and nail type are picture cards.
+    await evaluate(
+      `(() => { document.querySelector('[data-testid="image-option-4c"]').click(); return true; })()`,
+    );
     await pick('High Porosity');
     await pick('Balanced Scalp');
-    await pick('Gel, Acrylic');
+    await evaluate(
+      `(() => { document.querySelector('[data-testid="image-option-enhanced"]').click(); return true; })()`,
+    );
     await shot('step3');
     await next();
     await pick('Once a week', 0);
@@ -859,7 +864,7 @@ try {
     await wait(300);
     await click('Confirm my email');
     await wait(2000);
-    await expectText('Welcome to Poise and Dew, Wanjiru.', 'welcome');
+    await expectText('Welcome, Wanjiru.', 'welcome');
     await shot('welcome');
 
     await navigate(`auth=signed_out&splash=0&now=${NOW}`, 1400);
@@ -875,10 +880,7 @@ try {
 
     // The removed notice.
     await navigate(`screen=me&avatar=removed&now=${NOW}`, 1600);
-    await expectText(
-      'Your photo was removed because it did not follow the picture rules.',
-      'removed',
-    );
+    await expectText('Your photo was removed for breaking the rules.', 'removed');
     await shot('removed_notice');
 
     // No photo yet: the rules card, then the crop screen.
@@ -960,7 +962,7 @@ try {
     await wait(2000);
     await click("Let's begin");
     await wait(1400);
-    await expectText('Members of the Lounge will see it next to your nickname.', 'photo step');
+    await expectText('Shown next to your nickname in the Lounge.', 'photo step');
     await shot('photo_step');
     await click('Skip for now');
     await wait(1600);
@@ -1112,6 +1114,100 @@ try {
     await wait(1000);
     await expectText('Reminders', 'sheet');
     await shot('calendar_add_visit');
+  }
+
+  if (want('task114')) {
+    // ---- 3k. Task 1.14: Welcome, the photo step and rules card, Me, survey picture cards ----
+    ensure(join(outDir, 'screens'));
+    const shots = join(outDir, 'screens');
+    await metrics(390, 844);
+    const wait = (ms) => sleep(ms);
+    const audit48 = async (screenName) => {
+      const small =
+        await evaluate(`(() => [...document.querySelectorAll('button, input:not([type="file"]), a, [role="switch"], [role="tab"], [role="radio"]')]
+        .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[aria-hidden="true"]'); })
+        .map((el) => { const r = el.getBoundingClientRect(); return { name: (el.getAttribute('aria-label') || el.textContent || el.type || '').trim().slice(0, 40), w: Math.round(r.width), h: Math.round(r.height) }; })
+        .filter((t) => t.w < 48 || t.h < 48))()`);
+      if (small.length)
+        throw new Error(`${screenName}: targets under 48 px ${JSON.stringify(small)}`);
+    };
+    const shot = async (name, { audit = true } = {}) => {
+      await screenshot(join(shots, `28_${name}_390.png`));
+      if (audit) await audit48(name);
+      console.log(`task 1.14 ${name}`);
+    };
+    const expectText = async (text, where) => {
+      const ok = await evaluate(`document.body.innerText.includes(${JSON.stringify(text)})`);
+      if (!ok) throw new Error(`${where}: missing "${text}"`);
+    };
+    const press = (selector) =>
+      evaluate(
+        `(() => { document.querySelector(${JSON.stringify(selector)}).click(); return true; })()`,
+      );
+    const scrollTo = (selector) =>
+      evaluate(
+        `(() => { document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: 'start' }); window.scrollBy(0, -16); return true; })()`,
+      );
+
+    // Sign up with a name typed in capitals: Welcome shows it in Title Case.
+    await navigate(`auth=signed_out&splash=0&now=${NOW}`, 1400);
+    await click('Get started');
+    await wait(1200);
+    await typeInto('First name', 'NIFA');
+    await typeInto('Email', 'nifa@example.test');
+    await typeInto('Password', 'dew-every-day');
+    await evaluate('(() => { document.activeElement.blur(); return true; })()');
+    await click('Create account');
+    await wait(1400);
+    await evaluate(
+      `(() => { document.querySelector('[aria-label="Digit 1 of 6"]').focus(); return true; })()`,
+    );
+    await send('Input.insertText', { text: '123456' });
+    await wait(300);
+    await click('Confirm my email');
+    await wait(2400);
+    await expectText('Welcome, Nifa.', 'welcome');
+    await shot('welcome');
+
+    // The photo step, then the rules card.
+    await click("Let's begin");
+    await wait(1400);
+    await expectText('Shown next to your nickname in the Lounge.', 'photo step');
+    await shot('photo_step');
+    await click('Choose a photo');
+    await wait(1000);
+    await expectText('Full rules in the Terms', 'rules card');
+    await shot('rules_card');
+
+    // Me, top and scrolled.
+    await navigate(`screen=me&now=${NOW}`, 1800);
+    await expectText('Your beauty journey', 'me');
+    await shot('me_top');
+    await scrollTo('#beauty-profile');
+    await wait(700);
+    await expectText('Look good. Feel great.', 'me scrolled');
+    await shot('me_scrolled');
+    await evaluate(
+      '(() => { window.scrollTo(0, document.documentElement.scrollHeight); return true; })()',
+    );
+    await wait(700);
+    await expectText('Beauty. Wellness. You.', 'me bottom');
+    await shot('me_bottom');
+
+    // Survey step 3 without pictures: the rose code tiles. (With pictures: rerun once the
+    // files are in apps/member/src/assets/survey/.)
+    await navigate(`screen=survey&survey=empty&now=${NOW}`, 1200);
+    for (let i = 0; i < 2; i++) {
+      await click('Continue');
+      await wait(700);
+    }
+    await press('[data-testid="image-option-3b"]');
+    await wait(500);
+    await shot('survey_hair');
+    await scrollTo('[role="radiogroup"][aria-label="Nail Type"]');
+    await press('[data-testid="image-option-enhanced"]');
+    await wait(700);
+    await shot('survey_nails');
   }
 
   if (want('reduced')) {

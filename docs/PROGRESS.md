@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 2 Jan 2027 (task 1.12)
+Last updated: 2 Jan 2027 (task 1.14)
 
 ## Done
 
@@ -140,11 +140,30 @@ Last updated: 2 Jan 2027 (task 1.12)
   - Screens: `docs/design/built/screens/27_*` at 390 x 844 (48 px audit).
   - Vitest total 63 files, 631 tests.
 
+- **Task 1.14: photo capture fix, shorter photo wording, new Welcome, Me redesign, survey picture cards** (2 Jan 2027). No migration.
+  - Photo: Take a photo opens the camera and Choose a photo the Android photo picker, through `@capacitor/camera` 9.0.2 (file inputs stay for the browser). After I agree the camera opens straight away. The rules consent is saved on its own first; without migration 0400 the upload still works. Every failure shows a code, E1 to E9. Android: CAMERA permission, camera not required. pgTAP `photo_upload.test.sql` (10).
+  - Shorter photo step and rules card (three lines and "Full rules in the Terms").
+  - `displayName()`: NIFA or nifa shows as Nifa everywhere; the stored name is unchanged.
+  - New Welcome (dewdrop with ripples, three tiles) and the Me redesign (bell, profile card, plan card, stats, beauty profile, settings with subtitles, tagline).
+  - Survey: hair pattern and nail type are picture cards; until the 17 photos arrive they show rose code tiles. List and spec in `docs/design/survey-images.md`.
+  - Screens: `docs/design/built/screens/28_*` at 390 x 844 (48 px audit).
+  - Vitest total 68 files, 675 tests.
+
 ## In progress
 
 - Waiting on your font choice; then remove the switcher (`apps/member/src/app/fontSwitcher.ts`, `fontParam`, `packages/ui/src/fonts/`) and the unused @fontsource packages.
 
 ## Next
+
+- Your phone test of task 1.14 (debug APK from CI; no migration needed):
+  - Me, tap the photo, Take a photo: the camera opens (the first time Android asks for camera access). Take one, crop, Use photo: it shows on Me and Today;
+  - Choose from gallery: the Android photo picker opens, one photo;
+  - deny camera access in Android settings, then Take a photo: "Camera access is off ... (E7)";
+  - any failure shows a code in brackets; send me the code;
+  - a new account with the name in capitals: Welcome says "Welcome, Nifa.";
+  - Me: the bell, the plan chip and Manage open the right screens.
+- You: the 17 survey photos (`docs/design/survey-images.md`), then I rerun `node scripts/capture.mjs --only=task114` for the "with pictures" screenshots. And `docs/design/reference/me-reference.png` if you want Me checked against it.
+- Terms of Use: the full picture rules now live there only (the card links to them).
 
 - You push migration `20270102000100_planner_data.sql` after `20270101000400_lounge_photos.sql` (dry run first). Until it is live, the real app cannot read or save routines, ticks or visits: each list shows "We could not load this" with Retry, and taps wait in the queue.
 - Your phone test of task 1.13 (after the push):

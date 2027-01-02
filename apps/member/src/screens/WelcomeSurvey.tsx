@@ -731,7 +731,7 @@ export function WelcomeSurvey({
               type="button"
               onClick={() => dispatch({ type: 'skip' })}
               disabled={busy !== null}
-              className="-me-2 min-h-12 cursor-pointer px-2 text-[15px] text-muted"
+              className="-me-2 min-h-12 min-w-12 cursor-pointer px-2 text-[15px] text-muted"
             >
               Skip
             </button>

@@ -278,3 +278,18 @@ Deviations from the task 1.10 brief, and choices the brief left open:
 - **Reminders screen**: the Coming up list is read only and shows her pending reminder rows. The old per-row switches went (they were never saved). The bell's dot means a reminder arrives today.
 - **48 px**: the new chips (reminder choices, schedule, days), "Not for me", Retry and the product card buttons are 48 px. Today's header and tabs are the build 103 design at 44 px, unchanged as the brief asked.
 
+
+## 2 Jan 2027: Task 1.14, photo capture fix, Welcome, Me, survey pictures
+
+- **Camera plugin calls: `takePhoto` and `chooseFromGallery`**, not `getPhoto` and `pickImages` as the brief said. In `@capacitor/camera` 9 those two are deprecated and these are their replacements with the same options: quality 90, orientation corrected, no editing, one photo. The Android picker needs no storage permission on Android 10 and later.
+- **Why photos failed:** the WebView ignores the file input's `capture`, so the gallery opened. After I agree, the picker was opened after an await and the tap no longer counted. Both consents were saved in one insert, so without migration 0400 the whole insert failed and storage refused every upload. The read after a good upload asked for a 0400 column. And any row level security error was shown as the daily limit.
+- **The storage policy is unchanged:** it checks `profile_photo_rules`, which the app now saves first and on its own. `profile_photo_public` is saved next; if the server refuses that kind (0400 not live), the app carries on and the rules alone count.
+- **A saved photo is never reported as failed.** If the profile read after the upload fails, the app shows the photo it just saved.
+- **Error codes:** E1 rules not saved, E2 photo unreadable or wrong type or size, E3 upload refused or failed, E4 profile not updated (also remove), E5 offline, E6 daily limit (PD007 only), E7 camera access off, E8 camera or picker failed, E9 still too large after cropping. The message ends "(E3)." and only `photo E3` is logged.
+- **In the browser**, the file input is still clicked after I agree (browsers usually allow it within a few seconds of the tap). If not, her next tap works. The phone does not use the inputs.
+- **Capacitor sync:** the committed `capacitor.settings.gradle` and `app/capacitor.build.gradle` were already stale (no plugins listed) because CI regenerates them with `cap sync` before every build. They are left as they are. The local sync cannot run here (the Capacitor CLI needs Node 24).
+- **Title Case for display only** (`displayName` in packages/shared): all capitals or all lower case become Title Case per word, including after a hyphen or apostrophe; a mixed-case name is shown as typed. Account's edit field shows what she typed.
+- **Welcome:** the tiles use Lucide CalendarDays, Sparkles and Users (Lucide only). The ripples are CSS (3 s loop, 1 s apart); under reduced motion they are three still rings.
+- **Me:** no reference image was in the repo, so it follows the written brief. The bell's dot stays gold, as on Today, not red. The progress bar and status chip left the plan card; a cancelled plan says "Ends {date}". The beauty profile shows one chip each for skin, hair and nails (the first answer of each); goals are not shown there. The version stays, small, under the tagline.
+- **Survey pictures:** the survey has no nail shape question, so the pictures are on hair pattern (12) and nail type (5). Files are found by name at build time; a missing file shows a rose tile with the code. No images were added or generated.
+- **Survey Skip** is now 48 px wide (it was 47, found by the capture audit).
