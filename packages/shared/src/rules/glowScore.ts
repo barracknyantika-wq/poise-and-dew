@@ -3,6 +3,7 @@
 // answered). It is NOT skin analysis and makes no medical or cosmetic claim.
 // Pure function, no I/O. Formula documented in docs/DECISIONS.md (30 Dec 2026, task 1.7).
 
+import { streakDays as streakRun } from '../planner/streak';
 import type { SurveyAnswers } from './forYou';
 
 export type GlowArea = 'skin' | 'hair' | 'nails';
@@ -78,27 +79,6 @@ const clamp = (n: number) => (Number.isFinite(n) ? Math.min(100, Math.max(0, n))
 const pct = (num: number, den: number, fallback: number) =>
   den > 0 ? clamp((num / den) * 100) : fallback;
 
-/** Full days in a row ending at `end`; an open (partly done) `end` day does not break it. */
-function streakEnding(byDate: Map<string, GlowStep[]>, end: string): number {
-  let count = 0;
-  let key = end;
-  const first = byDate.get(key);
-  if (first && first.length > 0 && !first.every((s) => s.done)) key = addDays(key, -1);
-  // Days with nothing due neither count nor break the run; stop after a long gap of no data.
-  let quiet = 0;
-  for (let i = 0; i < 400 && quiet < 7; i++, key = addDays(key, -1)) {
-    const steps = byDate.get(key);
-    if (!steps || steps.length === 0) {
-      quiet++;
-      continue;
-    }
-    quiet = 0;
-    if (!steps.every((s) => s.done)) break;
-    count++;
-  }
-  return count;
-}
-
 interface WindowResult {
   score: number;
   parts: GlowParts;
@@ -138,7 +118,7 @@ function scoreWindow(input: GlowInput, byDate: Map<string, GlowStep[]>, end: str
       due[a],
       input.survey[a] ? GLOW_BASELINE.areaAnswered : GLOW_BASELINE.areaNotAnswered,
     );
-  const streakDays = streakEnding(byDate, end);
+  const streakDays = streakRun(byDate, end);
   const parts: GlowParts = {
     skin: area('skin'),
     hair: area('hair'),
