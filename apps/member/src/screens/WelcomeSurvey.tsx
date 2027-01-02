@@ -35,6 +35,7 @@ import {
   type Option,
 } from '../survey/content';
 import { useSurvey } from '../survey/SurveyProvider';
+import { ImageChoiceGroup } from './survey/ImageChoiceGroup';
 
 // ---- State ---------------------------------------------------------------------------------
 
@@ -457,7 +458,8 @@ export function WelcomeSurvey({
     sub = HAIR_NAIL_STEP.sub;
     body = (
       <>
-        <SingleGroup
+        <ImageChoiceGroup
+          kind="hair"
           label={HAIR_NAIL_STEP.hairPatternLabel}
           options={HAIR_PATTERN_OPTIONS}
           value={answers.hairType}
@@ -476,7 +478,8 @@ export function WelcomeSurvey({
           value={answers.scalpType}
           onSelect={single('scalpType')}
         />
-        <SingleGroup
+        <ImageChoiceGroup
+          kind="nails"
           label={HAIR_NAIL_STEP.nailLabel}
           options={NAIL_OPTIONS}
           value={answers.nailType}

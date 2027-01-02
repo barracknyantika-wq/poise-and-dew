@@ -102,6 +102,47 @@ describe('WelcomeSurvey', () => {
     expect(radio('High Porosity')).toHaveAttribute('aria-checked', 'true');
   });
 
+  it('hair pattern and nail type use picture cards; a missing picture shows its code', async () => {
+    renderSurvey();
+    await continueTo(3);
+    const hair = screen.getByRole('radiogroup', { name: 'Hair Pattern (Type 1A–4C)' });
+    expect(within(hair).getAllByRole('radio')).toHaveLength(12);
+    const threeB = within(hair).getByRole('radio', { name: /3B.*Springy Ringlets/ });
+    expect(within(threeB).getByTestId('image-fallback')).toHaveTextContent('3B');
+    expect(within(threeB).queryByTestId('image-check')).toBeNull();
+    fireEvent.click(threeB);
+    expect(threeB).toHaveAttribute('aria-checked', 'true');
+    expect(threeB.className).toContain('border-burgundy');
+    expect(within(threeB).getByTestId('image-check')).toBeInTheDocument();
+
+    const nails = screen.getByRole('radiogroup', { name: 'Nail Type' });
+    expect(
+      within(nails)
+        .getAllByTestId('image-fallback')
+        .map((t) => t.textContent),
+    ).toEqual(['Strong', 'Soft', 'Brittle', 'Ridged', 'Gel']);
+    fireEvent.click(within(nails).getByRole('radio', { name: /Gel, Acrylic or Dip-Treated/ }));
+    // Porosity and scalp keep their chips (no picture).
+    expect(
+      screen
+        .getByRole('radiogroup', { name: /Porosity/i })
+        .querySelector('[data-testid="image-fallback"]'),
+    ).toBeNull();
+
+    click('Continue');
+    await atStep(4);
+    click('Back');
+    await atStep(3);
+    expect(screen.getByRole('radio', { name: /3B.*Springy Ringlets/ })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    expect(screen.getByRole('radio', { name: /Gel, Acrylic/ })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+  });
+
   it('Skip clears that step and moves on; Continue never blocks', async () => {
     renderSurvey();
     await continueTo(2);
