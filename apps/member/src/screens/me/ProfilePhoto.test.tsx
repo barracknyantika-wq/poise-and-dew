@@ -127,7 +127,7 @@ describe('profile photo (task 1.11)', () => {
     const { avatar } = await openMe({ photoRules: true });
     pick('gallery', file('GIF89a', 'photo.jpg', 'image/jpeg'));
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Please choose a JPEG, PNG or WebP photo.',
+      'Please choose a JPEG, PNG or WebP photo (E2).',
     );
     expect(screen.queryByRole('dialog', { name: 'Crop your photo' })).toBeNull();
     expect(avatar.uploads).toEqual([]);
@@ -145,7 +145,7 @@ describe('profile photo (task 1.11)', () => {
     await openMe({ photoRules: true });
     pick('gallery', file(JPEG_HEAD, 'big.jpg', 'image/jpeg', 10 * 1024 * 1024 + 1));
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'That photo is too large. Choose one under 10 MB.',
+      'That photo is too large. Choose one under 10 MB (E2).',
     );
     bitmap = { width: 150, height: 150 };
     pick('gallery', file(JPEG_HEAD, 'small.jpg', 'image/jpeg'));
@@ -153,7 +153,7 @@ describe('profile photo (task 1.11)', () => {
     bitmap = 'broken';
     pick('gallery', file(JPEG_HEAD, 'broken.jpg', 'image/jpeg'));
     expect(
-      await screen.findByText('We could not open that photo. Please choose another one.'),
+      await screen.findByText('We could not open that photo. Please choose another one (E2).'),
     ).toBeInTheDocument();
   });
 

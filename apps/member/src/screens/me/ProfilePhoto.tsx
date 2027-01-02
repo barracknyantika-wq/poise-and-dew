@@ -3,7 +3,7 @@ import { PHOTO_MESSAGES } from '@poise/shared';
 import { Camera, ImageIcon, Trash2 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useHideNav } from '../../app/NavChrome';
-import { toAvatarProblem } from '../../avatar/api';
+import { photoErrorMessage } from '../../avatar/photoErrors';
 import { useAvatar } from '../../avatar/AvatarProvider';
 import type { MakeCanvas } from '../../avatar/encode';
 import { HIDDEN_NOTICE, REMOVED_NOTICE } from './photoCopy';
@@ -83,7 +83,7 @@ export function ProfilePhoto({
       setState(await api.remove());
       setSheetOpen(false);
     } catch (e) {
-      flow.setError(toAvatarProblem(e).message);
+      flow.setError(photoErrorMessage(e, 'E4'));
     }
   }
 

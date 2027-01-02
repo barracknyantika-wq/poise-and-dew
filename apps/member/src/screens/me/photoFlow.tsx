@@ -1,8 +1,10 @@
 import { Button, Sheet } from '@poise/ui';
-import { canChangeAvatar, PHOTO_ACCEPT, PHOTO_MESSAGES, type SourceRect } from '@poise/shared';
-import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { canChangeAvatar, PHOTO_ACCEPT, type SourceRect } from '@poise/shared';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { useHideNav } from '../../app/NavChrome';
-import { toAvatarProblem, type AvatarState } from '../../avatar/api';
+import type { AvatarState } from '../../avatar/api';
+import { defaultPhotoSource } from '../../avatar/capture';
+import { PhotoFlowError, photoErrorMessage, withCode } from '../../avatar/photoErrors';
 import { useAvatar } from '../../avatar/AvatarProvider';
 import {
   encodeAvatar,
@@ -37,6 +39,10 @@ export interface PhotoFlow {
  * The photo flow from task 1.11, shared by Me and the onboarding photo step: the picture rules
  * (once), the pickers, the byte and size checks, the crop and the upload. A failed upload leaves
  * her old photo in place.
+ *
+ * Task 1.14: on the phone the Camera plugin takes or picks the photo (the WebView ignores the
+ * file input's capture hint); in the browser the hidden file inputs do. Both give a Blob to
+ * handleBlob, so the checks, crop and upload are one path. Every failure shows a code.
  */
 export function usePhotoFlow({
   now,
@@ -61,6 +67,7 @@ export function usePhotoFlow({
   const [cropError, setCropError] = useState<string | null>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
   const galleryInput = useRef<HTMLInputElement>(null);
+  const source = useMemo(() => defaultPhotoSource(), []);
   const rulesOpen = rulesFor !== undefined;
   useHideNav(rulesOpen);
 
@@ -79,13 +86,46 @@ export function usePhotoFlow({
 
   useEffect(() => () => image?.close(), [image]);
 
-  const click = (pick: PhotoPick) =>
-    (pick === 'camera' ? cameraInput : galleryInput).current?.click();
+  const fail = (e: unknown, step: Parameters<typeof photoErrorMessage>[1]) =>
+    setError(photoErrorMessage(e, step));
+
+  /** Camera and gallery meet here: byte and size checks, then the crop screen. */
+  async function handleBlob(blob: Blob) {
+    try {
+      const prepared = await preparePhoto(blob);
+      if (!prepared.ok) {
+        console.warn('photo', 'E2');
+        setError(withCode(prepared.message, 'E2'));
+        return;
+      }
+      setError(null);
+      setCropError(null);
+      setImage(prepared.image);
+    } catch (e) {
+      fail(e, 'E2');
+    }
+  }
+
+  async function pickNative(pick: PhotoPick) {
+    try {
+      const blob = await (pick === 'camera' ? source.take() : source.choose());
+      if (blob) await handleBlob(blob);
+    } catch (e) {
+      fail(e, 'E8');
+    }
+  }
+
+  // On the web the input is clicked inside her tap. After I agree the browser may still allow
+  // it; if not, nothing opens and her next tap on the button works.
+  const open = (pick: PhotoPick) => {
+    if (source.native) void pickNative(pick);
+    else (pick === 'camera' ? cameraInput : galleryInput).current?.click();
+  };
 
   function openPicker(pick: PhotoPick) {
     setError(null);
     if (!canChange) {
-      setError(PHOTO_MESSAGES.quota);
+      fail(new PhotoFlowError('E6'), 'E6');
       return;
     }
     // No rules, no picker: the upload path cannot be reached without her consent.
@@ -93,7 +133,7 @@ export function usePhotoFlow({
       setRulesFor(pick);
       return;
     }
-    click(pick);
+    open(pick);
   }
 
   function closeRules(agreed: boolean) {
@@ -108,9 +148,9 @@ export function usePhotoFlow({
       await api.acceptRules();
       setRulesAccepted(true);
       closeRules(true);
-      if (pick) click(pick);
+      if (pick) open(pick);
     } catch (e) {
-      setError(toAvatarProblem(e).message);
+      fail(e, 'E1');
       closeRules(false);
     } finally {
       setBusy(false);
@@ -120,15 +160,7 @@ export function usePhotoFlow({
   async function onFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file) return;
-    const prepared = await preparePhoto(file);
-    if (!prepared.ok) {
-      setError(prepared.message);
-      return;
-    }
-    setError(null);
-    setCropError(null);
-    setImage(prepared.image);
+    if (file) await handleBlob(file);
   }
 
   async function use(rect: SourceRect) {
@@ -142,7 +174,7 @@ export function usePhotoFlow({
       setImage(null);
       onUploaded?.(next);
     } catch (e) {
-      setCropError(toAvatarProblem(e).message);
+      setCropError(photoErrorMessage(e, 'E3'));
     } finally {
       setBusy(false);
     }

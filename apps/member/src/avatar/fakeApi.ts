@@ -1,5 +1,6 @@
 import { canChangeAvatar } from '@poise/shared';
-import { AvatarProblem, NO_AVATAR, type AvatarApi, type AvatarState } from './api';
+import { NO_AVATAR, type AvatarApi, type AvatarState } from './api';
+import { PhotoFlowError } from './photoErrors';
 
 /** A soft rose square with a monogram-free figure: stands in for her photo in tests and captures. */
 export const FAKE_PHOTO_URL =
@@ -45,7 +46,7 @@ export function createFakeAvatarApi({
   let failUpload = false;
   let failUrl = false;
   const online = () => {
-    if (offline) throw new AvatarProblem('offline');
+    if (offline) throw new PhotoFlowError('E5');
   };
   const at = '2026-12-30T09:00:00+03:00';
   const api: FakeAvatarApi = {
@@ -79,7 +80,7 @@ export function createFakeAvatarApi({
     },
     async signedUrl() {
       online();
-      if (failUrl) throw new AvatarProblem('unknown');
+      if (failUrl) throw new PhotoFlowError('E4');
       return FAKE_PHOTO_URL;
     },
     async rulesAccepted() {
@@ -99,12 +100,12 @@ export function createFakeAvatarApi({
     async upload(jpeg) {
       online();
       // The storage policy refuses writes without the rules consent, and over the daily limit.
-      if (!api.rules) throw new AvatarProblem('unknown');
-      if (!canChangeAvatar(api.state.recentChanges, now())) throw new AvatarProblem('quota');
+      if (!api.rules) throw new PhotoFlowError('E3');
+      if (!canChangeAvatar(api.state.recentChanges, now())) throw new PhotoFlowError('E6');
       api.uploads.push(jpeg);
       if (failUpload) {
         failUpload = false;
-        throw new AvatarProblem('unknown');
+        throw new PhotoFlowError('E3');
       }
       const stamp = now().toISOString();
       api.state = {

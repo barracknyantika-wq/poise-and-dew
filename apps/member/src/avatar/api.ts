@@ -1,5 +1,5 @@
-import { isAuthRetryableFetchError } from '@supabase/supabase-js';
-import { PHOTO_MESSAGES, type PoiseClient } from '@poise/shared';
+import type { PoiseClient } from '@poise/shared';
+import { PhotoFlowError, toPhotoFlowError } from './photoErrors';
 
 /** hidden: three members reported it; only she and staff see it until staff review it. */
 export type AvatarStatus = 'none' | 'active' | 'removed' | 'hidden';
@@ -30,39 +30,11 @@ export const AVATAR_BUCKET = 'avatars';
 export const SIGNED_URL_SECONDS = 60 * 60;
 const SIGNED_URL_REUSE_MS = 55 * 60 * 1000;
 
-export type AvatarProblemCode = 'offline' | 'quota' | 'too_large' | 'unknown';
-
-const MESSAGES: Record<AvatarProblemCode, string> = {
-  offline: 'You seem to be offline. Please connect and try again.',
-  quota: PHOTO_MESSAGES.quota,
-  too_large: 'That photo is still too large after cropping. Please choose another one.',
-  unknown: 'We could not save your photo. Your old photo is unchanged. Please try again.',
-};
-
-export class AvatarProblem extends Error {
-  readonly code: AvatarProblemCode;
-  constructor(code: AvatarProblemCode) {
-    super(MESSAGES[code]);
-    this.name = 'AvatarProblem';
-    this.code = code;
-  }
-}
-
-export function toAvatarProblem(error: unknown): AvatarProblem {
-  if (error instanceof AvatarProblem) return error;
-  if (
-    isAuthRetryableFetchError(error) ||
-    (error instanceof TypeError && /fetch|network/i.test(error.message))
-  ) {
-    return new AvatarProblem('offline');
-  }
-  const code = (error as { code?: string } | null)?.code;
-  const message = (error as { message?: string } | null)?.message ?? '';
-  if (code === 'PD007' || /5 times today|row-level security/i.test(message)) {
-    return new AvatarProblem('quota');
-  }
-  return new AvatarProblem('unknown');
-}
+/** Postgres: a check constraint refused the row (the consent kind is not live yet). */
+const CHECK_VIOLATION = '23514';
+/** A selected column does not exist (Postgres, or PostgREST's schema cache). */
+const MISSING_COLUMN = new Set(['42703', 'PGRST204']);
+const errorCode = (error: unknown) => (error as { code?: string } | null)?.code;
 
 export interface AvatarApi {
   load(): Promise<AvatarState>;
@@ -70,7 +42,7 @@ export interface AvatarApi {
   signedUrl(path: string, version: string | null): Promise<string>;
   /** True when she has agreed to the current rules: the picture rules and that Lounge members see it. */
   rulesAccepted(): Promise<boolean>;
-  /** Saves both consents: profile_photo_rules and profile_photo_public. */
+  /** Saves profile_photo_rules (what storage checks), then profile_photo_public when it exists. */
   acceptRules(): Promise<void>;
   /** Show or hide her photo in the Lounge. */
   setShowInLounge(show: boolean): Promise<AvatarState>;
@@ -107,26 +79,45 @@ export function createSupabaseAvatarApi(client: PoiseClient): AvatarApi {
   async function memberId(): Promise<string> {
     const { data } = await client.auth.getSession();
     const id = data.session?.user.id;
-    if (!id) throw new AvatarProblem('unknown');
+    if (!id) throw new PhotoFlowError('E3');
     return id;
+  }
+
+  // False once the server says show_photo_in_lounge (migration 0400) is not there yet.
+  let loungeColumn = true;
+  // False once the server refuses the profile_photo_public kind (migration 0400 not applied).
+  let publicKind = true;
+
+  async function readProfile(id: string) {
+    if (loungeColumn) {
+      const full = await client
+        .from('profiles')
+        .select('avatar_path, avatar_status, avatar_updated_at, show_photo_in_lounge')
+        .eq('id', id)
+        .maybeSingle();
+      if (!full.error || !MISSING_COLUMN.has(errorCode(full.error) ?? '')) return full;
+      loungeColumn = false;
+    }
+    const basic = await client
+      .from('profiles')
+      .select('avatar_path, avatar_status, avatar_updated_at')
+      .eq('id', id)
+      .maybeSingle();
+    return { ...basic, data: basic.data ? { ...basic.data, show_photo_in_lounge: true } : null };
   }
 
   async function read(id: string): Promise<AvatarState> {
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const [profile, changes] = await Promise.all([
-      client
-        .from('profiles')
-        .select('avatar_path, avatar_status, avatar_updated_at, show_photo_in_lounge')
-        .eq('id', id)
-        .maybeSingle(),
+      readProfile(id),
       client
         .from('avatar_changes')
         .select('changed_at')
         .gt('changed_at', since)
         .order('changed_at', { ascending: false }),
     ]);
-    if (profile.error) throw toAvatarProblem(profile.error);
-    if (changes.error) throw toAvatarProblem(changes.error);
+    if (profile.error) throw toPhotoFlowError(profile.error, 'E4');
+    if (changes.error) throw toPhotoFlowError(changes.error, 'E4');
     const row = profile.data;
     return {
       path: row?.avatar_path ?? null,
@@ -142,7 +133,7 @@ export function createSupabaseAvatarApi(client: PoiseClient): AvatarApi {
       try {
         return await read(await memberId());
       } catch (error) {
-        throw toAvatarProblem(error);
+        throw toPhotoFlowError(error, 'E4');
       }
     },
     async signedUrl(path, version) {
@@ -152,7 +143,7 @@ export function createSupabaseAvatarApi(client: PoiseClient): AvatarApi {
       const { data, error } = await client.storage
         .from(AVATAR_BUCKET)
         .createSignedUrl(path, SIGNED_URL_SECONDS);
-      if (error || !data?.signedUrl) throw toAvatarProblem(error);
+      if (error || !data?.signedUrl) throw toPhotoFlowError(error, 'E4');
       cache.set(key, data.signedUrl);
       return data.signedUrl;
     },
@@ -164,17 +155,34 @@ export function createSupabaseAvatarApi(client: PoiseClient): AvatarApi {
         .order('created_at', { ascending: false })
         .order('id', { ascending: false })
         .limit(20);
-      if (error) throw toAvatarProblem(error);
+      if (error) throw toPhotoFlowError(error, 'E1');
       // The newest row of each kind decides, as private.has_consent does on the server.
       const latest = (kind: string) => (data ?? []).find((row) => row.kind === kind)?.granted;
-      return latest('profile_photo_rules') === true && latest('profile_photo_public') === true;
+      if (latest('profile_photo_rules') !== true) return false;
+      // Before migration 0400 there is no public consent to give; the rules alone are enough.
+      return latest('profile_photo_public') === true || !publicKind;
     },
     async acceptRules() {
-      const { error } = await client.from('consents').insert([
-        { kind: 'profile_photo_rules', granted: true, wording_version: PHOTO_RULES_VERSION },
-        { kind: 'profile_photo_public', granted: true, wording_version: PHOTO_RULES_VERSION },
-      ]);
-      if (error) throw toAvatarProblem(error);
+      // One row at a time: the rules consent is what the storage policy checks, so it must not
+      // be lost because the newer kind is refused.
+      const rules = await client.from('consents').insert({
+        kind: 'profile_photo_rules',
+        granted: true,
+        wording_version: PHOTO_RULES_VERSION,
+      });
+      if (rules.error) throw toPhotoFlowError(rules.error, 'E1');
+      if (!publicKind) return;
+      const shown = await client.from('consents').insert({
+        kind: 'profile_photo_public',
+        granted: true,
+        wording_version: PHOTO_RULES_VERSION,
+      });
+      if (!shown.error) return;
+      if (errorCode(shown.error) === CHECK_VIOLATION) {
+        publicKind = false;
+        return;
+      }
+      throw toPhotoFlowError(shown.error, 'E1');
     },
     async setShowInLounge(show) {
       try {
@@ -183,10 +191,10 @@ export function createSupabaseAvatarApi(client: PoiseClient): AvatarApi {
           .from('profiles')
           .update({ show_photo_in_lounge: show })
           .eq('id', id);
-        if (saved.error) throw toAvatarProblem(saved.error);
+        if (saved.error) throw toPhotoFlowError(saved.error, 'E4');
         return await read(id);
       } catch (error) {
-        throw toAvatarProblem(error);
+        throw toPhotoFlowError(error, 'E4');
       }
     },
     async upload(jpeg) {
@@ -196,34 +204,46 @@ export function createSupabaseAvatarApi(client: PoiseClient): AvatarApi {
         const stored = await client.storage
           .from(AVATAR_BUCKET)
           .upload(path, jpeg, { upsert: true, contentType: 'image/jpeg', cacheControl: '0' });
-        if (stored.error) throw toAvatarProblem(stored.error);
+        if (stored.error) throw toPhotoFlowError(stored.error, 'E3');
         // Same path and the status change together: if this fails, her profile still points at
         // what it did before.
         const saved = await client
           .from('profiles')
           .update({ avatar_path: path, avatar_status: 'active' })
           .eq('id', id);
-        if (saved.error) throw toAvatarProblem(saved.error);
+        if (saved.error) throw toPhotoFlowError(saved.error, 'E4');
         cache.clear();
-        return await read(id);
+        // The photo is saved. A failed read afterwards must not report a failure.
+        try {
+          return await read(id);
+        } catch {
+          const stamp = new Date().toISOString();
+          return {
+            path,
+            status: 'active',
+            updatedAt: stamp,
+            recentChanges: [stamp],
+            showInLounge: true,
+          };
+        }
       } catch (error) {
-        throw toAvatarProblem(error);
+        throw toPhotoFlowError(error, 'E3');
       }
     },
     async remove() {
       try {
         const id = await memberId();
         const removed = await client.storage.from(AVATAR_BUCKET).remove([avatarPath(id)]);
-        if (removed.error) throw toAvatarProblem(removed.error);
+        if (removed.error) throw toPhotoFlowError(removed.error, 'E4');
         const saved = await client
           .from('profiles')
           .update({ avatar_path: null, avatar_status: 'none' })
           .eq('id', id);
-        if (saved.error) throw toAvatarProblem(saved.error);
+        if (saved.error) throw toPhotoFlowError(saved.error, 'E4');
         cache.clear();
         return await read(id);
       } catch (error) {
-        throw toAvatarProblem(error);
+        throw toPhotoFlowError(error, 'E4');
       }
     },
   };

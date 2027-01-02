@@ -7,7 +7,7 @@ import {
   validatePhotoFile,
   type SourceRect,
 } from '@poise/shared';
-import { AvatarProblem } from './api';
+import { PhotoFlowError } from './photoErrors';
 
 export interface DecodedImage {
   source: CanvasImageSource;
@@ -119,7 +119,7 @@ export async function encodeAvatar(
   canvas.width = AVATAR_OUTPUT;
   canvas.height = AVATAR_OUTPUT;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new AvatarProblem('unknown');
+  if (!ctx) throw new PhotoFlowError('E2');
   // A white base: PNG and WebP transparency becomes white, not black, in the JPEG.
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, AVATAR_OUTPUT, AVATAR_OUTPUT);
@@ -137,7 +137,7 @@ export async function encodeAvatar(
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, 'image/jpeg', AVATAR_QUALITY),
   );
-  if (!blob) throw new AvatarProblem('unknown');
-  if (blob.size >= AVATAR_MAX_UPLOAD) throw new AvatarProblem('too_large');
+  if (!blob) throw new PhotoFlowError('E2');
+  if (blob.size >= AVATAR_MAX_UPLOAD) throw new PhotoFlowError('E9');
   return blob;
 }
