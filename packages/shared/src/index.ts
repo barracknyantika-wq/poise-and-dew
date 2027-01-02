@@ -13,3 +13,4 @@ export * from './avatar/photo';
 export * from './limits';
 export * from './planner';
 export * from './rules/daily';
+export * from './name';

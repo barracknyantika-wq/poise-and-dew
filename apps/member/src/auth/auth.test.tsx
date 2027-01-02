@@ -112,9 +112,13 @@ describe('session flow', () => {
     enterCode('123456');
     fireEvent.click(screen.getByRole('button', { name: 'Confirm my email' }));
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Welcome to Poise and Dew, Wanjiru.' }),
+      await screen.findByRole('heading', { level: 1, name: 'Welcome, Wanjiru.' }),
     ).toBeInTheDocument();
-    expect(screen.getAllByRole('listitem')).toHaveLength(6);
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Visits',
+      'Routines',
+      'Lounge',
+    ]);
     expect(screen.queryByText('Help us make Poise and Dew better?')).toBeNull();
     expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
 

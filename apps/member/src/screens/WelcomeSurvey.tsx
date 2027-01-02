@@ -1,3 +1,4 @@
+import { displayName } from '@poise/shared';
 import { Button, cn, useReducedMotionSafe } from '@poise/ui';
 import { ArrowLeft, Check, ShieldCheck } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
@@ -631,7 +632,7 @@ export function WelcomeSurvey({
       </div>
     );
   } else {
-    const name = answers.displayName?.trim() || SUMMARY_STEP.defaultName;
+    const name = displayName(answers.displayName) || SUMMARY_STEP.defaultName;
     title = SUMMARY_STEP.title(name);
     const skipped = <span className="text-muted">{SUMMARY_STEP.notAnswered}</span>;
     const hair = [

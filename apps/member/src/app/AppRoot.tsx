@@ -1,3 +1,4 @@
+import { displayName } from '@poise/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { AuthNavigator } from '../auth/AuthNavigator';
 import { useAuth } from '../auth/AuthProvider';
@@ -41,12 +42,15 @@ export function AppRoot() {
       content = <NewPassword />;
     } else if (auth.welcomed === false) {
       content = (
-        <WelcomeAboard name={auth.user?.name ?? null} onBegin={() => void auth.markWelcomed()} />
+        <WelcomeAboard
+          name={displayName(auth.user?.name) || null}
+          onBegin={() => void auth.markWelcomed()}
+        />
       );
     } else if (auth.photoStepSeen === false) {
       content = (
         <PhotoStep
-          name={auth.user?.name ?? null}
+          name={displayName(auth.user?.name) || null}
           now={now}
           onDone={() => void auth.markPhotoStepSeen()}
         />

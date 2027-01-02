@@ -15,7 +15,7 @@ import { useKeyboardOpen } from '../auth/useKeyboardOpen';
 import { NavChromeProvider, useNavHidden } from './NavChrome';
 import { PlannerProvider, usePlanner } from '../planner/PlannerProvider';
 import { meStatsFrom } from '../planner/derive';
-import { dayKey } from '@poise/shared';
+import { dayKey, displayName } from '@poise/shared';
 import { Account } from '../screens/Account';
 import { Calendar } from '../screens/Calendar';
 import { Help } from '../screens/Help';
@@ -118,7 +118,9 @@ function Shell({ now }: { now: Date }) {
                 onOpenReminders={() => go('reminders')}
                 onOpenMe={() => go('me')}
                 survey={survey.answers}
-                {...(survey.answers?.displayName ? { name: survey.answers.displayName } : {})}
+                {...(survey.answers?.displayName
+                  ? { name: displayName(survey.answers.displayName) }
+                  : {})}
                 onAddProduct={(p) =>
                   void planner.saveProduct({
                     catalogueProductId: p.id,
@@ -183,7 +185,7 @@ function Shell({ now }: { now: Date }) {
                 now={now}
                 headerAvatar={
                   <HeaderAvatar
-                    name={survey.answers?.displayName || SAMPLE_MEMBER.name}
+                    name={displayName(survey.answers?.displayName) || SAMPLE_MEMBER.name}
                     photo={photo ?? undefined}
                     onPress={() => go('me')}
                     size="lg"
@@ -199,7 +201,7 @@ function Shell({ now }: { now: Date }) {
                 onOpenTerms={() => go('terms')}
                 onOpenPrivacyPolicy={() => go('privacy')}
                 profile={beautyProfile(survey.answers)}
-                name={survey.answers?.displayName}
+                name={displayName(survey.answers?.displayName) || undefined}
                 email={auth.user?.email}
                 now={now}
                 stats={stats}
