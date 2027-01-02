@@ -147,14 +147,24 @@ export function PageHeader({
 }
 
 /** Reminders live behind this bell; a small dot shows when something is due today. */
-export function HeaderBell({ due, onPress }: { due: boolean; onPress: () => void }) {
+export function HeaderBell({
+  due,
+  onPress,
+  size = 'md',
+}: {
+  due: boolean;
+  onPress: () => void;
+  /** `lg`: a 48 px target (task 1.12 screens). Default 44 px keeps Today unchanged. */
+  size?: 'md' | 'lg';
+}) {
   return (
     <button
       type="button"
       onClick={onPress}
       aria-label={due ? 'Reminders, something is due today' : 'Reminders'}
       className={cn(
-        'relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-surface/90 text-plum',
+        'relative flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-surface/90 text-plum',
+        size === 'lg' ? 'h-12 w-12' : 'h-11 w-11',
         ring,
       )}
     >
@@ -163,7 +173,10 @@ export function HeaderBell({ due, onPress }: { due: boolean; onPress: () => void
         <span
           data-testid="reminder-dot"
           aria-hidden="true"
-          className="absolute end-[11px] top-[10px] h-[9px] w-[9px] rounded-full border-2 border-surface bg-gold"
+          className={cn(
+            'absolute h-[9px] w-[9px] rounded-full border-2 border-surface bg-gold',
+            size === 'lg' ? 'end-[13px] top-[12px]' : 'end-[11px] top-[10px]',
+          )}
         />
       )}
     </button>
@@ -175,10 +188,13 @@ export function HeaderAvatar({
   name,
   photo,
   onPress,
+  size = 'md',
 }: {
   name: string | null;
   photo?: string | null;
   onPress: () => void;
+  /** `lg`: a 48 px target around the same 36 px picture (task 1.12 Lounge). Default 44 px. */
+  size?: 'md' | 'lg';
 }) {
   const initial = name?.trim().charAt(0).toUpperCase();
   return (
@@ -188,7 +204,8 @@ export function HeaderAvatar({
       aria-label="Open Me"
       data-testid="header-avatar"
       className={cn(
-        'flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full',
+        'flex shrink-0 cursor-pointer items-center justify-center rounded-full',
+        size === 'lg' ? 'h-12 w-12' : 'h-11 w-11',
         ring,
       )}
     >

@@ -13,6 +13,7 @@ import { createSupabaseAccountApi, type AccountApi } from '../account/api';
 import { createSupabaseAvatarApi, type AvatarApi } from '../avatar/api';
 import {
   captureAvatarPreset,
+  captureEssentialPlan,
   captureLoungePreset,
   captureSignedOut,
   captureSurveyEmpty,
@@ -51,7 +52,10 @@ export async function loadServices(): Promise<ServicesResult> {
         api: createFakeAuthApi({ store, members: [DEMO_MEMBER] }),
         lounge: createFakeLoungeApi(preset),
         survey: createFakeSurveyApi(captureSurveyEmpty() ? undefined : DEMO_ANSWERS),
-        account: createFakeAccountApi({ consents: { push_reminders: true } }),
+        account: createFakeAccountApi({
+          consents: { push_reminders: true },
+          ...(captureEssentialPlan() ? { subscription: null } : {}),
+        }),
         avatar: createFakeAvatarApi({
           preset: captureAvatarPreset(),
           rules: captureAvatarPreset() !== 'none',

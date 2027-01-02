@@ -166,6 +166,7 @@ function Shell({ now }: { now: Date }) {
                     name={survey.answers?.displayName || SAMPLE_MEMBER.name}
                     photo={photo ?? undefined}
                     onPress={() => go('me')}
+                    size="lg"
                   />
                 }
               />

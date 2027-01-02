@@ -146,7 +146,7 @@ export function Routines({
       <PageHeader
         title="Routines"
         subtitle={summary(progress.done, progress.total)}
-        actions={<HeaderBell due={reminderDue} onPress={onOpenReminders} />}
+        actions={<HeaderBell due={reminderDue} onPress={onOpenReminders} size="lg" />}
       />
       <Segmented
         label="Routine view"
@@ -331,12 +331,14 @@ function WeekView({
   const isToday = selected === today;
   return (
     <>
-      <Card className="mt-4 px-3 pt-4 pb-3">
-        <div className="mb-3 flex items-baseline justify-between px-2">
+      {/* Bleeds 16 px past the page padding so seven 48 px days fit on a 360 px phone. */}
+      <Card className="-mx-4 mt-4 px-0 pt-4 pb-3">
+        <div className="mb-3 flex items-baseline justify-between px-5">
           <Eyebrow>This week</Eyebrow>
           <span className="text-[14px] font-semibold text-burgundy">12 day streak</span>
         </div>
-        <DewdropWeek days={week} />
+        {/* 13 px + half a 22 px drop = the centre of a 48 px day button below. */}
+        <DewdropWeek days={week} className="px-[13px]" />
         <div className="mt-2 flex justify-between" role="group" aria-label="Choose a day">
           {week.map((d, i) => (
             <button
@@ -346,7 +348,7 @@ function WeekView({
               aria-label={d.isToday ? `${d.name}, today` : d.name}
               onClick={() => onSelect(i)}
               className={cn(
-                'flex h-12 w-12 cursor-pointer items-center justify-center rounded-full text-[13px] font-semibold',
+                'flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full text-[13px] font-semibold',
                 i === selected ? 'bg-burgundy text-surface' : 'text-muted',
               )}
             >

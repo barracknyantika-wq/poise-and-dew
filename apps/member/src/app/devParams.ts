@@ -82,6 +82,11 @@ export function captureAvatarPreset(): 'none' | 'active' | 'removed' | 'hidden' 
   return raw === 'active' || raw === 'removed' || raw === 'hidden' ? raw : 'none';
 }
 
+/** Screenshot build only: ?plan=essential starts on the free plan (limit captures, task 1.12). */
+export function captureEssentialPlan(): boolean {
+  return import.meta.env.VITE_CAPTURE === 'true' && param('plan') === 'essential';
+}
+
 export function captureSurveyEmpty(): boolean {
   return import.meta.env.VITE_CAPTURE === 'true' && param('survey') === 'empty';
 }

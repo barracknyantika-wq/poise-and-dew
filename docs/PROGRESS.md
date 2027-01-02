@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 1 Jan 2027 (task 1.11)
+Last updated: 2 Jan 2027 (task 1.12)
 
 ## Done
 
@@ -120,11 +120,38 @@ Last updated: 1 Jan 2027 (task 1.11)
   - Screens: `docs/design/built/screens/25_*` at 390 x 844 (48 px audit).
   - Vitest total 53 files, 529 tests.
 
+- **Task 1.12: photo at sign up and in the Lounge, Routines Day and Week, Calendar Week** (2 Jan 2027). **Local only: migration not pushed.**
+  - Paula's change: her photo shows to other Lounge members next to her nickname, with a switch to hide it (Account and privacy, on by default) and the v2 rules card (both consents).
+  - Onboarding: sign up, code, Welcome, **Add your photo** (Choose a photo, Take a photo, Skip for now), survey. Shown once (`profiles.photo_step_seen_at`).
+  - Lounge (read only): circles, Join, a circle feed and post detail with replies, `LoungeAvatar` (32/24 px, lazy, cached, the initial when there is no photo), the Options sheet and the report sheet with Profile photo, Block. Three reports hide a photo; staff can restore or remove it.
+  - Database: `20270101000400_lounge_photos.sql` (visibility helper, storage read policy, `lounge_authors`, photo reports, `hidden`, `restore_avatar`, re-upload rule). pgTAP `lounge_photos.test.sql` (43).
+  - Routines: Day | Week, the 160 px ring card (left today, All done with the dewdrop), checklist rows with the category dot and a 48 px tick, quick add with the plan limit (PD001 wording), a Week strip.
+  - Calendar: Month | Week, a 7-day strip with dots, swipe and arrows, Today, day cards, an empty day with Add a visit prefilled; the 4 visits a month check (PD002 wording).
+  - Screens: `docs/design/built/screens/26_*` at 390 x 844 (48 px audit).
+  - Vitest total 57 files, 571 tests.
+
 ## In progress
 
 - Waiting on your font choice; then remove the switcher (`apps/member/src/app/fontSwitcher.ts`, `fontParam`, `packages/ui/src/fonts/`) and the unused @fontsource packages.
 
 ## Next
+
+- You push migration `20270101000400_lounge_photos.sql` after `20270101000200` and `20270101000300` (dry run first). Until it is live the real app skips the photo step (calm fallback), the switch and the Lounge feed show the calm error, and nobody else can see photos.
+- Your phone test of task 1.12:
+  - a new account: Welcome, Add your photo, Skip for now, the survey; sign out and in, the step does not come back;
+  - Take a photo and Choose a photo from the step;
+  - Account and privacy: the switch turns off and on;
+  - Lounge on a Member account: join Hair, open a post, Options, Report profile photo (needs a second test account with a photo in the same circle);
+  - Routines Day and Week, tick all steps for the All done ring, quick add;
+  - Calendar Week: swipe left and right, Today, an empty day's Add a visit.
+- **Terms of Use and Privacy Policy must now say** (for Paula and her lawyer):
+  - her profile photo is optional; if she adds one it is shown to other Lounge members in the circles she shares, next to her nickname, never with her real name or email;
+  - she can hide it from the Lounge at any time (Account and privacy) or remove it (Me);
+  - moderators (Poise and Dew staff) can see any photo, and can hide or remove one that breaks the picture rules;
+  - a photo reported by three members is hidden until a moderator reviews it, within 24 hours;
+  - the photo is cropped and re-encoded on her phone; location and camera details are not kept;
+  - it is stored privately (Supabase, Cape Town region), served only through short-lived links, and deleted with her account;
+  - the picture rules themselves (the five rules on the card).
 
 - You push migrations `20270101000200_welcome.sql` and `20270101000300_avatars.sql` (dry run first). Until they are live, the real app cannot load Welcome state or photos (calm fallbacks: no Welcome, the monogram).
 - You deploy `remove-avatar` and the updated `delete-account` when ready (`npx supabase functions deploy remove-avatar`, then `delete-account`).
@@ -199,7 +226,7 @@ Circles and Trivia: answered (docs/DECISIONS.md). Pending from Paula: the takedo
 1. Survey numbering: "Step n of 7" counting Welcome, with the Ready screen unnumbered, as in the PDF?
 2. Quiet hours: is a 1 hour visit reminder that falls in quiet hours sent anyway, or held until they end?
 3. Me time: what does a me time entry contain, and does it get reminders?
-4. Routines: do Morning, Evening and Weekly replace the prototype's custom tabs?
+4. Routines: answered in task 1.12, Day and Week replace Morning, Evening and Weekly (Paula's brief).
 5. Streak: does a day count only when every step due that day is ticked?
 6. Every other day: a strict 48 hour interval from the start date, or the prototype's odd days of the month?
 7. Plans: monthly only, or annual too? What are the Member and Pro limits (Essential is 6 products, 4 visits a month)?

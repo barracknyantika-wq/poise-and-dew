@@ -233,3 +233,27 @@ Deviations from the task 1.10 brief, and choices the brief left open:
 - **No Capacitor plugin.** A plain file input (`accept="image/jpeg,image/png,image/webp"`, `capture="user"` for Take a photo) uses Android's own chooser and camera through the WebView.
 - **Auth Back button and text links grew to 48 px** (they were 44 px), so the new 48 px audit passes on Sign up and Sign in.
 
+
+## 2 Jan 2027: Task 1.12, photo in the Lounge, Routines Day and Week, Calendar Week
+
+- **Reversal of the 1.11 rule (Paula's decision).** Her profile photo is now shown to other Lounge members next to her nickname. 1.11 said only she and moderators see it; that no longer holds. Migration `20270101000400_lounge_photos.sql`.
+- **Who sees a photo** (`private.avatar_visible_to_me(owner)`, security definer, used by the storage policy and `lounge_authors`):
+  - always the owner and staff;
+  - any other member only when **all** of these hold: she can use Circles (her plan and the switch), the owner's photo is `active`, the owner's "Show my photo in the Lounge" is on, the owner has a nickname and her latest `profile_photo_public` consent is a grant, **they share a circle**, neither has blocked the other, and the viewer has not reported that photo.
+  - The shared circle rule is ours: it keeps the photo to people who can already see her posts.
+- **Nobody can list the bucket.** The new storage select policy allows one exact object, `{uid}/avatar.jpg`, per owner; the folder is checked as a uuid before the cast. A member can "list" only the photos she may already open one by one.
+- **`lounge_authors(ids)` instead of an author view.** It returns `member_id`, `nickname` and `avatar_path` only for authors of posts or replies she can see (or herself, or anyone for staff). The path is filled only when the photo is visible. Capped at 100 ids. Never a name or email.
+- **No member lists.** `circle_members` RLS still lets a member read only her own row.
+- **Reports on photos.** Report target `profile_photo`. Three open reports from different members set the photo to `hidden` (the owner still sees it, with a notice). Staff can `restore_avatar` (hidden back to active, reports dismissed) or `remove_avatar` (also works on hidden, reports actioned).
+- **After hidden or removed, only a new file brings it back.** `avatar_flagged_at` is set on hide or remove; going back to `active` needs a storage object updated after that moment, else PD008 "Please choose a new photo." Flags use `clock_timestamp()` because the real storage trigger rewrites `updated_at`.
+- **Rules card v2** (`photo-rules-v2`). Rule 4 now says Lounge members can see the photo. I agree writes both `profile_photo_rules` and `profile_photo_public`. A member with a 1.11 photo sees the card once on Me; until she agrees her photo is not shown in the Lounge (the server checks the consent).
+- **Photo step once, after Welcome.** `profiles.photo_step_seen_at`, backfilled from `welcomed_at`, so existing members never see it. Skip for now and a finished upload both mark it. Offline with no cached answer counts as seen, so it never blocks the app.
+- **The Lounge feed is read only in this task.** Circles list, Join, a circle feed and post detail with replies, the Options sheet (Report post or reply, Report profile photo, Block) and the report sheet. Writing posts and replies comes later. Joining a circle is allowed (existing RLS).
+- **The Lounge header avatar** comes from AppShell, so the Lounge screen never imports her own photo (guard test `lounge-privacy.test.ts`: images only through `LoungeAvatar`, no names or emails, no health or Care data).
+- **Routines: Day and Week replace Morning, Evening and Weekly.** Day lists every daily step plus weekly steps on their day (the day is read from the step's detail, "Saturdays"; a weekly step naming no day shows every day). The PageHeader stays (title, "X of Y done today", the bell); its small ring gave way to the 160 px ring card.
+- **Quick add and the step sheet share one rule** (`validateNewStep` in packages/shared): 1 to 60 characters after trimming, and her plan's step limit with the server's PD001 wording. The limit comes from the plans table and her subscription (`usePlanLimits`); until both load, the app assumes Essential. Steps stay local until Phase 3. With the 9 sample steps an Essential member always sees the limit message, which matches what the server would say.
+- **Add visit checks the monthly limit first** (`validateNewVisit`, PD002 wording) against the sample visits in the chosen month. Visits stay local until Phase 3.
+- **Calendar Week cards show visits and me time only.** Routines run every day and live on the Routines tab, so a day with neither is "Nothing planned for this day." with Add a visit (date filled in).
+- **Week swipe uses pointer events** (the month's 60 px threshold, shared `swipeDirection`), so it works on the phone and can be tested; the strip has no drag animation, only the slide between weeks.
+- **No haptics.** The Capacitor Haptics plugin is not installed and no dependency was added.
+- **48 px targets on the new screens.** The Lounge header avatar and tabs, the Routines bell, the Calendar arrows and the visit card actions grew to 48 px (Today's header is unchanged). The week strips reach 16 px past the page padding so seven 48 px days fit on a 360 px phone.

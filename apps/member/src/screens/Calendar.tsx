@@ -444,7 +444,7 @@ function MonthArrow({ label, dir, onPress }: { label: string; dir: -1 | 1; onPre
       aria-label={label}
       onClick={onPress}
       whileTap={{ scale: 0.92 }}
-      className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-line bg-surface/80 text-burgundy shadow-card"
+      className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-full border border-line bg-surface/80 text-burgundy shadow-card"
     >
       {dir < 0 ? (
         <ChevronLeft className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
@@ -554,7 +554,7 @@ function VisitAction({ icon, label }: { icon: ReactNode; label: string }) {
     <m.button
       type="button"
       whileTap={{ scale: 0.95 }}
-      className="type-label flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-surface/12 text-[14px] text-surface"
+      className="type-label flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-surface/12 text-[14px] text-surface"
     >
       {icon}
       {label}
@@ -638,7 +638,7 @@ function WeekView({
   return (
     <>
       <div
-        className="mt-4 touch-pan-y overflow-hidden rounded-[24px] border border-line bg-surface p-2 shadow-card"
+        className="-mx-4 mt-4 touch-pan-y overflow-hidden rounded-[24px] border border-line bg-surface px-0 py-2 shadow-card"
         data-testid="week-strip"
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
@@ -668,7 +668,7 @@ function WeekView({
                   aria-label={`${WEEKDAY_NAMES[i]} ${d.day} ${MONTHS[d.month]}${isToday ? ', today' : ''}`}
                   onClick={() => onSelect(d)}
                   className={cn(
-                    'flex min-h-[72px] w-12 cursor-pointer flex-col items-center justify-center gap-1 rounded-[16px]',
+                    'flex min-h-[72px] w-12 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-[16px]',
                     isSelected ? 'bg-burgundy text-surface' : isToday ? 'bg-pale-rose' : '',
                   )}
                 >
@@ -688,7 +688,14 @@ function WeekView({
                   >
                     {d.day}
                   </span>
-                  <span className="flex h-2 items-center gap-0.5" aria-hidden="true">
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'flex h-3 items-center gap-0.5 rounded-full px-1',
+                      // On the burgundy selection the marks sit on a light pill so the visit shows.
+                      isSelected && 'bg-surface',
+                    )}
+                  >
                     {kinds.map((k) => (
                       <EventMark key={k} kind={k} size={k === 'visit' ? 6 : 5} />
                     ))}

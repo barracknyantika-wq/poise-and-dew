@@ -911,6 +911,137 @@ try {
     await send('Page.setInterceptFileChooserDialog', { enabled: false });
   }
 
+  if (want('task112')) {
+    // ---- 3i. Task 1.12: the photo step, photos in the Lounge, Routines Day and Week, Calendar Week ----
+    ensure(join(outDir, 'screens'));
+    const shots = join(outDir, 'screens');
+    await metrics(390, 844);
+    const wait = (ms) => sleep(ms);
+    const press = (selector) =>
+      evaluate(
+        `(() => { const el = document.querySelector(${JSON.stringify(selector)}); el.click(); return true; })()`,
+      );
+    const audit48 = async (screenName) => {
+      const small =
+        await evaluate(`(() => [...document.querySelectorAll('button, input:not([type="file"]), a, [role="switch"], [role="tab"], [role="checkbox"]')]
+        .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[aria-hidden="true"]'); })
+        .map((el) => { const r = el.getBoundingClientRect(); return { name: (el.getAttribute('aria-label') || el.textContent || el.type || '').trim().slice(0, 40), w: Math.round(r.width), h: Math.round(r.height) }; })
+        .filter((t) => t.w < 48 || t.h < 48))()`);
+      if (small.length)
+        throw new Error(`${screenName}: targets under 48 px ${JSON.stringify(small)}`);
+    };
+    const shot = async (name, { audit = true } = {}) => {
+      await screenshot(join(shots, `26_${name}_390.png`));
+      if (audit) await audit48(name);
+      console.log(`task 1.12 ${name}`);
+    };
+    const expectText = async (text, where) => {
+      const ok = await evaluate(`document.body.innerText.includes(${JSON.stringify(text)})`);
+      if (!ok) throw new Error(`${where}: missing "${text}"`);
+    };
+    const toTop = () => evaluate('(() => { window.scrollTo(0, 0); return true; })()');
+
+    // The photo step after sign up, code and Welcome; then Skip for now.
+    await navigate(`auth=signed_out&splash=0&now=${NOW}`, 1400);
+    await click('Get started');
+    await wait(1200);
+    await typeInto('First name', 'Wanjiru');
+    await typeInto('Email', 'wanjiru@example.test');
+    await typeInto('Password', 'dew-every-day');
+    await evaluate('(() => { document.activeElement.blur(); return true; })()');
+    await click('Create account');
+    await wait(1400);
+    await evaluate(
+      `(() => { document.querySelector('[aria-label="Digit 1 of 6"]').focus(); return true; })()`,
+    );
+    await send('Input.insertText', { text: '123456' });
+    await wait(300);
+    await click('Confirm my email');
+    await wait(2000);
+    await click("Let's begin");
+    await wait(1400);
+    await expectText('Members of the Lounge will see it next to your nickname.', 'photo step');
+    await shot('photo_step');
+    await click('Skip for now');
+    await wait(1600);
+    await shot('photo_step_skipped', { audit: false });
+
+    // The Lounge: a circle feed with photos and initials, a post, the Options and report sheets.
+    await navigate(`screen=lounge&lounge=member&now=${NOW}`, 1600);
+    await press('button[aria-label^="Open Hair"]');
+    await wait(1600);
+    await expectText('ShineCoils', 'feed');
+    await shot('lounge_feed');
+    await press('[data-testid="lounge-post"] button:not([aria-label^="Options"])');
+    await wait(1400);
+    await shot('post_detail');
+    await press('button[aria-label^="Back to"]');
+    await wait(1200);
+    await press('button[aria-label="Options for ShineCoils"]');
+    await wait(900);
+    await expectText('Report profile photo', 'options');
+    await shot('options_sheet');
+    await click('Report profile photo');
+    await wait(900);
+    await shot('report_sheet');
+
+    // Account and privacy: the switch.
+    await navigate(`screen=account&now=${NOW}`, 1500);
+    await evaluate(
+      `(() => { document.querySelector('[role="switch"][aria-label="Show my photo in the Lounge"]').scrollIntoView({ block: 'center' }); return true; })()`,
+    );
+    await wait(500);
+    await shot('account_switch');
+
+    // The hidden notice on Me.
+    await navigate(`screen=me&avatar=hidden&now=${NOW}`, 1600);
+    await press('button[aria-label$="profile photo"]');
+    await wait(900);
+    await expectText('Your photo is hidden while we review reports about it.', 'hidden');
+    await shot('hidden_notice');
+
+    // Routines: Day at 3 left, all done, quick add with the Essential limit, Week.
+    await navigate(`screen=routines&ticks=4&now=${NOW}`, 1600);
+    await expectText('left today', 'ring');
+    await shot('routines_day_3_left');
+    for (let i = 0; i < 3; i++) {
+      await press('[role="checkbox"][aria-checked="false"]');
+      await wait(500);
+    }
+    await wait(900);
+    await expectText('Lovely. You are glowing today.', 'all done');
+    await shot('routines_all_done');
+    await navigate(`screen=routines&plan=essential&now=${NOW}`, 1800);
+    await evaluate(
+      `(() => { const f = document.querySelector('input[aria-label="Add a step for today"]'); f.scrollIntoView({ block: 'center' }); f.focus(); return true; })()`,
+    );
+    await send('Input.insertText', { text: 'Lip balm' });
+    await click('Add');
+    await wait(700);
+    await evaluate('(() => { document.activeElement.blur(); return true; })()');
+    await expectText('Your plan allows 6 routine steps. Upgrade for more.', 'quick add');
+    await shot('routines_quick_add_limit');
+    await navigate(`screen=routines&now=${NOW}`, 1600);
+    await press('[role="tab"]:last-child');
+    await wait(900);
+    await toTop();
+    await shot('routines_week');
+
+    // Calendar: Month, then Week, an empty day and the prefilled sheet.
+    await navigate(`screen=calendar&now=${NOW}`, 1600);
+    await shot('calendar_month');
+    await press('[role="tablist"][aria-label="Calendar view"] [role="tab"]:last-child');
+    await wait(1000);
+    await shot('calendar_week');
+    await press('button[aria-label^="Wednesday 23 December"]');
+    await wait(800);
+    await expectText('Nothing planned for this day.', 'empty day');
+    await shot('calendar_week_empty');
+    await press('[data-testid="week-empty"] button');
+    await wait(1000);
+    await shot('calendar_add_visit_prefilled');
+  }
+
   if (want('reduced')) {
     // ---- 4. Reduced motion pass ----
     await send('Emulation.setEmulatedMedia', {

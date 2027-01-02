@@ -121,6 +121,7 @@ export function Lounge({
       {header}
       <Segmented<LoungeTab>
         className="mt-2"
+        size="lg"
         label="Lounge section"
         value={tab}
         onChange={setTab}
