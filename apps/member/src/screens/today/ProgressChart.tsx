@@ -1,12 +1,12 @@
 import { Card } from '@poise/ui';
-import type { SampleDay } from '../../sample/planner';
+import type { HistoryDay } from '../../planner/derive';
 import { Eyebrow } from '../parts';
 
 const W = 300;
 const H = 110;
 
 /** A simple 30 day bar chart of the share of steps ticked each day, drawn from the data. */
-export function ProgressChart({ days, streakDays }: { days: SampleDay[]; streakDays: number }) {
+export function ProgressChart({ days, streakDays }: { days: HistoryDay[]; streakDays: number }) {
   const last30 = days.slice(-30);
   const fractions = last30.map((d) => (d.due > 0 ? d.done / d.due : 0));
   const average = fractions.length

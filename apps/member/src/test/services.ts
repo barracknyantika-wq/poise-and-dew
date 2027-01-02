@@ -1,3 +1,4 @@
+import { fixedNow } from '../app/devParams';
 import type { ServicesResult } from '../app/services';
 import { DEMO_MEMBER, createFakeAuthApi, type FakeAuthApi, type FakeMember } from '../auth/fakeApi';
 import { memoryStore, type KeyValueStore } from '../auth/storage';
@@ -36,7 +37,7 @@ export function testServices({
   photoPublic = photoRules,
   photoInLounge = true,
   recentPhotoChanges = [],
-  now = new Date(),
+  now = fixedNow() ?? new Date(),
   planner: plannerPreset = 'ready',
   maxSteps = null,
   maxVisitsPerMonth = null,

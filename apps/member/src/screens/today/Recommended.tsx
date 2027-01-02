@@ -1,4 +1,4 @@
-import type { ForYouCard, ProductImage, RecommendedProduct } from '@poise/shared';
+import type { DailyProduct, DailyProductImage } from '@poise/shared';
 import { Check, Heart, Plus } from 'lucide-react';
 import { useState } from 'react';
 import cream from '../../assets/photos/cream.webp';
@@ -6,20 +6,23 @@ import petals from '../../assets/photos/petals.webp';
 import serum from '../../assets/photos/serum.webp';
 
 /** Local placeholder photos until the admin app can upload product photos. */
-const PHOTO: Record<ProductImage, string> = { serum, cream, petals };
+const PHOTO: Record<DailyProductImage, string> = { serum, cream, petals };
 
 /**
- * Recommended for you: two product cards from the rules engine (the merged For you cards).
- * The heart saves it (local for now); the plus adds the routine step.
+ * Recommended for you: two catalogue products a day from the rules engine. The plus saves the
+ * product to her list and adds its routine step; "Not for me" hides it for good. The heart is a
+ * look-again mark on this phone only.
  */
 export function Recommended({
   products,
   addedIds,
   onAdd,
+  onDismiss,
 }: {
-  products: RecommendedProduct[];
+  products: DailyProduct[];
   addedIds: string[];
-  onAdd: (card: ForYouCard) => void;
+  onAdd: (product: DailyProduct) => void;
+  onDismiss: (product: DailyProduct) => void;
 }) {
   const [saved, setSaved] = useState<string[]>([]);
   if (products.length === 0) return null;
@@ -32,10 +35,7 @@ export function Recommended({
         {products.map((p) => {
           const added = addedIds.includes(p.id);
           const isSaved = saved.includes(p.id);
-          const routine =
-            p.card.part === 'weekly'
-              ? `${p.card.weekday ?? 'weekly'} routine`
-              : `${p.card.part} routine`;
+          const routine = `${p.step.part} routine`;
           return (
             <li key={p.id} className="min-w-0">
               <div className="relative h-24 overflow-hidden rounded-[20px] bg-[linear-gradient(160deg,#EBDCCF,#D9C2AE)]">
@@ -70,7 +70,7 @@ export function Recommended({
                       : `Add ${p.name} to your ${routine}`
                   }
                   disabled={added}
-                  onClick={() => onAdd(p.card)}
+                  onClick={() => onAdd(p)}
                   className="absolute right-0 bottom-0 flex h-11 w-11 cursor-pointer items-center justify-center disabled:cursor-default"
                 >
                   <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-plum text-white">
@@ -86,6 +86,16 @@ export function Recommended({
               <p className="mt-0.5 text-[12px] leading-snug text-muted">
                 {added ? `Added to your ${routine}` : p.reason}
               </p>
+              {!added && (
+                <button
+                  type="button"
+                  aria-label={`Not for me: ${p.name}`}
+                  onClick={() => onDismiss(p)}
+                  className="-ms-1 flex min-h-12 cursor-pointer items-center px-1 text-[12px] font-semibold text-burgundy"
+                >
+                  Not for me
+                </button>
+              )}
             </li>
           );
         })}

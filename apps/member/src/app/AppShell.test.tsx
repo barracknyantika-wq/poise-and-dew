@@ -93,6 +93,8 @@ describe('Lounge tab and reminders bell (task 1.6)', () => {
   });
 
   it('opens Reminders from the bell on Today and comes back', async () => {
+    // The design's Tuesday morning: the 1:30 pm reminder for the 2:30 Hydrafacial is still to come.
+    window.history.replaceState(null, '', '/?now=2026-12-22T11:30:00%2B03:00');
     render(<App services={signedIn()} />);
     fireEvent.click(
       await screen.findByRole('button', { name: 'Reminders, something is due today' }),
@@ -103,8 +105,15 @@ describe('Lounge tab and reminders bell (task 1.6)', () => {
       'aria-current',
       'page',
     );
+    expect(screen.getAllByText('Hydrafacial')[0]!.nextSibling).toHaveTextContent(
+      'Today, 1 hour before',
+    );
+    expect(screen.getAllByText('Cleansing balm')[0]!.nextSibling).toHaveTextContent(
+      'Today, 9:00 PM',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Back to Today' }));
     expect(await screen.findByRole('region', { name: 'Your glow score' })).toBeInTheDocument();
+    window.history.replaceState(null, '', '/');
   });
 
   it('opens the Lounge tab', async () => {

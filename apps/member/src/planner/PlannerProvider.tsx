@@ -59,6 +59,14 @@ export interface NewProduct {
   step: NewStep;
 }
 
+/** The tip and products Today showed on a day (kept on the phone, so no repeat tomorrow). */
+export interface DailyPicks {
+  tipId: string | null;
+  productIds: string[];
+}
+
+const NO_PICKS: DailyPicks = { tipId: null, productIds: [] };
+
 export interface PlannerContextValue {
   status: PlannerStatus;
   snapshot: PlannerSnapshot;
@@ -80,6 +88,11 @@ export interface PlannerContextValue {
   deleteVisit(id: string): void;
   saveProduct(product: NewProduct): Promise<string | null>;
   dismiss(itemType: 'insight' | 'product', itemId: string): void;
+  memberId: string;
+  /** What Today showed yesterday. */
+  yesterdayPicks: DailyPicks;
+  /** Remembers what Today shows today. */
+  recordPicks(picks: DailyPicks): void;
 }
 
 const PlannerApiContext = createContext<{ api: PlannerRepo; store: KeyValueStore } | null>(null);
@@ -148,6 +161,8 @@ export function PlannerProvider({
   const [snapshot, setSnapshotState] = useState<PlannerSnapshot>(EMPTY_SNAPSHOT);
   const [pending, setPending] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
+  const picksKey = `pnd.daily.${memberId}`;
+  const [picksLog, setPicksLog] = useState<Record<string, DailyPicks>>({});
   const snapRef = useRef<PlannerSnapshot>(EMPTY_SNAPSHOT);
   const hasData = useRef(false);
   const nowRef = useRef(now);
@@ -230,6 +245,19 @@ export function PlannerProvider({
       active = false;
     };
   }, [store, cacheKey, queue, refresh, flush, setSnapshot]);
+
+  useEffect(() => {
+    let active = true;
+    store
+      .getItem(picksKey)
+      .then((raw) => {
+        if (active && raw) setPicksLog(JSON.parse(raw) as Record<string, DailyPicks>);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [store, picksKey]);
 
   // Replay when the connection or the app comes back, and every 30 s while writes wait.
   useEffect(() => {
@@ -374,8 +402,34 @@ export function PlannerProvider({
         return null;
       },
       dismiss: (itemType, itemId) => later([{ kind: 'dismiss', item: { itemType, itemId } }]),
+      memberId,
+      yesterdayPicks: picksLog[addDays(today, -1)] ?? NO_PICKS,
+      recordPicks: (picks) => {
+        const current = picksLog[today];
+        if (current && JSON.stringify(current) === JSON.stringify(picks)) return;
+        const yesterday = addDays(today, -1);
+        const next: Record<string, DailyPicks> = { [today]: picks };
+        if (picksLog[yesterday]) next[yesterday] = picksLog[yesterday];
+        setPicksLog(next);
+        void store.setItem(picksKey, JSON.stringify(next)).catch(() => undefined);
+      },
     }),
-    [status, snapshot, today, timezone, pending, notice, refresh, later, now_, stepOps],
+    [
+      status,
+      snapshot,
+      today,
+      timezone,
+      pending,
+      notice,
+      refresh,
+      later,
+      now_,
+      stepOps,
+      memberId,
+      picksLog,
+      picksKey,
+      store,
+    ],
   );
 
   return <PlannerContext.Provider value={value}>{children}</PlannerContext.Provider>;

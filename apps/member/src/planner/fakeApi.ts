@@ -14,8 +14,18 @@ import {
   type Visit,
 } from '@poise/shared';
 import { SAMPLE_INITIAL_DONE, SAMPLE_STEPS } from '../sample/data';
-import { pastDone } from '../sample/planner';
 import { SEED_CATALOGUE, SEED_INTERVALS, SEED_TIPS } from './seedContent';
+
+/**
+ * Whether a past step was ticked. The last 12 days are all done (her 12 day streak), day 13
+ * missed one, and before that a steady pattern: about 4 in 5.
+ */
+export function pastDone(offset: number, index: number): boolean {
+  if (offset <= 12) return true;
+  if (offset === 13) return index !== 1;
+  const n = (offset * 7 + index * 3) % 10;
+  return n < 8;
+}
 
 export type PlannerPreset = 'ready' | 'empty' | 'loading' | 'error';
 
@@ -123,13 +133,15 @@ export function sampleSnapshot(now: Date, ticks: number | null = null): PlannerS
     tips: SEED_TIPS,
     catalogue: SEED_CATALOGUE,
     intervals: SEED_INTERVALS,
-    reminders: remindersFor(visits, now),
+    reminders: remindersFor(visits, steps, now),
     fetchedAt: now.toISOString(),
   };
 }
 
-function remindersFor(visits: Visit[], now: Date): UpcomingReminder[] {
-  return visits
+/** What the server's reminder triggers would have written: visits, and 7 days of steps. */
+function remindersFor(visits: Visit[], steps: Step[], now: Date): UpcomingReminder[] {
+  const today = dayKey(now, TZ);
+  const visitRows = visits
     .filter((v) => v.status === 'scheduled')
     .flatMap((v) =>
       v.reminderOffsets.map((off) => ({
@@ -138,9 +150,23 @@ function remindersFor(visits: Visit[], now: Date): UpcomingReminder[] {
         targetId: v.id,
         fireAt: new Date(new Date(v.startsAt).getTime() - off * 60_000).toISOString(),
       })),
-    )
-    .filter((r) => r.fireAt > now.toISOString())
-    .sort((a, b) => a.fireAt.localeCompare(b.fireAt));
+    );
+  const stepRows = steps.flatMap((s) =>
+    s.reminderTime
+      ? Array.from({ length: 7 }, (_, i) => addDays(today, i))
+          .filter((date) => isDueOn(s, date))
+          .map((date) => ({
+            id: `rem-${s.id}-${date}`,
+            targetType: 'routine_step' as const,
+            targetId: s.id,
+            fireAt: zonedToUtc(date, s.reminderTime!, TZ).toISOString(),
+          }))
+      : [],
+  );
+  return [...visitRows, ...stepRows]
+    .filter((r) => r.fireAt >= now.toISOString())
+    .sort((a, b) => a.fireAt.localeCompare(b.fireAt))
+    .slice(0, 20);
 }
 
 export interface FakePlannerApi extends PlannerRepo {
@@ -275,13 +301,13 @@ export function createFakePlannerApi({
           a.startsAt.localeCompare(b.startsAt),
         ),
       };
-      api.state = { ...api.state, reminders: remindersFor(api.state.visits, now) };
+      api.state = { ...api.state, reminders: remindersFor(api.state.visits, api.state.steps, now) };
     },
     async deleteVisit(id) {
       gate();
       api.writes.push(`delete visit ${id}`);
       api.state = { ...api.state, visits: api.state.visits.filter((x) => x.id !== id) };
-      api.state = { ...api.state, reminders: remindersFor(api.state.visits, now) };
+      api.state = { ...api.state, reminders: remindersFor(api.state.visits, api.state.steps, now) };
     },
     async saveProduct(p) {
       gate();

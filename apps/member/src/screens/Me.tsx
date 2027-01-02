@@ -36,7 +36,7 @@ import { ProfilePhoto } from './me/ProfilePhoto';
 import { loadPlans, loadSubscription, periodProgress } from '../account/api';
 import { currentPlan, type Plan, type PlanKey, type Subscription } from '../account/api';
 import { SAMPLE_ME, SAMPLE_MEMBER } from '../sample/data';
-import type { MeStats } from '../sample/planner';
+import type { MeStats } from '../planner/derive';
 
 const PROFILE_ICONS: Record<string, ReactNode> = {
   skin: <Droplets className="h-[17px] w-[17px]" strokeWidth={1.8} />,

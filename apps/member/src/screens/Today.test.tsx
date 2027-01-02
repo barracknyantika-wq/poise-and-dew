@@ -1,11 +1,13 @@
-import { glowScore, surveyCoverage, toDateKeyInZone } from '@poise/shared';
+import { EMPTY_SNAPSHOT, glowScore, surveyCoverage, type PlannerSnapshot } from '@poise/shared';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { SAMPLE_INITIAL_DONE, SAMPLE_STEPS } from '../sample/data';
-import { sampleGlowInput } from '../sample/planner';
+import { glowInputFrom } from '../planner/derive';
+import { sampleSnapshot } from '../planner/fakeApi';
 import { Today, type TodayProps } from './Today';
 
 // The design's Tuesday, 3 hours before the visit.
 const NOW = new Date('2026-12-22T11:30:00+03:00');
+const TODAY = '2026-12-22';
+const SNAP = sampleSnapshot(NOW);
 
 function renderToday(props: Partial<TodayProps> = {}) {
   const handlers = {
@@ -13,20 +15,35 @@ function renderToday(props: Partial<TodayProps> = {}) {
     onOpenCalendar: vi.fn(),
     onOpenEvening: vi.fn(),
     onOpenReminders: vi.fn(),
-    onAddSuggestion: vi.fn(),
+    onAddProduct: vi.fn(),
+    onDismissProduct: vi.fn(),
+    onPicks: vi.fn(),
   };
-  render(
+  const view = render(
     <Today
       now={NOW}
-      done={SAMPLE_INITIAL_DONE}
-      steps={SAMPLE_STEPS}
+      snapshot={SNAP}
+      memberId="amara"
       initialTab="overview"
       {...handlers}
       {...props}
     />,
   );
-  return handlers;
+  return { ...handlers, ...view };
 }
+
+const glowOf = (snap: PlannerSnapshot, survey: Parameters<typeof surveyCoverage>[0]) =>
+  glowScore(
+    glowInputFrom(
+      snap.steps,
+      snap.completions,
+      snap.visits,
+      snap.timezone,
+      NOW,
+      surveyCoverage(survey),
+    ),
+    TODAY,
+  );
 
 describe('Today header', () => {
   it('greets her by name with her photo', () => {
@@ -78,10 +95,12 @@ describe('Today header', () => {
 describe('Glow score card', () => {
   it('shows the score and the six parts from the engine', () => {
     renderToday();
-    const expected = glowScore(
-      sampleGlowInput(NOW, SAMPLE_STEPS, SAMPLE_INITIAL_DONE),
-      toDateKeyInZone(NOW),
-    );
+    const expected = glowOf(SNAP, {
+      skinType: 'combination',
+      hairType: '4c',
+      hairPorosity: 'high',
+      nailType: 'enhanced',
+    });
     const card = screen.getByRole('region', { name: 'Your glow score' });
     expect(within(card).getByText(String(expected.score))).toBeInTheDocument();
     expect(within(card).getByText('/100')).toBeInTheDocument();
@@ -114,10 +133,13 @@ describe('Today tabs', () => {
     expect(
       screen.getByRole('button', { name: /Next visit: Hydrafacial, Serein Skin Studio/ }),
     ).toHaveTextContent('In 3 hours');
+    // Her gel manicure was 18 days ago (nails every 21 days), so rebooking leads; then a tip.
     const insights = screen.getByRole('region', { name: "Today's insights" });
-    expect(within(insights).getByText('Your routine is on track')).toBeInTheDocument();
-    expect(within(insights).getByText('Time to rebook brow shaping')).toBeInTheDocument();
-    expect(insights).not.toHaveTextContent(/\bUV\b/);
+    const cards = within(insights).getAllByRole('listitem');
+    expect(cards).toHaveLength(2);
+    expect(cards[0]).toHaveTextContent(/nail visit/);
+    expect(cards[0]).toHaveTextContent('Due in 3 days. Last visit 4 December');
+    expect(cards[1]).toHaveTextContent(/Draft, Paula to replace\./);
     expect(screen.getByRole('region', { name: 'Recommended for you' })).toBeInTheDocument();
     // The 1.6 For you row is merged into Recommended.
     expect(screen.queryByRole('region', { name: 'For you' })).toBeNull();
@@ -130,6 +152,12 @@ describe('Today tabs', () => {
     expect(screen.getByRole('progressbar', { name: '3 of 4 steps done' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('checkbox', { name: 'SPF 30+' }));
     expect(onToggle).toHaveBeenCalledWith('m4', true);
+  });
+
+  it("the Routine tab lists this morning's steps due today", () => {
+    renderToday({ initialTab: 'routine' });
+    expect(screen.getAllByRole('checkbox')).toHaveLength(4);
+    expect(screen.getByText('Evening routine').closest('button')).toHaveTextContent('9:00 PM');
   });
 
   it('draws 30 bars in Progress', async () => {
@@ -148,53 +176,102 @@ describe('Today tabs', () => {
     expect((await screen.findAllByText('Silk press')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Kept').length).toBeGreaterThan(0);
     expect(screen.getByText('Missed')).toBeInTheDocument();
-    expect(screen.getByText('Booked')).toBeInTheDocument();
+    // Today's Hydrafacial and the silk press on the 28th.
+    expect(screen.getAllByText('Booked')).toHaveLength(2);
   });
 });
 
 describe('Recommended for you', () => {
-  it('shows two product cards with a reason from her answers', () => {
+  const section = () => screen.getByRole('region', { name: 'Recommended for you' });
+
+  it('shows two Draft catalogue products with a reason from her answers', () => {
     renderToday();
-    const section = screen.getByRole('region', { name: 'Recommended for you' });
-    const cards = within(section).getAllByRole('listitem');
+    const cards = within(section()).getAllByRole('listitem');
     expect(cards).toHaveLength(2);
-    expect(within(cards[0]!).getByText('Deep moisture mask')).toBeInTheDocument();
-    expect(within(cards[0]!).getByText('For thirsty, coily hair')).toBeInTheDocument();
-    expect(within(cards[1]!).getByText('For combination skin')).toBeInTheDocument();
+    for (const card of cards) expect(card).toHaveTextContent(/\(Draft\)/);
+    expect(section()).toHaveTextContent(/For (combination skin|coily hair|your nails)/);
   });
 
-  it('the plus adds the step to her routine, then shows it as added', () => {
-    const { onAddSuggestion } = renderToday();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Add Deep moisture mask to your Sunday routine' }),
-    );
-    expect(onAddSuggestion).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'hair-deep-moisture-mask' }),
+  it('the plus hands over the product (saved and its step added)', () => {
+    const { onAddProduct } = renderToday();
+    const plus = within(section()).getAllByRole('button', { name: /^Add .* routine$/ })[0]!;
+    fireEvent.click(plus);
+    expect(onAddProduct).toHaveBeenCalledWith(
+      expect.objectContaining({ step: expect.objectContaining({ detail: 'From Recommended' }) }),
     );
   });
 
-  it('marks a product already in her routine as added', () => {
-    renderToday({
-      steps: [
-        ...SAMPLE_STEPS,
-        {
-          id: 'fy-hair-deep-moisture-mask',
-          name: 'Deep moisture mask',
-          detail: 'Sundays',
-          time: '10:00 AM',
-          part: 'weekly',
-          area: 'hair',
-          suggestionId: 'hair-deep-moisture-mask',
-        },
-      ],
-    });
-    // Chosen when Today opened, so the added one is gone and the next pick moves up.
-    expect(screen.queryByText('Deep moisture mask')).toBeNull();
+  it('a product she saved is not offered again, and shows as added while Today is open', () => {
+    const { rerender, onAddProduct } = renderToday();
+    const first = within(section()).getAllByRole('listitem')[0]!;
+    const name = first.querySelector('p')!.textContent!;
+    const id = SNAP.catalogue.find((c) => c.name === name)!.id;
+    const saved: PlannerSnapshot = {
+      ...SNAP,
+      products: [{ id: 'mp1', catalogueProductId: id, name, category: 'skin', addedAt: '' }],
+    };
+    rerender(
+      <Today
+        now={NOW}
+        snapshot={saved}
+        memberId="amara"
+        initialTab="overview"
+        onToggle={vi.fn()}
+        onOpenCalendar={vi.fn()}
+        onOpenEvening={vi.fn()}
+        onOpenReminders={vi.fn()}
+        onAddProduct={onAddProduct}
+      />,
+    );
+    expect(within(section()).getByText(`Added to your ${'morning'} routine`, { exact: false }));
   });
 
-  it('the heart saves and unsaves', () => {
+  it('"Not for me" is a 48 px control that turns the product down', () => {
+    const { onDismissProduct } = renderToday();
+    const button = within(section()).getAllByRole('button', { name: /^Not for me:/ })[0]!;
+    expect(button).toHaveClass('min-h-12');
+    fireEvent.click(button);
+    expect(onDismissProduct).toHaveBeenCalledOnce();
+  });
+
+  it('a product she turned down is replaced by another', () => {
     renderToday();
-    const heart = screen.getByRole('button', { name: 'Save Deep moisture mask' });
+    const names = within(section())
+      .getAllByRole('listitem')
+      .map((li) => li.querySelector('p')!.textContent!);
+    const id = SNAP.catalogue.find((c) => c.name === names[0])!.id;
+    renderToday({
+      snapshot: {
+        ...SNAP,
+        dismissals: [{ itemType: 'product', itemId: id, dismissedAt: '' }],
+      },
+    });
+    const sections = screen.getAllByRole('region', { name: 'Recommended for you' });
+    expect(sections[1]).not.toHaveTextContent(names[0]!);
+  });
+
+  it("avoids yesterday's products when others fit", () => {
+    renderToday();
+    const names = within(section())
+      .getAllByRole('listitem')
+      .map((li) => li.querySelector('p')!.textContent!);
+    const ids = names.map((n) => SNAP.catalogue.find((c) => c.name === n)!.id);
+    renderToday({ yesterdayPicks: { tipId: null, productIds: ids } });
+    const sections = screen.getAllByRole('region', { name: 'Recommended for you' });
+    for (const n of names) expect(sections[1]).not.toHaveTextContent(n);
+  });
+
+  it("reports today's tip and products so tomorrow can differ", () => {
+    const { onPicks } = renderToday();
+    expect(onPicks).toHaveBeenCalledWith(
+      expect.objectContaining({ tipId: expect.any(String), productIds: expect.any(Array) }),
+    );
+    expect(onPicks.mock.calls.at(-1)![0].productIds).toHaveLength(2);
+  });
+
+  it('the heart marks and unmarks', () => {
+    renderToday();
+    const heart = within(section()).getAllByRole('button', { name: /^Save / })[0]!;
     expect(heart).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(heart);
     expect(heart).toHaveAttribute('aria-pressed', 'true');
@@ -203,37 +280,82 @@ describe('Recommended for you', () => {
   });
 });
 
-describe('Today follows her survey answers', () => {
-  it('picks products from her own answers and re-picks when they change', () => {
+describe('Today on real data (task 1.13)', () => {
+  it('loading shows skeletons; an error offers Retry', () => {
+    const onRetry = vi.fn();
     const { rerender } = render(
       <Today
         now={NOW}
-        done={SAMPLE_INITIAL_DONE}
-        steps={SAMPLE_STEPS}
+        snapshot={EMPTY_SNAPSHOT}
+        memberId="amara"
+        status="loading"
         initialTab="overview"
         onToggle={vi.fn()}
         onOpenCalendar={vi.fn()}
         onOpenEvening={vi.fn()}
         onOpenReminders={vi.fn()}
-        survey={{ skinType: 'dry' }}
       />,
     );
-    const section = () => screen.getByRole('region', { name: 'Recommended for you' });
-    expect(within(section()).getByText('For dry skin')).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Loading your day' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Your glow score' })).toBeNull();
     rerender(
       <Today
         now={NOW}
-        done={SAMPLE_INITIAL_DONE}
-        steps={SAMPLE_STEPS}
+        snapshot={EMPTY_SNAPSHOT}
+        memberId="amara"
+        status="error"
+        onRetry={onRetry}
         initialTab="overview"
         onToggle={vi.fn()}
         onOpenCalendar={vi.fn()}
         onOpenEvening={vi.fn()}
         onOpenReminders={vi.fn()}
-        survey={{ skinType: 'oily', nailType: 'brittle' }}
       />,
     );
-    expect(within(section()).getByText('For oily skin')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it('a new member sees calm empty states and no visit strip', () => {
+    renderToday({ snapshot: { ...EMPTY_SNAPSHOT }, survey: null });
+    expect(screen.queryByRole('button', { name: /Next visit/ })).toBeNull();
+    expect(screen.getByText('Nothing planned yet')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Routine' }));
+    expect(screen.getByText('Add your first step in Routines.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Visits' }));
+    expect(screen.getByText('No visits yet')).toBeInTheDocument();
+  });
+
+  it('the next visit strip shows the next booking when none is today', () => {
+    renderToday({ now: new Date('2026-12-22T18:00:00+03:00') });
+    expect(
+      screen.getByRole('button', {
+        name: 'Next visit: Silk press and trim, Maison Texture Atelier, on Mon 28 Dec at 10:00 AM',
+      }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('Today follows her survey answers', () => {
+  const section = () => screen.getByRole('region', { name: 'Recommended for you' });
+
+  it('picks products from her own answers and re-picks when they change', () => {
+    const { rerender } = renderToday({ survey: { skinType: 'dry' } });
+    expect(within(section()).getAllByText('For dry skin').length).toBeGreaterThan(0);
+    rerender(
+      <Today
+        now={NOW}
+        snapshot={SNAP}
+        memberId="amara"
+        initialTab="overview"
+        onToggle={vi.fn()}
+        onOpenCalendar={vi.fn()}
+        onOpenEvening={vi.fn()}
+        onOpenReminders={vi.fn()}
+        survey={{ skinType: 'oily' }}
+      />,
+    );
+    expect(within(section()).getAllByText('For oily skin').length).toBeGreaterThan(0);
     expect(within(section()).queryByText('For dry skin')).toBeNull();
   });
 
@@ -244,15 +366,14 @@ describe('Today follows her survey answers', () => {
 
   it('uses her answered areas for the glow score survey part', () => {
     // With no steps yet, the area parts rest on whether she answered that part of the survey.
-    const score = (survey: Parameters<typeof surveyCoverage>[0]) =>
-      glowScore(sampleGlowInput(NOW, [], {}, surveyCoverage(survey)), toDateKeyInZone(NOW));
-    const skipped = score({});
-    const answered = score({ skinType: 'dry', hairType: '4c', nailFrequency: 'weekly' });
+    const empty = { ...EMPTY_SNAPSHOT };
+    const skipped = glowOf(empty, {});
+    const answered = glowOf(empty, { skinType: 'dry', hairType: '4c', nailFrequency: 'weekly' });
     expect(answered.parts.skin).toBeGreaterThan(skipped.parts.skin);
     expect(answered.parts.hair).toBeGreaterThan(skipped.parts.hair);
     expect(answered.parts.nails).toBeGreaterThan(skipped.parts.nails);
 
-    renderToday({ steps: [], done: {}, survey: {} });
+    renderToday({ snapshot: empty, survey: {} });
     const card = screen.getByRole('region', { name: 'Your glow score' });
     expect(within(card).getByText(String(skipped.score))).toBeInTheDocument();
   });

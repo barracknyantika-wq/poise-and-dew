@@ -1,24 +1,24 @@
-import type { Insight } from '@poise/shared';
+import type { DailyInsight } from '@poise/shared';
 import { cn } from '@poise/ui';
-import { CalendarClock, CircleCheck, RotateCcw, Sun } from 'lucide-react';
+import { CalendarClock, ListChecks, RotateCcw, Sun } from 'lucide-react';
 import { useRef, useState, type ComponentType } from 'react';
 import petals from '../../assets/photos/petals.webp';
 
-const TONE: Record<Insight['tone'], { bg: string; ink: string }> = {
+const TONE: Record<DailyInsight['tone'], { bg: string; ink: string }> = {
   sage: { bg: 'bg-[linear-gradient(135deg,#F1F6EC,#F9E4E4)]', ink: 'text-[#3F5A38]' },
   rose: { bg: 'bg-[linear-gradient(135deg,#FBEFF0,#F6E4E6)]', ink: 'text-burgundy' },
   gold: { bg: 'bg-[linear-gradient(135deg,#FFF4D6,#FDE8BE)]', ink: 'text-gold-ink' },
 };
 
-const ICON: Record<Insight['id'], ComponentType<{ className?: string }>> = {
-  on_track: CircleCheck,
-  missed_step: RotateCcw,
+const ICON: Record<DailyInsight['kind'], ComponentType<{ className?: string }>> = {
   rebook: CalendarClock,
-  spf: Sun,
+  streak: RotateCcw,
+  skipped: ListChecks,
+  tip: Sun,
 };
 
 /** Today's insights: a swipeable row of small cards from the rules engine, with page dots. */
-export function Insights({ insights }: { insights: Insight[] }) {
+export function Insights({ insights }: { insights: DailyInsight[] }) {
   const [index, setIndex] = useState(0);
   const row = useRef<HTMLUListElement>(null);
   if (insights.length === 0) return null;
@@ -42,7 +42,7 @@ export function Insights({ insights }: { insights: Insight[] }) {
       >
         {insights.map((insight, i) => {
           const tone = TONE[insight.tone];
-          const Icon = ICON[insight.id];
+          const Icon = ICON[insight.kind];
           return (
             <li
               key={insight.id}

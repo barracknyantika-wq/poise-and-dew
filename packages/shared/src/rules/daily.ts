@@ -179,11 +179,12 @@ export interface DailyInsightInput {
   yesterdayTipId?: string | null;
 }
 
+/** A noun for each kind, so every title reads well ("Book your nail visit soon"). */
 const KIND_LABEL: Record<ServiceKind, string> = {
-  hair: 'hair',
-  nails: 'nails',
-  skin: 'skin',
-  brows: 'brows',
+  hair: 'hair visit',
+  nails: 'nail visit',
+  skin: 'facial',
+  brows: 'brow visit',
   other: 'visit',
 };
 
@@ -253,11 +254,7 @@ export function dailyInsights(input: DailyInsightInput): DailyInsight[] {
       tone: 'gold',
       priority: 100,
       title: pick(
-        [
-          `Time to rebook your ${label}`,
-          `Your ${label} is nearly due`,
-          `Plan your next ${label} visit`,
-        ],
+        [`Time to rebook your ${label}`, `Book your ${label} soon`, `Plan your next ${label}`],
         today,
       ),
       detail: `${whenLeft(due.daysLeft)}. Last visit ${shortDate(due.lastDate)}`,

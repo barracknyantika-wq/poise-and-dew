@@ -7,8 +7,6 @@ export type { Database, Json, Tables, TablesInsert, TablesUpdate } from './db.ty
 export * from './nickname';
 export * from './rules/forYou';
 export * from './rules/glowScore';
-export * from './rules/insights';
-export * from './rules/recommended';
 export * from './rules/passwordStrength';
 export * from './payments/checkout';
 export * from './avatar/photo';

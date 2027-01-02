@@ -1,19 +1,27 @@
 import {
+  dailyInsights,
+  dailyProducts,
+  dayKey,
   dayProgress,
+  dueVisits,
   glowScore,
-  recommendedProducts,
+  isDueOn,
+  plannerFacts,
   surveyCoverage,
-  type SurveyAnswers,
   timeUntil,
-  toDateKeyInZone,
-  todaysInsights,
-  type ForYouCard,
+  toTimeInZone,
+  type DailyProduct,
+  type PlannerSnapshot,
+  type Step,
+  type SurveyAnswers,
+  type Visit,
 } from '@poise/shared';
 import {
   NAV_CLEARANCE,
   Card,
   DewdropProgress,
   Segmented,
+  Skeleton,
   Stagger,
   StaggerItem,
   TickCircle,
@@ -23,24 +31,19 @@ import {
 } from '@poise/ui';
 import { Clock } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { initialTodayTab, type TodayTab } from '../app/devParams';
+import { glowInputFrom, historyFrom, nextVisit, visitRows } from '../planner/derive';
+import type { DailyPicks, PlannerStatus } from '../planner/PlannerProvider';
+import { doneOn, formatTime, timeLabel } from '../planner/view';
 import {
   SAMPLE_MEMBER,
-  SAMPLE_NEXT_VISIT,
   SAMPLE_REMINDERS,
-  SAMPLE_STEPS,
   SAMPLE_SURVEY_ANSWERS,
   hasReminderDueToday,
-  type SampleStep,
 } from '../sample/data';
-import {
-  sampleGlowInput,
-  sampleHistory,
-  sampleInsightInput,
-  sampleVisits,
-} from '../sample/planner';
 import { Chevron, Eyebrow } from './parts';
+import { EmptyLine, ListSkeleton, RetryError } from './states';
 import { GlowCard } from './today/GlowCard';
 import { Insights } from './today/Insights';
 import { ProgressChart } from './today/ProgressChart';
@@ -50,7 +53,12 @@ import { VisitsList } from './today/VisitsList';
 
 export interface TodayProps {
   now: Date;
-  done: Record<string, boolean>;
+  /** Her planner as the provider holds it. */
+  snapshot: PlannerSnapshot;
+  /** Whose planner it is (seeds the daily product order). */
+  memberId: string;
+  status?: PlannerStatus;
+  onRetry?: () => void;
   onToggle: (id: string, next: boolean) => void;
   onOpenCalendar: () => void;
   onOpenEvening: () => void;
@@ -59,16 +67,19 @@ export interface TodayProps {
   onOpenMe?: () => void;
   /** Whether a reminder falls due today (dot on the bell). */
   reminderDue?: boolean;
-  /** Her steps (sample steps plus any added from Recommended, until Phase 3). */
-  steps?: SampleStep[];
-  /** Adds the step behind a Recommended card to her routine. */
-  onAddSuggestion?: (card: ForYouCard) => void;
+  /** The plus on a Recommended card: save the product and add its step. */
+  onAddProduct?: (product: DailyProduct) => void;
+  /** "Not for me" on a Recommended card. */
+  onDismissProduct?: (product: DailyProduct) => void;
+  /** What Today showed yesterday, so today's tip and products differ. */
+  yesterdayPicks?: DailyPicks;
+  onPicks?: (picks: DailyPicks) => void;
   /** Her first name. */
   name?: string | null;
   /** Her own photo, if she added one; otherwise her initial shows. */
   photo?: string | null;
   initialTab?: TodayTab;
-  /** Her survey answers (drive the product picks and the glow score's survey part). */
+  /** Her survey answers (drive the insights, product picks and the glow score's survey part). */
   survey?: SurveyAnswers | null;
 }
 
@@ -79,17 +90,24 @@ const TABS: { value: TodayTab; label: string }[] = [
   { value: 'visits', label: 'Visits' },
 ];
 
+const NO_PICKS: DailyPicks = { tipId: null, productIds: [] };
+
 export function Today({
   now,
-  done,
+  snapshot,
+  memberId,
+  status = 'ready',
+  onRetry = () => undefined,
   onToggle,
   onOpenCalendar,
   onOpenEvening,
   onOpenReminders,
   onOpenMe = () => undefined,
   reminderDue = hasReminderDueToday(SAMPLE_REMINDERS),
-  steps = SAMPLE_STEPS,
-  onAddSuggestion = () => undefined,
+  onAddProduct = () => undefined,
+  onDismissProduct = () => undefined,
+  yesterdayPicks = NO_PICKS,
+  onPicks = () => undefined,
   name = SAMPLE_MEMBER.name,
   photo = null,
   initialTab = initialTodayTab(),
@@ -97,29 +115,89 @@ export function Today({
 }: TodayProps) {
   const reduced = useReducedMotionSafe();
   const [tab, setTab] = useState<TodayTab>(initialTab);
-  const today = toDateKeyInZone(now);
+  const { steps, completions, visits, timezone } = snapshot;
+  const today = dayKey(now, timezone);
+  const ready = status === 'ready';
 
+  const done = useMemo(() => doneOn(completions, today), [completions, today]);
   const glow = useMemo(
-    () => glowScore(sampleGlowInput(now, steps, done, surveyCoverage(survey)), today),
-    [now, steps, done, today, survey],
+    () =>
+      glowScore(
+        glowInputFrom(steps, completions, visits, timezone, now, surveyCoverage(survey)),
+        today,
+      ),
+    [steps, completions, visits, timezone, now, survey, today],
   );
-  const history = useMemo(() => sampleHistory(now, steps, done), [now, steps, done]);
+  const history = useMemo(
+    () => historyFrom(steps, completions, today),
+    [steps, completions, today],
+  );
+
+  const insightDismissed = useMemo(
+    () => new Set(snapshot.dismissals.filter((d) => d.itemType === 'insight').map((d) => d.itemId)),
+    [snapshot.dismissals],
+  );
   const insights = useMemo(
-    () => todaysInsights(sampleInsightInput(now, steps, done)),
-    [now, steps, done],
+    () =>
+      dailyInsights({
+        today,
+        facts: plannerFacts(steps, completions, today),
+        due: dueVisits(visits, snapshot.intervals, today, (iso) => dayKey(new Date(iso), timezone)),
+        survey,
+        tips: snapshot.tips,
+        dismissed: insightDismissed,
+        yesterdayTipId: yesterdayPicks.tipId,
+      }),
+    [
+      today,
+      steps,
+      completions,
+      visits,
+      snapshot.intervals,
+      snapshot.tips,
+      timezone,
+      survey,
+      insightDismissed,
+      yesterdayPicks.tipId,
+    ],
   );
-  // Chosen when Today opens or her answers change: a product she adds stays, marked Added, and
-  // is gone next time.
-  const surveyKey = JSON.stringify(survey ?? null);
-  const [picked, setPicked] = useState(() => ({
-    key: surveyKey,
-    products: recommendedProducts(survey, steps),
-  }));
-  if (picked.key !== surveyKey) {
-    setPicked({ key: surveyKey, products: recommendedProducts(survey, steps) });
-  }
+
+  // Chosen when Today opens, her answers change or she turns one down: a product she adds stays,
+  // marked Added, and is gone next time.
+  const productDismissed = snapshot.dismissals
+    .filter((d) => d.itemType === 'product')
+    .map((d) => d.itemId);
+  const saved = snapshot.products.flatMap((p) =>
+    p.catalogueProductId ? [p.catalogueProductId] : [],
+  );
+  const pickKey = JSON.stringify([
+    survey ?? null,
+    today,
+    productDismissed,
+    snapshot.catalogue.length,
+  ]);
+  const pickProducts = () =>
+    dailyProducts({
+      memberId,
+      today,
+      survey,
+      catalogue: snapshot.catalogue,
+      dismissed: new Set(productDismissed),
+      saved: new Set(saved),
+      yesterdayIds: yesterdayPicks.productIds,
+    });
+  const [picked, setPicked] = useState(() => ({ key: pickKey, products: pickProducts() }));
+  if (picked.key !== pickKey) setPicked({ key: pickKey, products: pickProducts() });
   const products = picked.products;
-  const addedIds = steps.flatMap((s) => (s.suggestionId ? [s.suggestionId] : []));
+  const addedIds = saved;
+
+  const tipId = insights.find((i) => i.kind === 'tip')?.tipId ?? null;
+  const productIds = products.map((p) => p.id).join(',');
+  useEffect(() => {
+    if (ready) onPicks({ tipId, productIds: productIds ? productIds.split(',') : [] });
+  }, [ready, tipId, productIds, onPicks]);
+
+  const upcoming = nextVisit(visits, now);
 
   return (
     <div
@@ -140,7 +218,11 @@ export function Today({
 
       <Stagger className="mt-4 space-y-3">
         <StaggerItem>
-          <GlowCard glow={glow} />
+          {status === 'loading' ? (
+            <Skeleton label="Loading your day" className="h-[188px] w-full rounded-[28px]" />
+          ) : (
+            ready && <GlowCard glow={glow} />
+          )}
         </StaggerItem>
 
         <StaggerItem>
@@ -158,23 +240,43 @@ export function Today({
               exit={{ opacity: 0, transition: { duration: 0.12 } }}
               className="space-y-4"
             >
-              {tab === 'overview' && (
+              {status === 'loading' && <ListSkeleton label="Loading" />}
+              {status === 'error' && <RetryError onRetry={onRetry} />}
+              {ready && tab === 'overview' && (
                 <>
-                  <NextVisitStrip now={now} onPress={onOpenCalendar} />
+                  {upcoming && (
+                    <NextVisitStrip
+                      visit={upcoming}
+                      now={now}
+                      timeZone={timezone}
+                      onPress={onOpenCalendar}
+                    />
+                  )}
                   <Insights insights={insights} />
-                  <Recommended products={products} addedIds={addedIds} onAdd={onAddSuggestion} />
+                  <Recommended
+                    products={products}
+                    addedIds={addedIds}
+                    onAdd={onAddProduct}
+                    onDismiss={onDismissProduct}
+                  />
+                  {!upcoming && insights.length === 0 && products.length === 0 && <EmptyLine />}
                 </>
               )}
-              {tab === 'routine' && (
+              {ready && tab === 'routine' && (
                 <RoutineChecklist
-                  steps={steps}
+                  steps={steps.filter((s) => s.part === 'morning' && isDueOn(s, today))}
+                  evening={steps.filter((s) => s.part === 'evening' && isDueOn(s, today))}
                   done={done}
                   onToggle={onToggle}
                   onOpenEvening={onOpenEvening}
                 />
               )}
-              {tab === 'progress' && <ProgressChart days={history} streakDays={glow.streakDays} />}
-              {tab === 'visits' && <VisitsList visits={sampleVisits(now)} today={today} />}
+              {ready && tab === 'progress' && (
+                <ProgressChart days={history} streakDays={glow.streakDays} />
+              )}
+              {ready && tab === 'visits' && (
+                <VisitsList visits={visitRows(visits, timezone, now)} today={today} />
+              )}
             </m.div>
           </AnimatePresence>
         </StaggerItem>
@@ -183,14 +285,42 @@ export function Today({
   );
 }
 
+/** "today", "tomorrow" or "on Mon 28 Dec" for the visit strip. */
+function dayWords(key: string, today: string, tomorrow: string): string {
+  if (key === today) return 'today';
+  if (key === tomorrow) return 'tomorrow';
+  const label = new Date(`${key}T12:00:00Z`).toLocaleDateString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
+  return `on ${label}`;
+}
+
 /** Compact burgundy strip: the next visit, where and when. */
-function NextVisitStrip({ now, onPress }: { now: Date; onPress: () => void }) {
-  const visitAt = new Date(`${toDateKeyInZone(now)}T${SAMPLE_NEXT_VISIT.time}:00+03:00`);
+function NextVisitStrip({
+  visit,
+  now,
+  timeZone,
+  onPress,
+}: {
+  visit: Visit;
+  now: Date;
+  timeZone: string;
+  onPress: () => void;
+}) {
+  const at = new Date(visit.startsAt);
+  const today = dayKey(now, timeZone);
+  const tomorrow = dayKey(new Date(now.getTime() + 86_400_000), timeZone);
+  const time = formatTime(toTimeInZone(at, timeZone));
+  const when = `${dayWords(dayKey(at, timeZone), today, tomorrow)} at ${time}`;
+  const place = visit.venueName ? `${visit.venueName}, ` : '';
   return (
     <button
       type="button"
       onClick={onPress}
-      aria-label={`Next visit: ${SAMPLE_NEXT_VISIT.service}, ${SAMPLE_NEXT_VISIT.place}, today at ${SAMPLE_NEXT_VISIT.timeLabel}`}
+      aria-label={`Next visit: ${visit.service}, ${place}${when}`}
       className="flex w-full cursor-pointer items-center gap-3 rounded-[22px] bg-[linear-gradient(120deg,#7C3A4E,#5E2B41)] px-3.5 py-3 text-start text-surface shadow-card active:scale-[0.99]"
     >
       <span
@@ -203,15 +333,14 @@ function NextVisitStrip({ now, onPress }: { now: Date; onPress: () => void }) {
         <span className="block text-[10.5px] font-bold tracking-[0.14em] text-surface/85 uppercase">
           Next visit
         </span>
-        <span className="type-headline block text-[22px] leading-[1.05]">
-          {SAMPLE_NEXT_VISIT.service}
-        </span>
+        <span className="type-headline block text-[22px] leading-[1.05]">{visit.service}</span>
         <span className="block truncate text-[12px] text-surface/90">
-          {SAMPLE_NEXT_VISIT.place}, {SAMPLE_NEXT_VISIT.timeLabel}
+          {place}
+          {dayKey(at, timeZone) === today ? time : when.replace(/^on /, '')}
         </span>
       </span>
       <span className="shrink-0 rounded-full bg-surface px-3 py-1.5 text-[12px] font-bold text-burgundy">
-        {timeUntil(visitAt, now)}
+        {timeUntil(at, now)}
       </span>
     </button>
   );
@@ -219,17 +348,23 @@ function NextVisitStrip({ now, onPress }: { now: Date; onPress: () => void }) {
 
 /** Routine tab: the dewdrop fills as she ticks this morning's steps; the evening is one tap away. */
 function RoutineChecklist({
-  steps,
+  steps: morning,
+  evening,
   done,
   onToggle,
   onOpenEvening,
 }: {
-  steps: SampleStep[];
+  /** This morning's steps due today. */
+  steps: Step[];
+  evening: Step[];
   done: Record<string, boolean>;
   onToggle: (id: string, next: boolean) => void;
   onOpenEvening: () => void;
 }) {
-  const morning = steps.filter((s) => s.part === 'morning');
+  if (morning.length === 0 && evening.length === 0) {
+    return <EmptyLine body="Add your first step in Routines." />;
+  }
+  const eveningTimes = evening.flatMap((s) => (s.reminderTime ? [s.reminderTime] : [])).sort();
   const progress = dayProgress(morning.filter((s) => done[s.id]).length, morning.length);
   return (
     <>
@@ -274,7 +409,7 @@ function RoutineChecklist({
                 >
                   {step.name}
                 </m.span>
-                <span className="pe-3 text-[14px] text-muted">{step.time}</span>
+                <span className="pe-3 text-[14px] text-muted">{timeLabel(step)}</span>
               </li>
             );
           })}
@@ -291,7 +426,9 @@ function RoutineChecklist({
                 <TickDot checked={false} />
               </span>
               <span className="flex-1 text-[15.5px]">Evening routine</span>
-              <span className="text-[14px] text-muted">9:00 PM</span>
+              <span className="text-[14px] text-muted">
+                {eveningTimes[0] ? formatTime(eveningTimes[0]) : 'Any time'}
+              </span>
               <Chevron className="me-1 text-muted/70" />
             </button>
           </li>

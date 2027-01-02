@@ -1,6 +1,7 @@
 import { Card, StatusChip } from '@poise/ui';
-import type { SampleVisit } from '../../sample/planner';
+import type { VisitRow } from '../../planner/derive';
 import { Eyebrow } from '../parts';
+import { EmptyLine } from '../states';
 
 function dayLabel(key: string, today: string): string {
   if (key === today) return 'Today';
@@ -13,10 +14,10 @@ function dayLabel(key: string, today: string): string {
 }
 
 /** Her next visit and the recent ones, kept or missed. */
-export function VisitsList({ visits, today }: { visits: SampleVisit[]; today: string }) {
+export function VisitsList({ visits, today }: { visits: VisitRow[]; today: string }) {
   const upcoming = visits.filter((v) => v.status === 'upcoming');
   const past = visits.filter((v) => v.status !== 'upcoming');
-  const group = (title: string, list: SampleVisit[]) =>
+  const group = (title: string, list: VisitRow[]) =>
     list.length > 0 && (
       <section>
         <Eyebrow>{title}</Eyebrow>
@@ -27,7 +28,8 @@ export function VisitsList({ visits, today }: { visits: SampleVisit[]; today: st
                 <div className="min-w-0 flex-1">
                   <p className="text-[15px] font-semibold text-plum">{v.service}</p>
                   <p className="text-[13px] text-muted">
-                    {v.place}, {dayLabel(v.date, today)}, {v.timeLabel}
+                    {v.place ? `${v.place}, ` : ''}
+                    {dayLabel(v.date, today)}, {v.timeLabel}
                   </p>
                 </div>
                 {v.status === 'kept' && <StatusChip tone="sage">Kept</StatusChip>}
@@ -39,6 +41,7 @@ export function VisitsList({ visits, today }: { visits: SampleVisit[]; today: st
         </Card>
       </section>
     );
+  if (visits.length === 0) return <EmptyLine title="No visits yet" body="Add one from Calendar." />;
   return (
     <div className="space-y-4">
       {group('Coming up', upcoming)}

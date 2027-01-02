@@ -13,15 +13,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { useKeyboardOpen } from '../auth/useKeyboardOpen';
 import { NavChromeProvider, useNavHidden } from './NavChrome';
-import type { ForYouCard } from '@poise/shared';
 import { PlannerProvider, usePlanner } from '../planner/PlannerProvider';
-import { doneOn, toViewStep } from '../planner/view';
+import { meStatsFrom } from '../planner/derive';
+import { dayKey } from '@poise/shared';
 import { Account } from '../screens/Account';
 import { Calendar } from '../screens/Calendar';
 import { Help } from '../screens/Help';
 import { Legal } from '../screens/Legal';
 import { Lounge } from '../screens/Lounge';
-import { meStats } from '../sample/planner';
 import { SAMPLE_MEMBER } from '../sample/data';
 import { Me } from '../screens/Me';
 import { Membership } from '../screens/Membership';
@@ -81,21 +80,15 @@ function Shell({ now }: { now: Date }) {
   // Her planner: Today, the dewdrop and the week drops read the same ticks.
   const planner = usePlanner();
   const { snapshot, today } = planner;
-  const done = useMemo(() => doneOn(snapshot.completions, today), [snapshot.completions, today]);
-  const steps = useMemo(() => snapshot.steps.map(toViewStep), [snapshot.steps]);
-
-  const addSuggestion = (card: ForYouCard) => {
-    if (snapshot.steps.some((s) => s.suggestionId === card.id)) return;
-    void planner.addStep({
-      name: card.step.name,
-      detail: card.step.detail,
-      part: card.step.part,
-      area: card.area,
-      suggestionId: card.id,
-    });
-  };
-
+  const stats = useMemo(
+    () => meStatsFrom(snapshot.steps, snapshot.completions, snapshot.visits, planner.timezone, now),
+    [snapshot.steps, snapshot.completions, snapshot.visits, planner.timezone, now],
+  );
   const toggle = planner.toggle;
+  // The bell's dot: a reminder arrives today.
+  const reminderDue = snapshot.reminders.some(
+    (r) => dayKey(new Date(r.fireAt), planner.timezone) === today,
+  );
   const go = (next: ScreenId) => setScreen(next);
 
   useEffect(() => {
@@ -115,15 +108,28 @@ function Shell({ now }: { now: Date }) {
               <Today
                 now={now}
                 photo={photo}
-                done={done}
-                onToggle={toggle}
+                snapshot={snapshot}
+                memberId={planner.memberId}
+                status={planner.status}
+                onRetry={planner.retry}
+                onToggle={planner.toggle}
+                reminderDue={reminderDue}
                 onOpenCalendar={() => go('calendar')}
                 onOpenReminders={() => go('reminders')}
                 onOpenMe={() => go('me')}
-                steps={steps}
                 survey={survey.answers}
                 {...(survey.answers?.displayName ? { name: survey.answers.displayName } : {})}
-                onAddSuggestion={addSuggestion}
+                onAddProduct={(p) =>
+                  void planner.saveProduct({
+                    catalogueProductId: p.id,
+                    name: p.name,
+                    category: p.category,
+                    step: { ...p.step, suggestionId: `product:${p.id}` },
+                  })
+                }
+                onDismissProduct={(p) => planner.dismiss('product', p.id)}
+                yesterdayPicks={planner.yesterdayPicks}
+                onPicks={planner.recordPicks}
                 onOpenEvening={() => go('routines')}
               />
             )}
@@ -155,9 +161,21 @@ function Shell({ now }: { now: Date }) {
                 onUpdateStep={planner.updateStep}
                 onDeleteStep={planner.deleteStep}
                 onOpenReminders={() => go('reminders')}
+                reminderDue={reminderDue}
               />
             )}
-            {screen === 'reminders' && <Reminders onBack={() => go('today')} />}
+            {screen === 'reminders' && (
+              <Reminders
+                onBack={() => go('today')}
+                now={now}
+                reminders={snapshot.reminders}
+                visits={snapshot.visits}
+                steps={snapshot.steps}
+                timezone={planner.timezone}
+                status={planner.status}
+                onRetry={planner.retry}
+              />
+            )}
             {screen === 'lounge' && (
               <Lounge
                 onOpenMembership={() => go('membership')}
@@ -184,7 +202,7 @@ function Shell({ now }: { now: Date }) {
                 name={survey.answers?.displayName}
                 email={auth.user?.email}
                 now={now}
-                stats={meStats(now, steps, done)}
+                stats={stats}
                 onOpenHelp={() => go('help')}
                 onOpenAccount={() => go('account')}
                 onLogOut={() => void auth.signOut()}
