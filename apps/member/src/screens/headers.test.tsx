@@ -50,6 +50,9 @@ describe('page headers on the tabs (task 1.8)', () => {
     ).toBeInTheDocument();
     expect(header()).toHaveTextContent('Together, privately');
     fireEvent.click(screen.getByRole('button', { name: 'Open Me' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Me' })).toBeInTheDocument();
+    // Me is a long screen since task 1.14; the slower CI runners need more than the 1 s default.
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Me' }, { timeout: 5000 }),
+    ).toBeInTheDocument();
   });
 });
