@@ -120,62 +120,6 @@ export const SAMPLE_NEXT_VISIT = {
 
 export type CalendarKind = 'visit' | 'routine' | 'me';
 
-export interface SampleDayItem {
-  kind: CalendarKind;
-  time: string;
-  title: string;
-  detail: string;
-}
-
-/** Visits on these December days; me time on weekends; a routine every day. */
-const VISIT_DAYS = new Set([7, 15, 22, 28]);
-
-export function sampleKindForDay(year: number, month: number, day: number): CalendarKind {
-  if (year === 2026 && month === 11 && VISIT_DAYS.has(day)) return 'visit';
-  const weekday = new Date(year, month, day).getDay();
-  if (weekday === 0 || weekday === 6) return 'me';
-  return 'routine';
-}
-
-export function sampleItemsForDay(year: number, month: number, day: number): SampleDayItem[] {
-  const evening: SampleDayItem = {
-    kind: 'routine',
-    time: '9:00 PM',
-    title: 'Evening routine',
-    detail: 'Cleanser, night serum, moisturiser',
-  };
-  const kind = sampleKindForDay(year, month, day);
-  if (kind === 'visit' && day === 22) {
-    return [
-      {
-        kind: 'visit',
-        time: SAMPLE_NEXT_VISIT.timeLabel,
-        title: SAMPLE_NEXT_VISIT.service,
-        detail: `${SAMPLE_NEXT_VISIT.place}, ${SAMPLE_NEXT_VISIT.price}`,
-      },
-      evening,
-    ];
-  }
-  if (kind === 'visit') {
-    return [
-      {
-        kind: 'visit',
-        time: '10:00 AM',
-        title: 'Hair appointment',
-        detail: 'Maison Texture Atelier, KSh [PRICE]',
-      },
-      evening,
-    ];
-  }
-  if (kind === 'me') {
-    return [
-      { kind: 'me', time: '4:00 PM', title: 'Me time', detail: 'Bath, face mask and a slow tea' },
-      evening,
-    ];
-  }
-  return [evening];
-}
-
 export interface SampleReminder {
   id: string;
   kind: CalendarKind;
@@ -244,73 +188,6 @@ export interface AgendaItem {
   place?: string;
   price?: string;
 }
-
-/** How many visits a month holds (the Calendar header's subtitle), from the same day marks. */
-export function sampleVisitCount(year: number, month: number): number {
-  const days = new Date(year, month + 1, 0).getDate();
-  let n = 0;
-  for (let day = 1; day <= days; day++) if (sampleKindForDay(year, month, day) === 'visit') n++;
-  return n;
-}
-
-/** Every mark a day carries: visits and me time sit beside the daily routine. */
-export function sampleKindsForDay(year: number, month: number, day: number): CalendarKind[] {
-  const main = sampleKindForDay(year, month, day);
-  return main === 'routine' ? ['routine'] : [main, 'routine'];
-}
-
-const EVENING: AgendaItem = {
-  kind: 'routine',
-  minutes: 21 * 60,
-  title: 'Evening routine',
-  detail: 'Cleansing balm, night serum, moisturiser',
-};
-const MORNING: AgendaItem = {
-  kind: 'routine',
-  minutes: 7 * 60,
-  title: 'Morning routine',
-  detail: 'Cleanser, serum, moisturiser, SPF 30+',
-};
-
-export function sampleAgendaForDay(year: number, month: number, day: number): AgendaItem[] {
-  const kind = sampleKindForDay(year, month, day);
-  const items: AgendaItem[] = [MORNING];
-  if (kind === 'visit' && day === 22) {
-    items.push({
-      kind: 'visit',
-      minutes: 14 * 60 + 30,
-      title: SAMPLE_NEXT_VISIT.service,
-      detail: 'Deep cleanse, hydration and LED',
-      place: SAMPLE_NEXT_VISIT.place,
-      price: SAMPLE_NEXT_VISIT.price,
-    });
-  } else if (kind === 'visit') {
-    items.push({
-      kind: 'visit',
-      minutes: 10 * 60,
-      title: 'Silk press and trim',
-      detail: 'Wash, deep condition, silk press',
-      place: 'Maison Texture Atelier',
-      price: 'KSh [PRICE]',
-    });
-  } else if (kind === 'me') {
-    items.push({
-      kind: 'me',
-      minutes: 16 * 60,
-      title: 'Me time',
-      detail: 'A long bath, a face mask and a slow tea',
-    });
-  }
-  items.push(EVENING);
-  return items.sort((a, b) => a.minutes - b.minutes);
-}
-
-export const SAMPLE_REBOOK = {
-  service: 'Brow shaping',
-  place: 'Serein Skin Studio',
-  note: 'Last visit 24 November. You usually go every 4 weeks.',
-  due: 'Due in 3 days',
-} as const;
 
 export function formatMinutes(minutes: number): { time: string; meridiem: 'AM' | 'PM' } {
   const h24 = Math.floor(minutes / 60);

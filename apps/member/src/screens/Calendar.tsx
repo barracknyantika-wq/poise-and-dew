@@ -1,6 +1,18 @@
-import { toDateKeyInZone, toTimeInZone, validateNewVisit } from '@poise/shared';
+import {
+  dayKey,
+  dueVisits,
+  isDueOn,
+  toTimeInZone,
+  validateNewVisit,
+  zonedToUtc,
+  type Part,
+  type RebookingInterval,
+  type Step,
+  type Visit,
+} from '@poise/shared';
 import {
   Button,
+  Chip,
   DROP_PATH,
   EventMark,
   IconBadge,
@@ -27,16 +39,85 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, m, type PanInfo } from 'motion/react';
 import { useRef, useState, type PointerEvent, type ReactNode } from 'react';
-import {
-  SAMPLE_REBOOK,
-  formatMinutes,
-  sampleAgendaForDay,
-  sampleKindsForDay,
-  sampleVisitCount,
-  type AgendaItem,
-} from '../sample/data';
+import type { PlannerStatus } from '../planner/PlannerProvider';
+import { newId } from '../planner/ids';
+import { formatMinutes, type AgendaItem } from '../sample/data';
 import { Screen, TextField } from './parts';
+import { EmptyLine, ListSkeleton, RetryError } from './states';
 import { swipeDirection } from './swipe';
+
+/** An agenda line; visit lines carry the visit so she can open it. */
+type Item = AgendaItem & { visit?: Visit };
+type Kind = 'visit' | 'routine';
+
+const toMinutes = (hhmm: string) => {
+  const [h = 0, m = 0] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+};
+
+const ROUTINE_LINES: [Part, string, number][] = [
+  ['morning', 'Morning routine', 7 * 60],
+  ['weekly', 'Weekly care', 10 * 60],
+  ['evening', 'Evening routine', 21 * 60],
+];
+
+/** A day's plan: one line per routine part with steps due, and each visit, by time. */
+function agendaFor(key: string, visits: Visit[], steps: Step[], timeZone: string): Item[] {
+  const items: Item[] = [];
+  for (const [part, title, fallback] of ROUTINE_LINES) {
+    const due = steps.filter((s) => s.part === part && isDueOn(s, key));
+    if (due.length === 0) continue;
+    const times = due.flatMap((s) => (s.reminderTime ? [toMinutes(s.reminderTime)] : []));
+    items.push({
+      kind: 'routine',
+      minutes: times.length > 0 ? Math.min(...times) : fallback,
+      title,
+      detail: due.map((s) => s.name).join(', '),
+    });
+  }
+  for (const v of visits) {
+    const at = new Date(v.startsAt);
+    if (dayKey(at, timeZone) !== key) continue;
+    const place = [v.venueName, v.venueArea].filter(Boolean).join(', ');
+    items.push({
+      kind: 'visit',
+      minutes: toMinutes(toTimeInZone(at, timeZone)),
+      title: v.service,
+      detail: v.notes ?? '',
+      ...(place ? { place } : {}),
+      visit: v,
+    });
+  }
+  return items.sort((a, b) => a.minutes - b.minutes);
+}
+
+const REMINDER_CHOICES = [
+  { minutes: 1440, label: '1 day before' },
+  { minutes: 60, label: '1 hour before' },
+] as const;
+
+interface VisitForm {
+  id: string | null;
+  service: string;
+  venueName: string;
+  venueArea: string;
+  date: string;
+  time: string;
+  notes: string;
+  offsets: number[];
+}
+
+const blankForm = (date: string, preset: Partial<VisitForm> = {}): VisitForm => ({
+  id: null,
+  service: '',
+  venueName: '',
+  venueArea: '',
+  date,
+  time: '',
+  notes: '',
+  offsets: [1440, 60],
+  ...preset,
+});
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const MONTHS = [
@@ -91,41 +172,117 @@ const MODES: { value: Mode; label: string }[] = [
   { value: 'week', label: 'Week' },
 ];
 
-export function Calendar({
-  now,
-  maxVisits = null,
-  initialMode = 'month',
-}: {
+export interface CalendarProps {
   now: Date;
-  /** Her plan's monthly visit limit; null means unlimited. */
+  /** Her visits (from 90 days back) and active steps. */
+  visits: Visit[];
+  steps: Step[];
+  intervals?: RebookingInterval[];
+  timezone?: string;
+  status?: PlannerStatus;
+  onRetry?: () => void;
+  /** Saves a visit; resolves to an error message (the server's words), or null once saved. */
+  onSaveVisit?: (visit: Visit) => Promise<string | null>;
+  onDeleteVisit?: (id: string) => void;
+  /** Her plan's monthly visit limit (checked here first; the server has the last word). */
   maxVisits?: number | null;
   initialMode?: Mode;
-}) {
+}
+
+export function Calendar({
+  now,
+  visits,
+  steps,
+  intervals = [],
+  timezone = 'Africa/Nairobi',
+  status = 'ready',
+  onRetry = () => {},
+  onSaveVisit = async () => null,
+  onDeleteVisit = () => {},
+  maxVisits = null,
+  initialMode = 'month',
+}: CalendarProps) {
   const reduced = useReducedMotionSafe();
-  const [ty, tm, td] = toDateKeyInZone(now).split('-').map(Number) as [number, number, number];
+  const todayKey = dayKey(now, timezone);
+  const [ty, tm, td] = todayKey.split('-').map(Number) as [number, number, number];
   const today: DayRef = { year: ty, month: tm - 1, day: td };
+  const live = visits.filter((v) => v.status !== 'cancelled');
+  const dateOf = (iso: string) => dayKey(new Date(iso), timezone);
+  const visitsInMonth = (year: number, month: number, exceptId: string | null = null) => {
+    const prefix = `${year}-${String(month + 1).padStart(2, '0')}`;
+    return live.filter((v) => v.id !== exceptId && dateOf(v.startsAt).startsWith(prefix)).length;
+  };
+  const kindsFor = (ref: DayRef): Kind[] => {
+    const key = dateKey(ref);
+    const kinds: Kind[] = [];
+    if (live.some((v) => dateOf(v.startsAt) === key)) kinds.push('visit');
+    if (steps.some((s) => isDueOn(s, key))) kinds.push('routine');
+    return kinds;
+  };
+  const agendaOf = (ref: DayRef) => agendaFor(dateKey(ref), live, steps, timezone);
+  const due = dueVisits(visits, intervals, todayKey, dateOf)[0];
+  const dueLast = due
+    ? live.find((v) => v.service === due.service && dateOf(v.startsAt) === due.lastDate)
+    : undefined;
+  const dueInterval = due ? intervals.find((i) => i.serviceType === due.kind) : undefined;
   const [view, setView] = useState({ year: ty, month: tm - 1 });
   const [direction, setDirection] = useState(0);
   const [selected, setSelected] = useState<DayRef>(today);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [mode, setMode] = useState<Mode>(initialMode);
   const [weekStart, setWeekStart] = useState<DayRef>(() => mondayOf(today));
-  const [visitDate, setVisitDate] = useState('');
+  const [form, setForm] = useState<VisitForm>(() => blankForm(''));
   const [visitError, setVisitError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const editing = form.id !== null;
 
-  function openVisit(date: DayRef | null) {
-    setVisitDate(date ? dateKey(date) : '');
+  const change = (patch: Partial<VisitForm>) => {
+    setForm((f) => ({ ...f, ...patch }));
+    setVisitError(null);
+  };
+  function openVisit(date: DayRef | null, preset: Partial<VisitForm> = {}) {
+    setForm(blankForm(date ? dateKey(date) : '', preset));
     setVisitError(null);
     setSheetOpen(true);
   }
-  function saveVisit() {
-    // Visits are not stored until Phase 3; the server's PD002 limit is checked here first.
-    const [y, mo] = visitDate ? visitDate.split('-').map(Number) : [view.year, view.month + 1];
-    const check = validateNewVisit(sampleVisitCount(y ?? view.year, (mo ?? 1) - 1), maxVisits);
-    if (!check.ok) {
-      setVisitError(check.message);
-      return;
-    }
+  function editVisit(v: Visit) {
+    const at = new Date(v.startsAt);
+    setForm({
+      id: v.id,
+      service: v.service,
+      venueName: v.venueName ?? '',
+      venueArea: v.venueArea ?? '',
+      date: dayKey(at, timezone),
+      time: toTimeInZone(at, timezone),
+      notes: v.notes ?? '',
+      offsets: v.reminderOffsets,
+    });
+    setVisitError(null);
+    setSheetOpen(true);
+  }
+  async function saveVisit() {
+    const service = form.service.trim();
+    if (!service) return setVisitError('Add the service.');
+    if (!form.date || !form.time) return setVisitError('Choose a date and time.');
+    const [y = view.year, mo = 1] = form.date.split('-').map(Number);
+    // The server's PD002 limit is checked here first, so she hears it before saving.
+    const check = validateNewVisit(visitsInMonth(y, mo - 1, form.id), maxVisits);
+    if (!check.ok) return setVisitError(check.message);
+    const existing = form.id ? visits.find((v) => v.id === form.id) : undefined;
+    const trim = (text: string) => text.trim() || null;
+    setSaving(true);
+    const message = await onSaveVisit({
+      id: form.id ?? newId(),
+      service,
+      venueName: trim(form.venueName),
+      venueArea: trim(form.venueArea),
+      startsAt: zonedToUtc(form.date, form.time, timezone).toISOString(),
+      notes: trim(form.notes),
+      status: existing?.status ?? 'scheduled',
+      reminderOffsets: [...form.offsets].sort((a, b) => b - a),
+    });
+    setSaving(false);
+    if (message) return setVisitError(message);
     setSheetOpen(false);
   }
   function shiftWeek(delta: number) {
@@ -161,11 +318,16 @@ export function Calendar({
   const blanks = leadingBlanks(view.year, view.month);
   const count = daysInMonth(view.year, view.month);
   const trailing = (7 - ((blanks + count) % 7)) % 7;
-  const agenda = sampleAgendaForDay(selected.year, selected.month, selected.day);
+  const agenda = agendaOf(selected);
   const selectedDate = new Date(selected.year, selected.month, selected.day);
   const [nh, nm] = toTimeInZone(now).split(':').map(Number) as [number, number];
   const nowMinutes = nh * 60 + nm;
-  const statusOf = (item: AgendaItem): 'done' | 'upcoming' => {
+  const statusOf = (item: Item): 'done' | 'upcoming' => {
+    if (item.visit) {
+      return item.visit.status === 'completed' || new Date(item.visit.startsAt) <= now
+        ? 'done'
+        : 'upcoming';
+    }
     if (order(selected) < order(today)) return 'done';
     if (order(selected) > order(today)) return 'upcoming';
     return item.minutes <= nowMinutes ? 'done' : 'upcoming';
@@ -190,7 +352,7 @@ export function Calendar({
         }
         subtitle={
           mode === 'month'
-            ? visitsLabel(sampleVisitCount(view.year, view.month))
+            ? visitsLabel(visitsInMonth(view.year, view.month))
             : `Week of ${weekStart.day} ${MONTHS[weekStart.month]}`
         }
         actions={
@@ -227,6 +389,11 @@ export function Calendar({
           onShift={shiftWeek}
           onToday={backToToday}
           onAddVisit={openVisit}
+          onOpenVisit={editVisit}
+          kindsFor={kindsFor}
+          plans={agendaOf(selected).filter((item) => item.kind !== 'routine')}
+          status={status}
+          onRetry={onRetry}
         />
       ) : (
         <>
@@ -267,13 +434,13 @@ export function Calendar({
                   {Array.from({ length: count }, (_, i) => {
                     const day = i + 1;
                     const ref = { year: view.year, month: view.month, day };
-                    const kinds = sampleKindsForDay(view.year, view.month, day);
+                    const kinds = kindsFor(ref);
                     const isSelected = same(ref, selected);
                     const isToday = same(ref, today);
                     const weekend = (blanks + i) % 7 >= 5;
-                    const label = `${day} ${MONTHS[view.month]}${isToday ? ', today' : ''}: ${kinds
-                      .map((k) => (k === 'me' ? 'me time' : k))
-                      .join(' and ')}`;
+                    const label = `${day} ${MONTHS[view.month]}${isToday ? ', today' : ''}${
+                      kinds.length > 0 ? `: ${kinds.join(' and ')}` : ''
+                    }`;
                     return (
                       <button
                         key={day}
@@ -364,9 +531,14 @@ export function Calendar({
                 )}
               </p>
             </div>
-            <span className="type-meta ms-auto pb-2 text-muted">{agenda.length} planned</span>
+            <span className="type-meta ms-auto pb-2 text-muted">
+              {status === 'ready' ? `${agenda.length} planned` : ''}
+            </span>
           </div>
 
+          {status === 'loading' && <ListSkeleton label="Loading your calendar" />}
+          {status === 'error' && <RetryError onRetry={onRetry} />}
+          {status === 'ready' && agenda.length === 0 && <EmptyLine body="Add a visit below." />}
           <AnimatePresence mode="wait" initial={false}>
             <m.div
               key={order(selected)}
@@ -380,26 +552,45 @@ export function Calendar({
                   aria-hidden="true"
                   className="absolute top-3 bottom-3 left-[67px] w-px bg-line"
                 />
-                {agenda.map((item) => (
-                  <StaggerItem
-                    as="li"
-                    key={`${item.kind}-${item.minutes}`}
-                    className="grid grid-cols-[52px_32px_1fr] items-start"
-                  >
-                    <TimeLabel minutes={item.minutes} />
-                    <span className="relative flex justify-center pt-3" aria-hidden="true">
-                      <span className="flex h-5 w-5 items-center justify-center rounded-full border border-line bg-surface shadow-card">
-                        <EventMark kind={item.kind} size={item.kind === 'visit' ? 7 : 6} />
+                {status === 'ready' &&
+                  agenda.map((item) => (
+                    <StaggerItem
+                      as="li"
+                      key={item.visit?.id ?? item.title}
+                      className="grid grid-cols-[52px_32px_1fr] items-start"
+                    >
+                      <TimeLabel minutes={item.minutes} />
+                      <span className="relative flex justify-center pt-3" aria-hidden="true">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-full border border-line bg-surface shadow-card">
+                          <EventMark kind={item.kind} size={item.kind === 'visit' ? 7 : 6} />
+                        </span>
                       </span>
-                    </span>
-                    <AgendaCard item={item} status={statusOf(item)} />
-                  </StaggerItem>
-                ))}
+                      <AgendaCard
+                        item={item}
+                        status={statusOf(item)}
+                        {...(item.visit ? { onEdit: () => editVisit(item.visit!) } : {})}
+                      />
+                    </StaggerItem>
+                  ))}
               </Stagger>
             </m.div>
           </AnimatePresence>
 
-          <RebookCard onAdd={() => openVisit(null)} />
+          {status === 'ready' && due && (
+            <RebookCard
+              service={due.service}
+              place={dueLast?.venueName ?? null}
+              note={rebookNote(due.lastDate, dueInterval?.intervalDays ?? null)}
+              due={dueLabel(due.daysLeft)}
+              onAdd={() =>
+                openVisit(null, {
+                  service: due.service,
+                  venueName: dueLast?.venueName ?? '',
+                  venueArea: dueLast?.venueArea ?? '',
+                })
+              }
+            />
+          )}
 
           <Button block className="mt-5" onClick={() => openVisit(null)}>
             Add a visit
@@ -407,32 +598,116 @@ export function Calendar({
         </>
       )}
 
-      <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Add a visit">
+      <Sheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        title={editing ? 'Edit visit' : 'Add a visit'}
+      >
         <div className="space-y-3">
-          <TextField label="Service" placeholder="Hydrafacial" />
-          <TextField label="Place" placeholder="Serein Skin Studio" />
+          <TextField
+            label="Service"
+            placeholder="Hydrafacial"
+            value={form.service}
+            maxLength={80}
+            onChange={(service) => change({ service })}
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <TextField
+              label="Venue name"
+              placeholder="Serein Skin Studio"
+              value={form.venueName}
+              maxLength={80}
+              onChange={(venueName) => change({ venueName })}
+            />
+            <TextField
+              label="Area"
+              placeholder="Westlands"
+              value={form.venueArea}
+              maxLength={60}
+              onChange={(venueArea) => change({ venueArea })}
+            />
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <TextField
               label="Date"
               type="date"
-              value={visitDate}
-              onChange={(next) => {
-                setVisitDate(next);
-                setVisitError(null);
-              }}
+              value={form.date}
+              onChange={(date) => change({ date })}
             />
-            <TextField label="Time" type="time" />
+            <TextField
+              label="Time"
+              type="time"
+              value={form.time}
+              onChange={(time) => change({ time })}
+            />
           </div>
-          <TextField label="Notes" placeholder="Anything to remember" />
+          <TextField
+            label="Notes"
+            placeholder="Anything to remember"
+            value={form.notes}
+            maxLength={200}
+            onChange={(notes) => change({ notes })}
+          />
+          <div>
+            <span className="mb-2 block text-[13px] font-semibold text-muted">Reminders</span>
+            <div className="flex flex-wrap gap-2">
+              {REMINDER_CHOICES.map((c) => (
+                <Chip
+                  key={c.minutes}
+                  selected={form.offsets.includes(c.minutes)}
+                  onToggle={(on) =>
+                    change({
+                      offsets: on
+                        ? [...form.offsets, c.minutes]
+                        : form.offsets.filter((m) => m !== c.minutes),
+                    })
+                  }
+                >
+                  {c.label}
+                </Chip>
+              ))}
+            </div>
+          </div>
           {visitError && <InlineAlert tone="error">{visitError}</InlineAlert>}
-          <Button block className="mt-2" onClick={saveVisit}>
+          <Button block className="mt-2" disabled={saving} onClick={() => void saveVisit()}>
             Save visit
           </Button>
+          {editing && (
+            <Button
+              variant="ghost"
+              block
+              className="min-h-12"
+              onClick={() => {
+                onDeleteVisit(form.id!);
+                setSheetOpen(false);
+              }}
+            >
+              Delete visit
+            </Button>
+          )}
         </div>
       </Sheet>
     </Screen>
   );
 }
+
+const rebookNote = (lastDate: string, intervalDays: number | null) => {
+  const [, m = 1, d = 1] = lastDate.split('-').map(Number);
+  const last = `Last visit ${d} ${MONTHS[m - 1]}.`;
+  if (!intervalDays) return last;
+  const every =
+    intervalDays % 7 === 0 ? `every ${intervalDays / 7} weeks` : `every ${intervalDays} days`;
+  return `${last} You usually go ${every}.`;
+};
+
+const dueLabel = (daysLeft: number) =>
+  daysLeft < 0
+    ? 'Overdue'
+    : daysLeft === 0
+      ? 'Due today'
+      : daysLeft === 1
+        ? 'Due tomorrow'
+        : `Due in ${daysLeft} days`;
 
 const visitsLabel = (n: number) =>
   n === 0 ? 'No visits this month' : n === 1 ? '1 visit this month' : `${n} visits this month`;
@@ -476,7 +751,15 @@ function TimeLabel({ minutes }: { minutes: number }) {
 
 const STATUS_LABEL = { done: 'Done', upcoming: 'Upcoming' } as const;
 
-function AgendaCard({ item, status }: { item: AgendaItem; status: 'done' | 'upcoming' }) {
+function AgendaCard({
+  item,
+  status,
+  onEdit,
+}: {
+  item: Item;
+  status: 'done' | 'upcoming';
+  onEdit?: () => void;
+}) {
   if (item.kind === 'visit') {
     return (
       <m.article
@@ -498,12 +781,14 @@ function AgendaCard({ item, status }: { item: AgendaItem; status: 'done' | 'upco
           <StatusChip tone="onDark">{STATUS_LABEL[status]}</StatusChip>
         </div>
         <h3 className="type-headline relative mt-3">{item.title}</h3>
-        <p className="type-meta relative mt-0.5 text-surface/85">{item.detail}</p>
-        <p className="type-meta relative mt-2 flex items-center gap-1.5 text-surface/90">
-          <MapPin className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-          {item.place}
-          {item.price && <span className="text-surface/75">· {item.price}</span>}
-        </p>
+        {item.detail && <p className="type-meta relative mt-0.5 text-surface/85">{item.detail}</p>}
+        {item.place && (
+          <p className="type-meta relative mt-2 flex items-center gap-1.5 text-surface/90">
+            <MapPin className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+            {item.place}
+            {item.price && <span className="text-surface/75">· {item.price}</span>}
+          </p>
+        )}
         <div className="relative mt-4 flex gap-2 border-t border-surface/15 pt-3">
           <VisitAction
             icon={<Navigation className="h-4 w-4" strokeWidth={1.8} />}
@@ -512,6 +797,7 @@ function AgendaCard({ item, status }: { item: AgendaItem; status: 'done' | 'upco
           <VisitAction
             icon={<CalendarClock className="h-4 w-4" strokeWidth={1.8} />}
             label="Reschedule"
+            {...(onEdit ? { onPress: onEdit } : {})}
           />
         </div>
       </m.article>
@@ -549,10 +835,19 @@ function AgendaCard({ item, status }: { item: AgendaItem; status: 'done' | 'upco
   );
 }
 
-function VisitAction({ icon, label }: { icon: ReactNode; label: string }) {
+function VisitAction({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: ReactNode;
+  label: string;
+  onPress?: () => void;
+}) {
   return (
     <m.button
       type="button"
+      onClick={onPress}
       whileTap={{ scale: 0.95 }}
       className="type-label flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-surface/12 text-[14px] text-surface"
     >
@@ -562,7 +857,19 @@ function VisitAction({ icon, label }: { icon: ReactNode; label: string }) {
   );
 }
 
-function RebookCard({ onAdd }: { onAdd: () => void }) {
+function RebookCard({
+  service,
+  place,
+  note,
+  due,
+  onAdd,
+}: {
+  service: string;
+  place: string | null;
+  note: string;
+  due: string;
+  onAdd: () => void;
+}) {
   return (
     <m.aside
       initial={{ opacity: 0, y: 12 }}
@@ -577,11 +884,12 @@ function RebookCard({ onAdd }: { onAdd: () => void }) {
       />
       <p className="type-eyebrow relative flex items-center gap-2 text-[color-mix(in_srgb,var(--color-gold)_50%,var(--color-plum))]">
         <span aria-hidden="true" className="h-px w-5 bg-gold" />
-        Rebook soon · {SAMPLE_REBOOK.due}
+        Rebook soon · {due}
       </p>
-      <h3 className="type-headline relative mt-2 text-plum">{SAMPLE_REBOOK.service}</h3>
+      <h3 className="type-headline relative mt-2 text-plum">{service}</h3>
       <p className="type-meta relative mt-1 max-w-[30ch] text-muted">
-        {SAMPLE_REBOOK.place}. {SAMPLE_REBOOK.note}
+        {place ? `${place}. ` : ''}
+        {note}
       </p>
       <Button
         variant="secondary"
@@ -604,6 +912,11 @@ function WeekView({
   onShift,
   onToday,
   onAddVisit,
+  onOpenVisit,
+  kindsFor,
+  plans,
+  status,
+  onRetry,
 }: {
   weekStart: DayRef;
   today: DayRef;
@@ -614,14 +927,16 @@ function WeekView({
   onShift: (delta: number) => void;
   onToday: () => void;
   onAddVisit: (day: DayRef) => void;
+  onOpenVisit: (visit: Visit) => void;
+  kindsFor: (day: DayRef) => Kind[];
+  /** The selected day's visits. */
+  plans: Item[];
+  status: PlannerStatus;
+  onRetry: () => void;
 }) {
   const start = useRef<number | null>(null);
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const thisWeek = same(weekStart, mondayOf(today));
-  // Week cards: visits and me time. Routines run every day and live on the Routines tab.
-  const plans = sampleAgendaForDay(selected.year, selected.month, selected.day).filter(
-    (item) => item.kind !== 'routine',
-  );
   const selectedName =
     WEEKDAY_NAMES[(new Date(selected.year, selected.month, selected.day).getDay() + 6) % 7];
 
@@ -656,7 +971,7 @@ function WeekView({
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
           >
             {days.map((d, i) => {
-              const kinds = sampleKindsForDay(d.year, d.month, d.day);
+              const kinds = kindsFor(d);
               const isSelected = same(d, selected);
               const isToday = same(d, today);
               return (
@@ -725,7 +1040,11 @@ function WeekView({
         {same(selected, today) && <span className="type-accent text-gold-ink"> · today</span>}
       </h2>
 
-      {plans.length === 0 ? (
+      {status === 'loading' ? (
+        <ListSkeleton label="Loading your calendar" rows={1} />
+      ) : status === 'error' ? (
+        <RetryError onRetry={onRetry} />
+      ) : plans.length === 0 ? (
         <div
           className="mt-3 rounded-[22px] border border-dashed border-line bg-surface/60 p-5 text-center"
           data-testid="week-empty"
@@ -738,8 +1057,15 @@ function WeekView({
       ) : (
         <ul className="mt-3 space-y-3" aria-label="Planned">
           {plans.map((item) => (
-            <li key={`${item.kind}-${item.minutes}`} data-testid="week-card">
-              <WeekCard item={item} />
+            <li key={item.visit?.id ?? item.title} data-testid="week-card">
+              <button
+                type="button"
+                aria-label={`Edit ${item.title}`}
+                onClick={() => item.visit && onOpenVisit(item.visit)}
+                className="block w-full cursor-pointer text-start"
+              >
+                <WeekCard item={item} />
+              </button>
             </li>
           ))}
         </ul>
@@ -749,7 +1075,7 @@ function WeekView({
 }
 
 /** A day card in the Week view: time, what it is, and the place when there is one. */
-function WeekCard({ item }: { item: AgendaItem }) {
+function WeekCard({ item }: { item: Item }) {
   const { time, meridiem } = formatMinutes(item.minutes);
   const visit = item.kind === 'visit';
   return (
@@ -767,7 +1093,7 @@ function WeekCard({ item }: { item: AgendaItem }) {
       </span>
       <div className="min-w-0 flex-1">
         <h3 className="type-subhead text-plum">{item.title}</h3>
-        <p className="type-meta mt-0.5 text-muted">{item.detail}</p>
+        {item.detail && <p className="type-meta mt-0.5 text-muted">{item.detail}</p>}
         {item.place && (
           <p className="type-meta mt-1.5 flex items-center gap-1.5 text-plum">
             <MapPin className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />

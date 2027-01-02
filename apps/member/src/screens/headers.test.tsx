@@ -3,7 +3,7 @@ import App from '../App';
 import { markSplashShown } from '../app/splash';
 import { DEMO_MEMBER } from '../auth/fakeApi';
 import { LOUNGE_PRESETS } from '../lounge/fakeApi';
-import { sampleVisitCount } from '../sample/data';
+import { calendarProps } from '../test/planner';
 import { testServices } from '../test/services';
 import { Calendar } from './Calendar';
 import { Routines } from './Routines';
@@ -32,10 +32,10 @@ describe('page headers on the tabs (task 1.8)', () => {
   });
 
   it('Calendar: month and year, the visit count, and the month arrows in the header', () => {
-    render(<Calendar now={NOW} />);
+    render(<Calendar {...calendarProps(NOW)} />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('December 2026');
-    const n = sampleVisitCount(2026, 11);
-    expect(header()).toHaveTextContent(n === 1 ? '1 visit this month' : `${n} visits this month`);
+    // 4, 13, 22 and 28 December; the cancelled pedicure is not counted.
+    expect(header()).toHaveTextContent('4 visits this month');
     fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('January 2027');
   });

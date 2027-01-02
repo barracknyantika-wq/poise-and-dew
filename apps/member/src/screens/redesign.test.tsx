@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { calendarProps } from '../test/planner';
 import { Calendar } from './Calendar';
 import { AccountProvider } from '../account/AccountProvider';
 import { createFakeAccountApi } from '../account/fakeApi';
@@ -13,17 +14,18 @@ const NOW = new Date('2026-12-22T11:30:00+03:00');
 
 describe('Calendar (task 1.1b)', () => {
   it('names each day with its marks and marks today', () => {
-    render(<Calendar now={NOW} />);
+    render(<Calendar {...calendarProps(NOW)} />);
     const today = screen.getByRole('gridcell', { name: /22 December, today: visit and routine/ });
     expect(today).toHaveAttribute('aria-current', 'date');
     expect(today).toHaveAttribute('aria-selected', 'true');
     expect(
-      screen.getByRole('gridcell', { name: '26 December: me time and routine' }),
+      screen.getByRole('gridcell', { name: '28 December: visit and routine' }),
     ).toBeInTheDocument();
+    expect(screen.getByRole('gridcell', { name: '23 December: routine' })).toBeInTheDocument();
   });
 
   it('shows the agenda with Upcoming and Done from the clock, and visit actions', () => {
-    render(<Calendar now={NOW} />);
+    render(<Calendar {...calendarProps(NOW)} />);
     const agenda = screen.getAllByRole('article');
     const visit = agenda.find((a) => within(a).queryByText('Hydrafacial'))!;
     expect(within(visit).getByText('Upcoming')).toBeInTheDocument();
@@ -31,17 +33,23 @@ describe('Calendar (task 1.1b)', () => {
     expect(within(visit).getByRole('button', { name: 'Reschedule' })).toBeInTheDocument();
     const morning = agenda.find((a) => within(a).queryByText('Morning routine'))!;
     expect(within(morning).getByText('Done')).toBeInTheDocument();
-    expect(screen.getByRole('complementary', { name: 'Rebook soon' })).toBeInTheDocument();
+    // Her gel manicure was 18 days ago and nails usually come round every 21 days.
+    const rebook = screen.getByRole('complementary', { name: 'Rebook soon' });
+    expect(rebook).toHaveTextContent('Due in 3 days');
+    expect(rebook).toHaveTextContent('Gel manicure');
+    expect(rebook).toHaveTextContent(
+      'Lacquer Lounge. Last visit 4 December. You usually go every 3 weeks.',
+    );
   });
 
   it('selects another day and changes month', () => {
-    render(<Calendar now={NOW} />);
-    fireEvent.click(screen.getByRole('gridcell', { name: /^26 December/ }));
-    expect(screen.getByRole('gridcell', { name: /^26 December/ })).toHaveAttribute(
+    render(<Calendar {...calendarProps(NOW)} />);
+    fireEvent.click(screen.getByRole('gridcell', { name: /^28 December/ }));
+    expect(screen.getByRole('gridcell', { name: /^28 December/ })).toHaveAttribute(
       'aria-selected',
       'true',
     );
-    expect(screen.getByRole('heading', { name: 'Me time' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Silk press and trim' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('January 2027');

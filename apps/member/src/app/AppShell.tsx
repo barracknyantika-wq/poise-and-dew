@@ -127,7 +127,20 @@ function Shell({ now }: { now: Date }) {
                 onOpenEvening={() => go('routines')}
               />
             )}
-            {screen === 'calendar' && <Calendar now={now} maxVisits={limits.maxVisitsPerMonth} />}
+            {screen === 'calendar' && (
+              <Calendar
+                now={now}
+                visits={snapshot.visits}
+                steps={snapshot.steps}
+                intervals={snapshot.intervals}
+                timezone={planner.timezone}
+                status={planner.status}
+                onRetry={planner.retry}
+                onSaveVisit={planner.saveVisit}
+                onDeleteVisit={planner.deleteVisit}
+                maxVisits={limits.maxVisitsPerMonth}
+              />
+            )}
             {screen === 'routines' && (
               <Routines
                 steps={snapshot.steps}
