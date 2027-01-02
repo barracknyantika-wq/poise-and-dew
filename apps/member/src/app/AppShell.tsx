@@ -140,7 +140,7 @@ function Shell({ now }: { now: Date }) {
                 onOpenEvening={() => go('routines')}
               />
             )}
-            {screen === 'calendar' && <Calendar now={now} />}
+            {screen === 'calendar' && <Calendar now={now} maxVisits={limits.maxVisitsPerMonth} />}
             {screen === 'routines' && (
               <Routines
                 done={done}
